@@ -37,9 +37,9 @@
         --notice: #1a283a;
         --chart-blue: #6dacf4;
         --shadow: #0005;
-        --header-height: 56px;
-        --sidebar-width: 190px;
-        --radius: 9px;
+        --header-height: 64px;
+        --sidebar-width: 216px;
+        --radius: 12px;
         --font:
           -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       }
@@ -83,7 +83,7 @@
         margin: 0;
         color: var(--text);
         background: var(--bg);
-        font: 13px/1.5 var(--font);
+        font: 14px/1.55 var(--font);
         -webkit-font-smoothing: antialiased;
       }
       h1,
@@ -100,16 +100,16 @@
         letter-spacing: -0.015em;
       }
       h1 {
-        font-size: 23px;
-        font-weight: 690;
+        font-size: clamp(26px, 2.4vw, 34px);
+        font-weight: 750;
       }
       h2 {
-        font-size: 18px;
-        font-weight: 680;
+        font-size: 20px;
+        font-weight: 700;
       }
       h3 {
-        font-size: 13px;
-        font-weight: 650;
+        font-size: 15px;
+        font-weight: 670;
       }
       p {
         overflow-wrap: anywhere;
@@ -126,13 +126,13 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        min-height: 31px;
-        padding: 6px 10px;
+        min-height: 36px;
+        padding: 8px 12px;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 6px;
+        border-radius: 8px;
         color: var(--text);
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 550;
         line-height: 1.35;
         white-space: nowrap;
@@ -178,9 +178,9 @@
         flex: 0 0 30px;
       }
       button.small {
-        min-height: 27px;
-        padding: 4px 8px;
-        font-size: 11.5px;
+        min-height: 30px;
+        padding: 5px 9px;
+        font-size: 12px;
       }
       button.danger {
         color: var(--danger);
@@ -211,12 +211,12 @@
       textarea {
         min-width: 0;
         width: 100%;
-        min-height: 32px;
-        padding: 7px 10px;
+        min-height: 39px;
+        padding: 9px 12px;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 6px;
-        font-size: 12px;
+        border-radius: 8px;
+        font-size: 13px;
         line-height: 1.5;
       }
       input::placeholder,
@@ -255,11 +255,11 @@
       }
       label {
         display: grid;
-        gap: 5px;
+        gap: 7px;
         min-width: 0;
-        font-size: 12px;
-        font-weight: 550;
-        color: var(--muted);
+        font-size: 13px;
+        font-weight: 590;
+        color: var(--text);
       }
       label input,
       label select,
@@ -332,19 +332,19 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 17px;
-        letter-spacing: -0.04em;
+        font-size: 21px;
+        letter-spacing: -0.045em;
         font-weight: 750;
         color: var(--text);
       }
       .brand > span {
         display: grid;
         place-items: center;
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        background: var(--selected-nav);
-        color: var(--cyan);
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: var(--cyan);
+        color: var(--accent-text);
         font-size: 18px;
       }
       #workspace > header .brand {
@@ -401,7 +401,7 @@
         height: calc(100dvh - var(--header-height));
         display: flex;
         flex-direction: column;
-        padding: 18px 12px;
+        padding: 22px 14px;
         border-right: 1px solid var(--border);
         gap: 4px;
         background: var(--surface);
@@ -410,10 +410,10 @@
         position: relative;
         justify-content: flex-start;
         gap: 10px;
-        min-height: 37px;
+        min-height: 43px;
         color: var(--muted);
-        padding: 8px 10px;
-        font-size: 12.5px;
+        padding: 10px 12px;
+        font-size: 13.5px;
         font-weight: 550;
         background: transparent;
         border: 1px solid transparent;
@@ -433,8 +433,8 @@
         width: 2px;
         height: 20px;
         position: absolute;
-        left: -12px;
-        top: 8px;
+        left: -14px;
+        top: 11px;
         border-radius: 0 2px 2px 0;
         background: var(--cyan);
       }
@@ -454,19 +454,19 @@
         min-width: 0;
       }
       main.with-detail {
-        grid-template-columns: minmax(0, 1fr) minmax(405px, min(43%, 540px));
+        grid-template-columns: minmax(0, 1fr) minmax(440px, min(46%, 650px));
         align-items: start;
       }
       #content {
         min-width: 0;
-        padding: 26px 28px 40px;
+        padding: 32px 36px 48px;
       }
       .page-heading {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin: 0 0 19px;
+        margin: 0 0 26px;
       }
       .page-heading h1 {
         letter-spacing: -0.035em;
@@ -475,13 +475,13 @@
         display: flex;
         flex-wrap: wrap;
         align-items: flex-end;
-        gap: 10px;
-        margin-bottom: 14px;
+        gap: 12px;
+        margin-bottom: 16px;
       }
       .filter-bar label {
-        font-size: 11px;
-        gap: 4px;
-        min-width: 125px;
+        font-size: 12px;
+        gap: 5px;
+        min-width: 145px;
       }
       .filter-bar input,
       .filter-bar select {
@@ -495,15 +495,15 @@
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        padding: 16px;
-        margin: 0 0 16px;
+        padding: 20px;
+        margin: 0 0 20px;
       }
       .panel > h3 {
-        font-size: 12.5px;
+        font-size: 15px;
       }
       .panel p {
         color: var(--muted);
-        font-size: 12px;
+        font-size: 13px;
       }
       .table-wrap {
         overflow: auto;
@@ -524,14 +524,14 @@
       }
       th,
       td {
-        padding: 10px 13px;
+        padding: 13px 16px;
         border-bottom: 1px solid var(--muted-border);
-        font-size: 12px;
+        font-size: 13px;
         vertical-align: middle;
       }
       th {
-        font-size: 10.5px;
-        letter-spacing: 0.025em;
+        font-size: 12px;
+        letter-spacing: 0.005em;
         font-weight: 650;
         color: var(--muted);
         background: var(--panel);
@@ -558,23 +558,6 @@
       td:last-child .row {
         justify-content: flex-end;
       }
-      .app-name {
-        font-weight: 650;
-        color: var(--text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .app-name-cell {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .app-name-cell > div:last-child {
-        min-width: 0;
-      }
-      .app-name-cell .muted {
-        margin-top: 2px;
-      }
       .app-icon {
         display: grid;
         place-items: center;
@@ -586,31 +569,14 @@
         color: var(--cyan);
         border-radius: 8px;
       }
-      .app-icon.app-icon-sm {
-        width: 29px;
-        height: 29px;
-        flex-basis: 29px;
-        border-radius: 7px;
-      }
-      .apps-table td:first-child {
-        min-width: 130px;
-        max-width: 245px;
-      }
-      .apps-table .app-name {
-        max-width: 218px;
-      }
-      main.with-detail .apps-table th:nth-child(5),
-      main.with-detail .apps-table td:nth-child(5) {
-        display: none;
-      }
       .badge {
         display: inline-flex;
         align-items: center;
         padding: 3px 7px;
         border: 1px solid var(--badge-border);
-        border-radius: 5px;
+        border-radius: 7px;
         color: var(--cyan);
-        font-size: 10.5px;
+        font-size: 11.5px;
         font-weight: 600;
         background: var(--selected-nav);
         line-height: 1.25;
@@ -626,8 +592,8 @@
         align-items: center;
         gap: 5px;
         line-height: 1.3;
-        font-size: 11.5px;
-        font-weight: 550;
+        font-size: 12px;
+        font-weight: 600;
         color: var(--muted);
         white-space: nowrap;
       }
@@ -647,7 +613,8 @@
         color: var(--green);
       }
       .status.failed,
-      .status.unhealthy {
+      .status.unhealthy,
+      .status.offline {
         color: var(--error);
       }
       .status.building,
@@ -669,6 +636,7 @@
         min-width: 0;
         position: sticky;
         top: var(--header-height);
+        height: calc(100dvh - var(--header-height));
         max-height: calc(100dvh - var(--header-height));
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -684,8 +652,8 @@
         border-bottom: 1px solid var(--border);
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 18px 18px 0;
+        gap: 16px;
+        padding: 24px 22px 14px;
       }
       .detail-heading {
         display: flex;
@@ -700,8 +668,8 @@
         min-width: 0;
       }
       .detail-identity h2 {
-        font-size: 17px;
-        letter-spacing: -0.025em;
+        font-size: 23px;
+        letter-spacing: -0.035em;
         margin: 0 0 4px;
         overflow-wrap: anywhere;
       }
@@ -709,9 +677,9 @@
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 9px;
         color: var(--muted);
-        font-size: 11px;
+        font-size: 12px;
       }
       .header-actions {
         display: flex;
@@ -723,8 +691,10 @@
       }
       .tabs {
         display: flex;
-        flex-wrap: wrap;
-        gap: 3px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        gap: 4px;
         align-items: stretch;
         min-width: 0;
       }
@@ -732,34 +702,34 @@
         flex: 0 0 auto;
         background: transparent;
         color: var(--muted);
-        padding: 8px 8px 10px;
-        border: 0;
-        border-bottom: 2px solid transparent;
-        border-radius: 0;
-        font-size: 11.5px;
+        padding: 8px 10px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        font-size: 12px;
         font-weight: 550;
         min-height: 30px;
       }
       .tabs button:hover {
         background: transparent;
         color: var(--text);
-        border-bottom-color: var(--border);
+        background: var(--button-hover);
       }
       .tabs button.active {
-        border-bottom-color: var(--cyan);
+        background: var(--selected-nav);
         color: var(--cyan);
+        font-weight: 650;
       }
       .detail-body {
         display: flex;
         flex-direction: column;
-        gap: 13px;
-        padding: 18px;
+        gap: 18px;
+        padding: 22px;
         min-width: 0;
       }
       .detail-body > .panel {
         margin: 0;
-        padding: 14px;
-        gap: 12px;
+        padding: 17px;
+        gap: 14px;
       }
       .detail-section-heading {
         display: flex;
@@ -768,7 +738,7 @@
         gap: 8px;
       }
       .detail-section-heading h3 {
-        font-size: 12.5px;
+        font-size: 15px;
       }
       .detail-list {
         display: flex;
@@ -779,7 +749,7 @@
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        padding: 12px;
+        padding: 16px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -793,12 +763,12 @@
         min-width: 0;
       }
       .item-heading strong {
-        font-size: 12.5px;
+        font-size: 14px;
         overflow-wrap: anywhere;
         font-weight: 650;
       }
       .item-subtitle {
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.5;
         color: var(--muted);
         overflow-wrap: anywhere;
@@ -813,18 +783,18 @@
         flex-direction: column;
         min-width: 0;
         gap: 4px;
-        padding: 9px;
+        padding: 12px;
         background: var(--bg);
         border: 1px solid var(--muted-border);
-        border-radius: 6px;
+        border-radius: 9px;
       }
       .metric-label {
-        font-size: 10.5px;
+        font-size: 12px;
         color: var(--muted);
         font-weight: 550;
       }
       .metric-value {
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 600;
         overflow-wrap: anywhere;
       }
@@ -936,7 +906,7 @@
       /* Every dialog shares the same compact frame, scrollable body and footer. */
       dialog {
         width: min(520px, calc(100vw - 24px));
-        max-height: min(84dvh, 760px);
+        max-height: min(90dvh, 940px);
         padding: 0;
         border: 1px solid var(--border);
         border-radius: 12px;
@@ -951,7 +921,7 @@
         flex-direction: column;
       }
       dialog.dialog-wide {
-        width: min(680px, calc(100vw - 24px));
+        width: min(900px, calc(100vw - 32px));
       }
       dialog::backdrop {
         background: #03091199;
@@ -966,12 +936,12 @@
         justify-content: space-between;
         flex: 0 0 auto;
         gap: 12px;
-        padding: 16px 18px 13px;
+        padding: 21px 24px;
         border-bottom: 1px solid var(--border);
       }
       .dialog-heading h2 {
-        font-size: 24px;
-        font-weight: 750;
+        font-size: 28px;
+        font-weight: 760;
         letter-spacing: -0.04em;
         line-height: 1.2;
         margin-top: 2px;
@@ -1019,18 +989,6 @@
         display: flex;
         align-items: flex-start;
         gap: 11px;
-      }
-      .guided-form .section-number {
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        flex-shrink: 0;
-        background: var(--selected-nav);
-        color: var(--cyan);
-        border-radius: 9px;
-        font-size: 12px;
-        font-weight: 700;
       }
       .guided-form .section-heading h3 {
         font-size: 15px;
@@ -1132,10 +1090,16 @@
       .modal-fields {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
         gap: 12px 14px;
       }
       .modal-fields > label {
         margin: 0;
+        align-content: start;
+      }
+      .modal-fields label:has(input[required]) > .field-label::after {
+        content: " *";
+        color: var(--cyan);
       }
       .modal-fields > label[data-field="name"],
       .modal-fields > label[data-field="git_url"],
@@ -1294,12 +1258,6 @@
       .cockpit-intro h1 {
         margin: 3px 0;
       }
-      .eyebrow {
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        color: var(--muted);
-      }
       .cockpit-health {
         justify-content: flex-start;
         padding: 18px;
@@ -1451,12 +1409,6 @@
       .panel > button {
         align-self: flex-start;
       }
-      @media (max-width: 1350px) {
-        main.with-detail .apps-table th:nth-child(4),
-        main.with-detail .apps-table td:nth-child(4) {
-          display: none;
-        }
-      }
       @media (max-width: 1100px) {
         main.with-detail {
           grid-template-columns: minmax(0, 1fr);
@@ -1464,7 +1416,8 @@
         #detail {
           position: fixed;
           inset: var(--header-height) 0 0 auto;
-          width: min(500px, 100vw);
+          width: min(590px, 100vw);
+          height: auto;
           max-height: none;
           z-index: 21;
           box-shadow: -12px 0 30px var(--shadow);
@@ -1478,12 +1431,6 @@
         }
         #content {
           padding: 22px;
-        }
-        main.with-detail .apps-table th:nth-child(4),
-        main.with-detail .apps-table td:nth-child(4),
-        main.with-detail .apps-table th:nth-child(5),
-        main.with-detail .apps-table td:nth-child(5) {
-          display: table-cell;
         }
       }
       @media (max-width: 760px) {
@@ -1572,11 +1519,485 @@
         .field-grid {
           grid-template-columns: 1fr;
         }
-        .apps-table th:nth-child(4),
-        .apps-table td:nth-child(4),
-        .apps-table th:nth-child(5),
-        .apps-table td:nth-child(5) {
-          display: none !important;
+      }
+      /* Console layout and contextual navigation */
+      .page-context {
+        font-size: 13px;
+        font-weight: 650;
+        color: var(--muted);
+        border-left: 1px solid var(--border);
+        padding-left: 20px;
+      }
+      #workspace > header .brand {
+        width: calc(var(--sidebar-width) - 20px);
+      }
+      .search-box {
+        margin-left: 12px;
+        max-width: 340px;
+      }
+      .header-tools {
+        gap: 9px;
+      }
+      #content {
+        max-width: 1600px;
+        width: 100%;
+      }
+      .page-heading {
+        align-items: center;
+      }
+      .panel,
+      .table-wrap,
+      .cockpit-metric {
+        box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 45%, transparent);
+      }
+      td .status,
+      .identity-meta .status,
+      .cockpit-list-row .status {
+        border-radius: 6px;
+        padding: 5px 8px;
+        background: color-mix(in srgb, currentColor 9%, transparent);
+      }
+      .cockpit-intro {
+        margin-bottom: 26px;
+      }
+      .cockpit-intro h1 {
+        margin-bottom: 6px;
+      }
+      .cockpit-health {
+        padding: 20px;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .cockpit-health.attention .cockpit-health-icon {
+        color: var(--warning);
+        background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+      }
+      .cockpit-health.operational .cockpit-health-icon {
+        color: var(--green);
+        background: color-mix(in srgb, var(--green) 14%, var(--surface));
+      }
+      .cockpit-health .service-item {
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--bg);
+      }
+      .cockpit-metrics {
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .cockpit-metric {
+        padding: 20px;
+        gap: 8px;
+        min-height: 166px;
+      }
+      .metric-top {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .metric-icon {
+        width: 34px;
+        height: 34px;
+      }
+      .cockpit-metric strong {
+        font-size: 34px;
+        font-weight: 720;
+        line-height: 1.2;
+        letter-spacing: -0.035em;
+      }
+      .cockpit-metric .metric-link {
+        padding-left: 0;
+        margin-top: auto;
+        color: var(--cyan);
+      }
+      .cockpit-columns {
+        grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .cockpit-stack {
+        display: grid;
+        gap: 20px;
+      }
+      .cockpit-section {
+        padding: 22px;
+        gap: 14px;
+      }
+      .cockpit-section h2 {
+        font-size: 18px;
+        letter-spacing: -0.025em;
+      }
+      .cockpit-list-row {
+        padding: 14px 0 0;
+        font-size: 14px;
+      }
+      .quick-actions {
+        flex-direction: column;
+        gap: 8px;
+        align-items: stretch;
+      }
+      .quick-action {
+        min-width: 0;
+        justify-content: flex-start;
+        text-align: left;
+        white-space: normal;
+        padding: 12px;
+        gap: 12px;
+        background: var(--bg);
+        border-color: var(--muted-border);
+        border-radius: 10px;
+      }
+      .quick-action-icon {
+        display: grid;
+        place-items: center;
+        background: var(--selected-nav);
+        color: var(--cyan);
+        border-radius: 9px;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+      }
+      .quick-action-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1;
+      }
+      .quick-action-copy strong {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .quick-action-copy small {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 400;
+        line-height: 1.4;
+      }
+      .quick-action-arrow {
+        font-size: 21px;
+        color: var(--muted);
+      }
+      .detail-head .tabs {
+        border: 1px solid var(--muted-border);
+        border-radius: 9px;
+        padding: 4px;
+        background: var(--bg);
+      }
+      .detail-head .tabs button {
+        padding: 8px;
+      }
+      .detail-head .tabs button.active {
+        background: var(--surface);
+        border-color: var(--border);
+        box-shadow: 0 1px 3px var(--shadow);
+      }
+      .guided-form {
+        display: grid;
+        grid-template-columns: 185px minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      .form-outline {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 22px 14px;
+        border-right: 1px solid var(--border);
+        overflow-y: auto;
+        background: var(--surface);
+      }
+      .outline-label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 650;
+        padding: 0 9px 6px;
+      }
+      .outline-link {
+        white-space: normal;
+        text-align: left;
+        justify-content: flex-start;
+        padding: 9px;
+      }
+      .guided-form .dialog-scroll {
+        overflow-y: auto;
+        padding: 22px;
+        gap: 16px;
+        scroll-padding: 22px;
+      }
+      .guided-form .dialog-footer {
+        grid-column: 1 / -1;
+      }
+      .guided-form .dialog-section {
+        padding: 22px;
+        gap: 18px;
+        border-radius: 12px;
+      }
+      .guided-form .dialog-section + .dialog-section {
+        padding-top: 22px;
+      }
+      .guided-form .section-heading h3 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+      .guided-form .section-heading p {
+        font-size: 13px;
+      }
+      .guided-form .modal-fields {
+        gap: 16px;
+      }
+      .guided-form .modal-fields > label[data-field="name"] {
+        grid-column: auto;
+      }
+      .guided-form .choice-grid button {
+        position: relative;
+        padding: 14px 25px 14px 14px;
+        min-height: 85px;
+        background: var(--surface);
+      }
+      .guided-form .choice-grid button::after {
+        content: "";
+        width: 12px;
+        height: 12px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        position: absolute;
+        right: 9px;
+        top: 15px;
+      }
+      .guided-form .choice-grid button[aria-pressed="true"]::after {
+        border: 4px solid var(--cyan);
+        background: var(--surface);
+      }
+      .guided-form .choice-grid button[aria-pressed="true"] {
+        background: var(--selected-nav);
+      }
+      .guided-form .choice-grid button strong {
+        font-size: 13px;
+      }
+      .guided-form details.dialog-section {
+        padding: 15px 20px;
+      }
+      .guided-form details.dialog-section > summary {
+        font-size: 14px;
+      }
+      .field-hint {
+        font-size: 12px;
+        font-weight: 400;
+      }
+      @media (max-width: 1000px) {
+        .cockpit-columns {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 800px) {
+        .guided-form {
+          display: flex;
+          flex-direction: column;
+        }
+        .form-outline {
+          display: none;
+        }
+        .guided-form .dialog-scroll {
+          padding: 14px;
+        }
+      }
+      @media (max-width: 760px) {
+        .page-context {
+          display: none;
+        }
+        #workspace > header .brand {
+          width: auto;
+        }
+        .search-box {
+          margin-left: 0;
+          max-width: none;
+        }
+        .guided-form .dialog-section,
+        .guided-form .dialog-section + .dialog-section {
+          padding: 15px;
+        }
+        .guided-form .modal-fields > label[data-field="name"] {
+          grid-column: 1 / -1;
+        }
+        .cockpit-metric {
+          padding: 14px;
+        }
+        .cockpit-section {
+          padding: 16px;
+        }
+        .detail-head .tabs {
+          flex-wrap: wrap;
+        }
+      }
+      .inventory-count {
+        margin-left: auto;
+        padding-bottom: 10px;
+        font-size: 12px;
+        font-weight: 550;
+      }
+      .workspace-card-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .workspace-app-card {
+        min-width: 0;
+        padding: 19px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        cursor: pointer;
+        display: grid;
+        gap: 16px;
+        text-align: left;
+        box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 45%, transparent);
+        transition:
+          border-color 0.14s,
+          background-color 0.14s;
+      }
+      .workspace-app-card:hover,
+      .workspace-app-card.selected {
+        border-color: var(--cyan);
+        background: var(--selected-row);
+      }
+      .workspace-card-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .workspace-card-title > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .workspace-card-title strong {
+        display: block;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+        overflow-wrap: anywhere;
+      }
+      .workspace-card-title small {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .workspace-app-card .detail-metrics {
+        gap: 9px;
+      }
+      .workspace-card-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-top: 1px solid var(--muted-border);
+        padding-top: 12px;
+      }
+      .workspace-card-bottom .status {
+        font-size: 12px;
+      }
+      .workspace-card-manage {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 550;
+      }
+      .workspace-app-card:hover .workspace-card-manage {
+        color: var(--cyan);
+      }
+      main.with-detail .workspace-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .environment-editor {
+        grid-column: 1 / -1;
+        display: grid;
+        gap: 12px;
+      }
+      .environment-rows {
+        display: grid;
+        gap: 10px;
+      }
+      .environment-row {
+        display: grid;
+        grid-template-columns: minmax(120px, 1fr) minmax(0, 1.3fr) auto;
+        align-items: end;
+        gap: 10px;
+      }
+      .environment-row .icon {
+        margin-bottom: 4px;
+      }
+      .environment-editor > button {
+        justify-self: start;
+      }
+      .modal-fields > label[data-field="primary_domain"] {
+        grid-column: 1 / -1;
+      }
+      @media (max-width: 540px) {
+        .environment-row {
+          grid-template-columns: minmax(85px, 1fr) minmax(0, 1fr) auto;
+          gap: 6px;
+        }
+      }
+      .number-stepper {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr) 48px;
+        gap: 8px;
+        align-items: stretch;
+        width: min(100%, 260px);
+      }
+      .number-stepper input {
+        width: 100%;
+        height: 54px;
+        padding: 8px;
+        text-align: center;
+        font-size: 25px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      .number-stepper input::-webkit-inner-spin-button,
+      .number-stepper input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      .number-stepper .stepper-button {
+        min-width: 0;
+        height: 54px;
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1;
+        padding: 0;
+        background: var(--panel);
+        border-radius: 10px;
+      }
+      .number-stepper .stepper-button:not(:disabled):hover {
+        color: var(--cyan);
+        border-color: var(--cyan);
+      }
+      .number-stepper .stepper-button:disabled {
+        cursor: default;
+        opacity: 0.45;
+      }
+      .guided-form .counter-field {
+        grid-column: 1 / -1;
+      }
+      @media (max-width: 1250px) {
+        .workspace-card-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        main.with-detail .workspace-card-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 1100px) {
+        main.with-detail .workspace-card-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 760px) {
+        .workspace-card-grid,
+        main.with-detail .workspace-card-grid {
+          grid-template-columns: 1fr;
+        }
+        .inventory-count {
+          padding-bottom: 4px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -1616,6 +2037,7 @@
     <div id="workspace" hidden>
       <header>
         <div class="brand"><span aria-hidden="true">◇</span> AppRun</div>
+        <div id="page-context" class="page-context">Cockpit</div>
         <div class="search-box">
           <span id="search-icon" class="search-icon" aria-hidden="true"></span
           ><input
@@ -1869,6 +2291,149 @@
         l.append(i);
         return l;
       }
+      function counterField(name, label, value = 1, min = 1, max = 32) {
+        const fieldLabel = field(name, label, value, "number");
+        const input = fieldLabel.querySelector("input");
+        input.min = String(min);
+        input.max = String(max);
+        input.step = "1";
+        input.inputMode = "numeric";
+        input.setAttribute("aria-label", label);
+        input.required = true;
+        const stepper = el("div", "", "number-stepper");
+        const decrement = el("button", "−", "stepper-button");
+        const increment = el("button", "+", "stepper-button");
+        for (const [control, direction, verb] of [
+          [decrement, -1, "Decrease"],
+          [increment, 1, "Increase"],
+        ]) {
+          control.type = "button";
+          control.setAttribute("aria-label", verb + " " + label.toLowerCase());
+          control.onclick = (event) => {
+            event.preventDefault();
+            const current = input.valueAsNumber;
+            const next = Number.isInteger(current) ? current + direction : min;
+            input.value = String(Math.max(min, Math.min(max, next)));
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          };
+        }
+        function sync() {
+          const current = input.valueAsNumber;
+          decrement.disabled = Number.isFinite(current) && current <= min;
+          increment.disabled = Number.isFinite(current) && current >= max;
+        }
+        input.addEventListener("input", sync);
+        input.addEventListener("change", sync);
+        fieldLabel.append(stepper);
+        stepper.append(decrement, input, increment);
+        fieldLabel.classList.add("counter-field");
+        sync();
+        return fieldLabel;
+      }
+      function portField(name, label, value = "", placeholder = "") {
+        const result = field(name, label, value, "number");
+        const input = result.querySelector("input");
+        input.min = "1";
+        input.max = "65535";
+        input.step = "1";
+        input.inputMode = "numeric";
+        input.placeholder = placeholder;
+        return result;
+      }
+      function environmentEditor(existing = [], keysOnly = false) {
+        const block = el("div", "", "environment-editor");
+        block.dataset.field = "environment_vars";
+        const rows = el("div", "", "environment-rows");
+        const entries = new Map();
+        function addVariable(key = "", value = "", known = false) {
+          const keyField = field("", "Name", key);
+          const valueField = field("", "Value", value, "password");
+          const keyInput = keyField.querySelector("input");
+          const valueInput = valueField.querySelector("input");
+          keyInput.placeholder = "API_KEY";
+          valueInput.placeholder =
+            known && keysOnly ? "Leave blank to keep" : "Value";
+          keyInput.removeAttribute("name");
+          valueInput.removeAttribute("name");
+          if (known) keyInput.readOnly = true;
+          const line = add(
+            el("div", "", "environment-row"),
+            keyField,
+            valueField,
+          );
+          const remove = iconButton(
+            "close",
+            "Remove environment variable",
+            () => {
+              entries.delete(line);
+              line.remove();
+              if (!entries.size) addVariable();
+            },
+          );
+          line.append(remove);
+          rows.append(line);
+          entries.set(line, { keyInput, valueInput, known });
+        }
+        for (const { key, value } of existing)
+          addVariable(key, value ?? "", true);
+        if (!existing.length) addVariable();
+        block.append(
+          rows,
+          button("+ Add variable", () => addVariable(), "small"),
+        );
+        return {
+          block,
+          read() {
+            const result = new Map();
+            for (const { keyInput, valueInput, known } of entries.values()) {
+              const key = keyInput.value.trim();
+              const value = valueInput.value;
+              if (!key && !value) continue;
+              if (!key || key.length > 256 || !/^[\p{L}\p{N}_]+$/u.test(key))
+                throw new Error(
+                  "Environment variable names can contain letters, digits and underscores.",
+                );
+              if (result.has(key))
+                throw new Error("Duplicate environment variable: " + key);
+              result.set(
+                key,
+                keysOnly && known && value === "" ? undefined : value,
+              );
+            }
+            return result;
+          },
+        };
+      }
+      async function saveEnvironment(
+        base,
+        original,
+        next,
+        processOverrides = false,
+      ) {
+        const latest = await api(base);
+        const records = processOverrides
+          ? latest.keys.map((key) => ({ key }))
+          : latest.env_vars;
+        const previous = new Map(records.map(({ key, value }) => [key, value]));
+        for (const [key, value] of next) {
+          if (
+            value === undefined ||
+            (previous.has(key) && previous.get(key) === value)
+          )
+            continue;
+          const updating = previous.has(key) && !processOverrides;
+          await api(
+            base + (updating ? "/" + encodeURIComponent(key) : ""),
+            updating ? "PUT" : "POST",
+            { key, value },
+          );
+        }
+        for (const { key } of original) {
+          if (previous.has(key) && !next.has(key))
+            await api(base + "/" + encodeURIComponent(key), "DELETE");
+        }
+      }
       function values(form) {
         return Object.fromEntries(new FormData(form));
       }
@@ -1929,31 +2494,73 @@
         });
       }
       function syncModalSections(form) {
-        for (const section of form.querySelectorAll(".dialog-section"))
+        for (const section of form.querySelectorAll(".dialog-section")) {
           section.hidden =
             section.querySelector("label:not([hidden])") === null;
+          const link = form.querySelector(
+            '[data-section="' + section.id + '"]',
+          );
+          if (link) link.hidden = section.hidden;
+        }
       }
       const sectionGuidance = {
         "Application details": "Choose what to run and where it should live.",
         Source: "Choose where AppRun should get your code or image.",
-        "Process settings": "Set how the service runs and how it is reached.",
+        Replicas:
+          "Run multiple copies of this service for availability and capacity.",
+        "Worker execution":
+          "Choose when the worker runs and how long an execution may take.",
+        Networking:
+          "Set the container and published gateway ports, plus any additional hostnames.",
+        "Environment variables":
+          "Configure values passed to the container. Values are stored encrypted.",
         Process: "Name this process and choose how it runs.",
         Execution: "Configure ports, scheduling and runtime behavior.",
       };
       function guideForm(form) {
         form.classList.add("guided-form");
+        const links = el("aside", "", "form-outline");
+        links.setAttribute("aria-label", "Form sections");
+        links.append(el("span", "Configuration", "outline-label"));
         let number = 0;
-        for (const section of form.querySelectorAll("section.dialog-section")) {
-          const heading = section.querySelector(":scope > h3");
-          if (!heading) continue;
-          const description = sectionGuidance[heading.textContent];
-          const header = add(
-            el("div", "", "section-heading"),
-            el("span", String(++number), "section-number"),
-            add(el("div"), heading.cloneNode(true), el("p", description || "")),
+        for (const section of form.querySelectorAll(".dialog-section")) {
+          const heading = section.querySelector(
+            ":scope > h3, :scope > summary",
           );
-          heading.replaceWith(header);
+          if (!heading) continue;
+          const title = heading.textContent;
+          section.id = "form-section-" + ++number;
+          if (heading.tagName === "H3") {
+            const header = add(
+              el("div", "", "section-heading"),
+              add(
+                el("div"),
+                heading.cloneNode(true),
+                el("p", sectionGuidance[title] || ""),
+              ),
+            );
+            heading.replaceWith(header);
+          }
+          const link = button(
+            title,
+            () => {
+              if (section.tagName === "DETAILS") section.open = true;
+              section.scrollIntoView({ block: "start", behavior: "instant" });
+            },
+            "ghost outline-link",
+          );
+          link.dataset.section = section.id;
+          links.append(link);
         }
+        form.prepend(links);
+        form.addEventListener(
+          "invalid",
+          (event) => {
+            const parent = event.target.closest("details");
+            if (parent) parent.open = true;
+          },
+          true,
+        );
       }
       function choiceCards(form, name, choices) {
         const label = form.querySelector('[data-field="' + name + '"]');
@@ -2237,6 +2844,7 @@
         if (updateRoute) writeRoute(next);
         if (next !== page) $("search").value = "";
         page = next;
+        $("page-context").textContent = page;
         const search = $("search");
         search.closest(".search-box").hidden = ![
           "Applications",
@@ -2268,9 +2876,22 @@
         else if (page === "Servers")
           serverPage().catch((e) => notify(e.message, true));
       };
+      function quickAction(glyph, title, description, action) {
+        const b = button("", action, "quick-action");
+        b.append(
+          add(el("span", "", "quick-action-icon"), icon(glyph, 18)),
+          add(
+            el("span", "", "quick-action-copy"),
+            el("strong", title),
+            el("small", description),
+          ),
+          el("span", "›", "quick-action-arrow"),
+        );
+        return b;
+      }
       async function cockpit() {
         const [health, inventory, hosts] = await Promise.all([
-          api("/health/"),
+          api("/health"),
           api("/applications"),
           api("/servers"),
         ]);
@@ -2320,8 +2941,10 @@
                   .length < process.desired_replicas,
             ),
         );
-        const services = Object.entries(health.services || {});
+        const services = Object.entries(health?.services || {});
+        const healthKnown = services.length > 0;
         const systemOk =
+          healthKnown &&
           health.status === "ok" &&
           services.every(([, ok]) => ok) &&
           online === serverList.length &&
@@ -2330,14 +2953,17 @@
           el("div", "", "cockpit-intro"),
           add(
             el("div"),
-            el("p", "OPERATIONS", "eyebrow"),
             el("h1", "Cockpit"),
             el("p", "Your infrastructure at a glance.", "muted"),
           ),
           button("Refresh", cockpit),
         );
         const healthBanner = add(
-          el("section", "", "cockpit-health"),
+          el(
+            "section",
+            "",
+            "cockpit-health " + (systemOk ? "operational" : "attention"),
+          ),
           add(
             el("span", "", "cockpit-health-icon"),
             icon(systemOk ? "check" : "settings", 20),
@@ -2367,6 +2993,7 @@
             ),
           ),
         );
+        if (!healthKnown) serviceList.append(status("unknown"));
         healthBanner.append(serviceList);
         const metrics = add(
           el("div", "", "cockpit-metrics"),
@@ -2420,7 +3047,7 @@
                     }
                     return navigate(destination);
                   },
-                  "small",
+                  "ghost small metric-link",
                 ),
               );
             return card;
@@ -2431,9 +3058,24 @@
           el("h2", "Quick actions"),
           add(
             el("div", "", "quick-actions"),
-            button("+ Create application", () => applicationModal(), "primary"),
-            button("+ Create worker", () => applicationModal({}, "worker")),
-            button("+ Add server", addServer),
+            quickAction(
+              "apps",
+              "Create application",
+              "Deploy from Git, an image or Compose.",
+              () => applicationModal(),
+            ),
+            quickAction(
+              "chart",
+              "Create worker",
+              "Run continuous or scheduled jobs.",
+              () => applicationModal({}, "worker"),
+            ),
+            quickAction(
+              "server",
+              "Add server",
+              "Connect another deployment host.",
+              addServer,
+            ),
           ),
         );
         const issues = add(
@@ -2501,8 +3143,11 @@
           intro,
           healthBanner,
           metrics,
-          quick,
-          add(el("div", "", "cockpit-columns"), issues, recent),
+          add(
+            el("div", "", "cockpit-columns"),
+            add(el("div", "", "cockpit-stack"), issues, recent),
+            quick,
+          ),
         );
       }
       async function applications() {
@@ -2525,7 +3170,10 @@
         content.replaceChildren(
           heading(
             "Applications",
-            button("+ New application", createApp, "primary"),
+            row(
+              button("+ New worker", () => applicationModal({}, "worker")),
+              button("+ New application", createApp, "primary"),
+            ),
           ),
         );
         const filters = row(
@@ -2550,10 +3198,10 @@
           renderApps();
         };
         content.append(filters);
-        const rows = [];
+        const cards = [];
         for (const a of apps) {
           const entries = processData.get(a.id) || [];
-          const kinds = entries.map((x) => x.process.kind);
+          const kinds = entries.map(({ process }) => process.kind);
           const type =
             a.build_strategy === "docker_compose"
               ? "Compose"
@@ -2569,59 +3217,86 @@
             (appStatus && a.status !== appStatus)
           )
             continue;
-          const appGlyph = add(
-            el("span", "", "app-icon app-icon-sm"),
-            icon("apps", 15),
+          const continuous = entries.filter(
+            ({ process }) => process.enabled && process.mode === "continuous",
           );
-          const name = add(
-            el("div", "", "app-name-cell"),
-            appGlyph,
+          const desired = continuous.reduce(
+            (n, { process }) => n + process.desired_replicas,
+            0,
+          );
+          const healthy = continuous.reduce(
+            (n, { replicas }) =>
+              n +
+              replicas.filter((replica) => replica.status === "healthy").length,
+            0,
+          );
+          const endpoint = entries.find((entry) => entry.upstream)?.upstream;
+          const card = add(
+            el(
+              "article",
+              "",
+              "workspace-app-card" + (selected === a.id ? " selected" : ""),
+            ),
             add(
-              el("div"),
-              el("div", a.name, "app-name"),
-              el(
-                "span",
-                servers.find((server) => server.id === a.server_id)?.name ||
-                  type,
-                "muted",
+              el("div", "", "workspace-card-title"),
+              add(
+                el("span", "", "app-icon"),
+                icon(type === "Worker" ? "chart" : "apps", 18),
+              ),
+              add(
+                el("div"),
+                el("strong", a.name),
+                el(
+                  "small",
+                  servers.find((server) => server.id === a.server_id)?.name ||
+                    "Server",
+                ),
+              ),
+              el("span", type, "badge"),
+            ),
+            add(
+              el("div", "", "detail-metrics"),
+              detailMetric(
+                "Healthy replicas",
+                desired ? healthy + " / " + desired : "—",
+              ),
+              detailMetric(
+                "Stable endpoint",
+                endpoint ? el("code", endpoint) : "—",
               ),
             ),
+            add(
+              el("div", "", "workspace-card-bottom"),
+              status(a.status),
+              el("span", "Manage ›", "workspace-card-manage"),
+            ),
           );
-          const desired = entries.reduce(
-            (v, { process: p }) =>
-              v +
-              (p.enabled && p.mode === "continuous" ? p.desired_replicas : 0),
-            0,
-          );
-          const healthy = entries.reduce(
-            (v, { replicas }) =>
-              v + replicas.filter((r) => r.status === "healthy").length,
-            0,
-          );
-          const endpoint = entries.find((p) => p.upstream)?.upstream;
-          const r = tr([
-            name,
-            el("span", type, "badge"),
-            desired ? `${healthy} / ${desired}` : "—",
-            endpoint ? el("code", endpoint) : "—",
-            new Date(a.updated_at).toLocaleString(),
-            status(a.status),
-          ]);
-          r.className = "selectable" + (selected === a.id ? " selected" : "");
-          r.tabIndex = 0;
-          r.onclick = () => openApp(a.id);
-          r.onkeydown = (e) => {
-            if (e.key === "Enter") openApp(a.id);
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", "Manage " + a.name);
+          if (selected === a.id) card.setAttribute("aria-current", "true");
+          card.title = "Updated " + new Date(a.updated_at).toLocaleString();
+          card.onclick = () => openApp(a.id);
+          card.onkeydown = (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openApp(a.id);
+            }
           };
-          rows.push(r);
+          cards.push(card);
         }
-        const appTable = table(
-          ["Name", "Type", "Replicas", "Stable endpoint", "Updated", "Status"],
-          rows,
-        );
-        appTable.classList.add("apps-table");
-        if (rows.length) content.append(appTable);
-        else if (!apps.length)
+        if (cards.length) {
+          const count = el(
+            "span",
+            cards.length === apps.length
+              ? cards.length +
+                  (cards.length === 1 ? " application" : " applications")
+              : cards.length + " of " + apps.length + " applications",
+            "inventory-count muted",
+          );
+          filters.append(count);
+          content.append(add(el("div", "", "workspace-card-grid"), ...cards));
+        } else if (!apps.length)
           content.append(
             add(
               el("section", "", "panel empty-state"),
@@ -2680,11 +3355,107 @@
         }
         return domains;
       }
+      function selectedDomains(domains, applicationId, processId) {
+        return domains.filter(
+          (domain) => (domain.process_id || applicationId) === processId,
+        );
+      }
+      function primaryDomain(domains) {
+        return (
+          (domains.find((domain) => domain.is_primary) || domains[0])?.domain ||
+          ""
+        );
+      }
+      function domainSelection(primary, additional) {
+        const names = parseDomains(primary);
+        if (names.length !== 1)
+          throw new Error(
+            "Enter the primary domain name for this HTTP service.",
+          );
+        return [
+          names[0],
+          ...parseDomains(additional).filter((name) => name !== names[0]),
+        ];
+      }
+      async function saveDomains(applicationId, processId, previous, domains) {
+        const base = "/applications/" + applicationId + "/domains";
+        const { domains: latest } = await api(base);
+        const current = new Map(
+          selectedDomains(latest, applicationId, processId).map((domain) => [
+            domain.domain,
+            domain,
+          ]),
+        );
+        for (const [index, domain] of domains.entries()) {
+          if (!current.has(domain))
+            await api(base, "POST", {
+              domain,
+              process_id: processId,
+              is_primary: index === 0,
+            });
+          else if (index === 0 && !current.get(domain).is_primary)
+            await api(
+              base + "/" + encodeURIComponent(domain) + "/primary",
+              "POST",
+              {},
+            );
+        }
+        for (const { domain } of previous) {
+          if (current.has(domain) && !domains.includes(domain))
+            await api(base + "/" + encodeURIComponent(domain), "DELETE");
+        }
+      }
+      function configureDomainAndPorts(form, portName, publishedPort) {
+        form.elements.primary_domain.placeholder = "api.example.com";
+        form.elements.domains.placeholder = "www.example.com";
+        form.elements[portName].placeholder = "45678";
+        form.elements.stable_port.placeholder = "8081 or automatic";
+        const domainHelp = form.querySelector('[data-field="domains"]');
+        domainHelp.append(
+          el(
+            "small",
+            "Optional · one hostname per line. DNS and TLS are managed by your reverse proxy.",
+            "field-hint",
+          ),
+        );
+        const portHelp = form.querySelector('[data-field="stable_port"]');
+        if (publishedPort != null) form.elements.stable_port.readOnly = true;
+        portHelp.append(
+          el(
+            "small",
+            publishedPort != null
+              ? "This gateway port is reserved. Stop the process and release it to choose a new port."
+              : "Leave blank to allocate automatically. Your reverse proxy uses this port.",
+            "field-hint",
+          ),
+        );
+      }
       async function applicationModal(a = {}, initialKind = "http") {
-        const { credentials } = await api("/credentials");
-        const source = a.id
-          ? await api("/applications/" + a.id + "/source")
-          : {};
+        const [
+          { credentials },
+          source,
+          { env_vars: existingEnv },
+          { domains: allDomains },
+        ] = await Promise.all([
+          api("/credentials"),
+          a.id ? api("/applications/" + a.id + "/source") : Promise.resolve({}),
+          a.id
+            ? api("/applications/" + a.id + "/envs")
+            : Promise.resolve({ env_vars: [] }),
+          a.id
+            ? api("/applications/" + a.id + "/domains")
+            : Promise.resolve({ domains: [] }),
+        ]);
+        const defaultEntry = a.id
+          ? (processData.get(a.id) || []).find(
+              ({ process }) => process.id === a.id,
+            )
+          : null;
+        const defaultKind = defaultEntry?.process.kind || initialKind;
+        const existingDomains = selectedDomains(allDomains, a.id, a.id);
+        const primary = primaryDomain(existingDomains);
+        const existingPort = defaultEntry?.port;
+        const environment = environmentEditor(existingEnv);
         const kind = source.image
           ? "image"
           : a.build_strategy === "docker_compose"
@@ -2697,23 +3468,11 @@
               ? "New worker application"
               : "New application",
           [
-            field(
-              "process_kind",
-              "Application type",
-              a.id &&
-                (processData.get(a.id) || []).every(
-                  (x) => x.process.kind === "worker",
-                )
-                ? "worker"
-                : a.id
-                  ? "http"
-                  : initialKind,
-              "text",
-              [
-                ["http", "HTTP"],
-                ["worker", "Worker"],
-              ],
-            ),
+            field("process_kind", "Application type", defaultKind, "text", [
+              ["http", "HTTP"],
+              ["worker", "Worker"],
+            ]),
+            field("primary_domain", "Primary domain name", primary),
             field("name", "Application name", a.name),
             field(
               "server_id",
@@ -2758,15 +3517,29 @@
               a.compose_content,
               "textarea",
             ),
-            field("port", "Container port", a.port || 8000, "number"),
-            field(
-              "stable_port",
-              "Stable gateway port (blank = auto)",
-              "",
-              "number",
+            portField(
+              "port",
+              "Container port",
+              defaultEntry?.process.container_port || a.port || 8000,
+              "45678",
             ),
-            field("replicas", "Replicas", 1, "number"),
-            field("domains", "Custom domains · one per line", "", "textarea"),
+            portField(
+              "stable_port",
+              "Published gateway port",
+              existingPort,
+              "8081 or automatic",
+            ),
+            counterField("replicas", "Number of replicas"),
+            field(
+              "domains",
+              "Additional domains",
+              existingDomains
+                .filter((d) => d.domain !== primary)
+                .map((d) => d.domain)
+                .join("\n"),
+              "textarea",
+            ),
+            environment.block,
             field("health_path", "Health path", "/"),
             field("command", "Command (JSON argument array)", "[]", "textarea"),
             field("mode", "Worker mode", "continuous", "text", [
@@ -2786,8 +3559,20 @@
             ),
           ],
           async (v) => {
+            const nextEnv = environment.read();
+            const isHttp = v.source !== "compose" && v.process_kind === "http";
+            const customDomains = isHttp
+              ? domainSelection(v.primary_domain, v.domains)
+              : [];
             const payload = {
               ...v,
+              ...(!a.id
+                ? {
+                    env_vars: Object.fromEntries(nextEnv),
+                    hostnames: customDomains,
+                    published_port: isHttp ? numeric(v.stable_port) : null,
+                  }
+                : {}),
               git_url: v.source === "image" ? null : v.git_url || null,
               image: v.source === "image" ? v.image : "",
               build_strategy:
@@ -2802,7 +3587,6 @@
               throw new Error("Repository URL required");
             if (v.source === "image" && !v.image)
               throw new Error("Image required");
-            const customDomains = parseDomains(v.domains);
             const command = JSON.parse(v.command);
             const r = await api(
               a.id ? "/applications/" + a.id : "/applications",
@@ -2811,7 +3595,6 @@
             );
             const id = r.application.id;
             if (!a.id) {
-              const domainErrors = [];
               try {
                 if (v.source !== "compose") {
                   await api("/processes/" + id, "PATCH", {
@@ -2824,31 +3607,24 @@
                     timezone: v.timezone,
                     timeout_seconds: Number(v.timeout_seconds),
                   });
-                  if (v.process_kind === "http") {
-                    await api("/processes/" + id + "/port", "POST", {
-                      port: numeric(v.stable_port),
-                    });
-                    for (const domain of customDomains) {
-                      try {
-                        await api("/applications/" + id + "/domains", "POST", {
-                          domain,
-                        });
-                      } catch (e) {
-                        domainErrors.push(domain + ": " + e.message);
-                      }
-                    }
-                  }
                 }
                 await api("/applications/" + id + "/deploy", "POST", {});
-                if (domainErrors.length)
-                  notify(
-                    "Deployment queued. Domains needing attention: " +
-                      domainErrors.join(" · "),
-                    true,
-                  );
-                else notify("Deployment queued");
+                notify("Deployment queued");
               } catch (e) {
                 notify("Application saved. " + e.message, true);
+              }
+            } else {
+              await saveEnvironment(
+                "/applications/" + id + "/envs",
+                existingEnv,
+                nextEnv,
+              );
+              if (isHttp) {
+                if (existingPort == null)
+                  await api("/processes/" + id + "/port", "POST", {
+                    port: numeric(v.stable_port),
+                  });
+                await saveDomains(id, id, existingDomains, customDomains);
               }
             }
             if (page === "Cockpit") await navigate("Applications");
@@ -2864,7 +3640,10 @@
           },
           a.id ? "Save changes" : "Create & deploy",
           [
-            ["Application details", ["name", "process_kind", "server_id"]],
+            [
+              "Application details",
+              ["name", "process_kind", "primary_domain", "server_id"],
+            ],
             [
               "Source",
               [
@@ -2873,27 +3652,21 @@
                 "image",
                 "git_url",
                 "git_branch",
-                "build_context",
-                "dockerfile_path",
                 "compose_path",
                 "compose_content",
               ],
             ],
             [
-              "Process settings",
-              [
-                "port",
-                "stable_port",
-                "replicas",
-                "domains",
-                "health_path",
-                "mode",
-                "schedule",
-                "timezone",
-                "timeout_seconds",
-              ],
+              "Worker execution",
+              ["mode", "schedule", "timezone", "timeout_seconds"],
             ],
-            ["Advanced settings", ["command"]],
+            ["Replicas", ["replicas"]],
+            ["Networking", ["port", "stable_port", "domains"]],
+            ["Environment variables", ["environment_vars"]],
+            [
+              "Advanced settings",
+              ["build_context", "dockerfile_path", "health_path", "command"],
+            ],
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
         );
@@ -2920,14 +3693,10 @@
           ["scheduled", "Scheduled", "Run on a cron schedule."],
           ["on_demand", "On demand", "Run when triggered."],
         ]);
-        const domainLabel = f.querySelector('[data-field="domains"]');
-        domainLabel.append(
-          el(
-            "small",
-            "Optional. Your DNS and proxy are managed outside AppRun.",
-            "field-hint",
-          ),
-        );
+        f.elements.name.placeholder = "e.g. web-api";
+        f.elements.git_url.placeholder = "https://github.com/owner/repository";
+        f.elements.image.placeholder = "nginx:latest";
+        configureDomainAndPorts(f, "port", existingPort);
         const commandLabel = f.querySelector('[data-field="command"]');
         commandLabel.append(
           el(
@@ -2954,6 +3723,9 @@
           f.elements.name.required = true;
           f.elements.git_url.required = v.source === "git";
           f.elements.image.required = v.source === "image";
+          const isHttp = v.source !== "compose" && v.process_kind === "http";
+          f.elements.primary_domain.required = isHttp;
+          f.elements.port.required = isHttp;
           for (const input of f.elements) {
             if (!input.name) continue;
             const label = input.closest("label");
@@ -2968,14 +3740,13 @@
               compose_path: v.source === "compose" && !!v.git_url,
               compose_content: v.source === "compose" && !v.git_url,
               port: v.source !== "compose" && v.process_kind === "http",
-              stable_port:
-                !a.id && v.source !== "compose" && v.process_kind === "http",
+              primary_domain: isHttp,
+              stable_port: isHttp,
               replicas:
                 !a.id &&
                 v.source !== "compose" &&
                 (v.process_kind === "http" || v.mode === "continuous"),
-              domains:
-                !a.id && v.source !== "compose" && v.process_kind === "http",
+              domains: isHttp,
               health_path:
                 !a.id && v.source !== "compose" && v.process_kind === "http",
               command: !a.id && v.source !== "compose",
@@ -3130,11 +3901,10 @@
                 modal(
                   "Scale " + p.name,
                   [
-                    field(
+                    counterField(
                       "replicas",
-                      "Desired replicas",
+                      "Number of replicas",
                       p.desired_replicas,
-                      "number",
                     ),
                   ],
                   async (v) => {
@@ -3153,8 +3923,15 @@
               "Gateway port",
               () =>
                 modal(
-                  "Stable gateway port",
-                  [field("port", "Port (blank = auto)", "", "number")],
+                  "Published gateway port",
+                  [
+                    portField(
+                      "port",
+                      "Published gateway port",
+                      "",
+                      "8081 or automatic",
+                    ),
+                  ],
                   async (v) => {
                     await api(base + "/port", "POST", {
                       port: numeric(v.port),
@@ -3690,7 +4467,24 @@
             );
         }
       }
-      function processModal(id, p = {}) {
+      async function processModal(id, p = {}) {
+        const [{ domains: allDomains }, { keys }] = await Promise.all([
+          api("/applications/" + id + "/domains"),
+          p.id
+            ? api("/processes/" + p.id + "/envs")
+            : Promise.resolve({ keys: [] }),
+        ]);
+        const existingDomains = p.id
+          ? selectedDomains(allDomains, id, p.id)
+          : [];
+        const primary = primaryDomain(existingDomains);
+        const existingPort = p.id
+          ? (processData.get(id) || []).find(
+              ({ process }) => process.id === p.id,
+            )?.port
+          : null;
+        const existingEnv = keys.map((key) => ({ key }));
+        const environment = environmentEditor(existingEnv, true);
         const f = modal(
           p.id
             ? "Edit process"
@@ -3698,11 +4492,12 @@
               ? "Add worker"
               : "Add HTTP process",
           [
-            field("name", "Name", p.name),
             field("kind", "Type", p.kind || "http", "text", [
               ["http", "HTTP"],
               ["worker", "Worker"],
             ]),
+            field("primary_domain", "Primary domain name", primary),
+            field("name", "Name", p.name),
             field("mode", "Mode", p.mode || "continuous", "text", [
               ["continuous", "Continuous"],
               ["scheduled", "Scheduled"],
@@ -3716,17 +4511,32 @@
                 : p.command || "[]",
               "textarea",
             ),
-            field(
+            portField(
               "container_port",
               "Container port",
-              p.container_port,
-              "number",
+              p.container_port || 8000,
+              "45678",
+            ),
+            portField(
+              "stable_port",
+              "Published gateway port",
+              existingPort,
+              "8081 or automatic",
             ),
             field(
+              "domains",
+              "Additional domains",
+              existingDomains
+                .filter((d) => d.domain !== primary)
+                .map((d) => d.domain)
+                .join("\n"),
+              "textarea",
+            ),
+            environment.block,
+            counterField(
               "desired_replicas",
-              "Replicas",
+              "Number of replicas",
               p.desired_replicas || 1,
-              "number",
             ),
             field("health_path", "Health path", p.health_path || "/"),
             field("cpu_limit", "CPU limit", p.cpu_limit, "number"),
@@ -3748,11 +4558,12 @@
                 ["no", "Never"],
               ],
             ),
-            field(
+            counterField(
               "stop_grace_seconds",
               "Stop grace (seconds)",
               p.stop_grace_seconds || 10,
-              "number",
+              1,
+              300,
             ),
             field("schedule", "Cron schedule", p.schedule),
             field("timezone", "Time zone", p.timezone || "UTC"),
@@ -3764,13 +4575,26 @@
             ),
           ],
           async (v) => {
-            await api(
+            const kind = p.id ? p.kind : v.kind;
+            const isHttp = kind === "http";
+            const domains = isHttp
+              ? domainSelection(v.primary_domain, v.domains)
+              : [];
+            const env = environment.read();
+            const result = await api(
               p.id
                 ? "/processes/" + p.id
                 : "/applications/" + id + "/processes",
               p.id ? "PATCH" : "POST",
               {
                 ...v,
+                ...(p.id
+                  ? {}
+                  : {
+                      env_vars: Object.fromEntries(env),
+                      published_port: isHttp ? numeric(v.stable_port) : null,
+                      hostnames: domains,
+                    }),
                 command: JSON.parse(v.command),
                 container_port: numeric(v.container_port),
                 desired_replicas: Number(v.desired_replicas),
@@ -3780,29 +4604,43 @@
                 stop_grace_seconds: Number(v.stop_grace_seconds),
               },
             );
+            const processId = p.id || result.id;
+            if (p.id)
+              await saveEnvironment(
+                "/processes/" + processId + "/envs",
+                existingEnv,
+                env,
+                true,
+              );
+            if (isHttp && p.id) {
+              if (existingPort == null)
+                await api("/processes/" + processId + "/port", "POST", {
+                  port: numeric(v.stable_port),
+                });
+              await saveDomains(id, processId, existingDomains, domains);
+            }
             await openApp(id, "Processes");
           },
           p.id ? "Save changes" : "Add process",
           [
-            ["Process", ["name", "kind", "mode", "command"]],
+            ["Process", ["name", "kind", "primary_domain", "command"]],
             [
-              "Execution",
-              [
-                "container_port",
-                "desired_replicas",
-                "health_path",
-                "schedule",
-                "timezone",
-                "timeout_seconds",
-                "restart_policy",
-                "stop_grace_seconds",
-              ],
+              "Worker execution",
+              ["mode", "schedule", "timezone", "timeout_seconds"],
             ],
+            ["Replicas", ["desired_replicas"]],
+            [
+              "Networking",
+              ["container_port", "stable_port", "health_path", "domains"],
+            ],
+            ["Environment variables", ["environment_vars"]],
+            ["Advanced settings", ["restart_policy", "stop_grace_seconds"]],
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
         );
         if (p.id) f.elements.kind.disabled = true;
         guideForm(f);
+        configureDomainAndPorts(f, "container_port", existingPort);
         choiceCards(f, "kind", [
           ["http", "HTTP service", "Serve incoming requests."],
           ["worker", "Background worker", "Run jobs in the background."],
@@ -3814,12 +4652,17 @@
         ]);
         const toggle = () => {
           const v = { kind: p.kind, ...values(f) };
+          f.elements.primary_domain.required = v.kind === "http";
+          f.elements.container_port.required = v.kind === "http";
           for (const input of f.elements) {
             const label = input.closest("label");
             if (!label) continue;
             const rules = {
               mode: v.kind === "worker",
               container_port: v.kind === "http",
+              primary_domain: v.kind === "http",
+              stable_port: v.kind === "http",
+              domains: v.kind === "http",
               health_path: v.kind === "http",
               desired_replicas: v.kind === "http" || v.mode === "continuous",
               schedule: v.kind === "worker" && v.mode === "scheduled",
