@@ -998,6 +998,20 @@
         color: var(--muted);
         font-size: 12px;
       }
+      .field-hint {
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      details.dialog-section > summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      details.dialog-section[open] > summary {
+        margin-bottom: 12px;
+      }
       .dialog-section {
         display: flex;
         flex-direction: column;
@@ -1550,7 +1564,8 @@
       const $ = (id) => document.getElementById(id),
         content = $("content"),
         detail = $("detail");
-      let page = "Cockpit",
+      let lastRoute = null,
+        page = "Cockpit",
         selected = null,
         tab = "Overview",
         apps = [],
@@ -1826,13 +1841,18 @@
           );
           if (!items.length) continue;
           items.forEach((item) => included.add(item));
-          body.append(
-            add(
-              el("section", "", "dialog-section"),
-              el("h3", group),
-              add(el("div", "", "modal-fields"), ...items),
-            ),
+          const advanced =
+            group === "Resources" || group === "Advanced settings";
+          const section = el(
+            advanced ? "details" : "section",
+            "",
+            "dialog-section",
           );
+          section.append(
+            el(advanced ? "summary" : "h3", group),
+            add(el("div", "", "modal-fields"), ...items),
+          );
+          body.append(section);
         }
         const remaining = fields.filter((label) => !included.has(label));
         if (remaining.length)
@@ -1925,7 +1945,7 @@
           $("login").hidden = true;
           $("workspace").hidden = false;
           connect();
-          await navigate(page);
+          await restoreRoute();
         } catch (e) {
           $("workspace").hidden = true;
           $("login").hidden = false;
@@ -1947,6 +1967,7 @@
       $("logout").onclick = async () => {
         await api("/auth/logout", "POST");
         socket?.close();
+        lastRoute = null;
         selected = null;
         await load();
       };
@@ -1981,7 +2002,64 @@
             JSON.stringify({ type: "subscribe", channel: "deployment:" + id }),
           );
       }
-      function closeDetail() {
+      const pages = [
+        "Cockpit",
+        "Applications",
+        "Servers",
+        "Reports",
+        "Settings",
+      ];
+      const appTabs = [
+        "Overview",
+        "Processes",
+        "Deployments",
+        "Environment",
+        "Domains",
+        "Logs",
+        "Settings",
+      ];
+      function routeHash(pageName, id, section) {
+        const parts = [pageName.toLowerCase()];
+        if (id)
+          parts.push(
+            encodeURIComponent(id),
+            (section || "Overview").toLowerCase(),
+          );
+        return "#/" + parts.join("/");
+      }
+      function writeRoute(pageName, id, section) {
+        const hash = routeHash(pageName, id, section);
+        if (location.hash !== hash) history.pushState(null, "", hash);
+        lastRoute = hash;
+      }
+      async function restoreRoute() {
+        if ($("workspace").hidden || lastRoute === location.hash) return;
+        lastRoute = location.hash;
+        const parts = location.hash.replace(/^#\/?/, "").split("/");
+        const destination =
+          pages.find((p) => p.toLowerCase() === parts[0]) || "Cockpit";
+        await navigate(destination, false);
+        if (destination === "Applications" && parts[1]) {
+          let id;
+          try {
+            id = decodeURIComponent(parts[1]);
+          } catch {
+            return;
+          }
+          const section =
+            appTabs.find((t) => t.toLowerCase() === parts[2]) || "Overview";
+          await openApp(id, section, false);
+        }
+      }
+      window.addEventListener("popstate", () =>
+        restoreRoute().catch((e) => notify(e.message, true)),
+      );
+      window.addEventListener("hashchange", () =>
+        restoreRoute().catch((e) => notify(e.message, true)),
+      );
+      function closeDetail(updateRoute = true) {
+        if (updateRoute && selected && page === "Applications")
+          writeRoute(page);
         detailRequest++;
         selected = null;
         $("rail-backdrop").hidden = true;
@@ -1990,11 +2068,12 @@
         detail.replaceChildren();
         if (page === "Applications" && !$("workspace").hidden) renderApps();
       }
-      $("rail-backdrop").onclick = closeDetail;
+      $("rail-backdrop").onclick = () => closeDetail();
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && !$("dialog").open && selected) closeDetail();
       });
-      async function navigate(next) {
+      async function navigate(next, updateRoute = true) {
+        if (updateRoute) writeRoute(next);
         if (next !== page) $("search").value = "";
         page = next;
         const search = $("search");
@@ -2005,7 +2084,7 @@
         search.placeholder =
           page === "Servers" ? "Search servers…" : "Search applications…";
         search.setAttribute("aria-label", search.placeholder.replace("…", ""));
-        closeDetail();
+        closeDetail(false);
         for (const b of $("nav").querySelectorAll("button"))
           b.classList.toggle("active", b.dataset.page === page);
         content.replaceChildren(el("p", "Loading…", "muted"));
@@ -2413,6 +2492,33 @@
           );
         if (activeLog) showLogPanel();
       }
+      function parseDomains(value) {
+        const domains = [
+          ...new Set(
+            (value || "")
+              .split(/[\n,]+/)
+              .map((s) => s.trim().toLowerCase().replace(/\.$/, ""))
+              .filter(Boolean),
+          ),
+        ];
+        for (const domain of domains) {
+          if (
+            domain.length > 253 ||
+            !domain.includes(".") ||
+            !domain
+              .split(".")
+              .every(
+                (label) =>
+                  label.length <= 63 &&
+                  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label),
+              )
+          )
+            throw new Error(
+              "Enter valid hostnames without a scheme, path or port: " + domain,
+            );
+        }
+        return domains;
+      }
       async function applicationModal(a = {}, initialKind = "http") {
         const { credentials } = await api("/credentials");
         const source = a.id
@@ -2424,7 +2530,11 @@
             ? "compose"
             : "git";
         const f = modal(
-          a.id ? "Application settings" : "New application",
+          a.id
+            ? "Application settings"
+            : initialKind === "worker"
+              ? "New worker application"
+              : "New application",
           [
             field(
               "process_kind",
@@ -2495,7 +2605,7 @@
               "number",
             ),
             field("replicas", "Replicas", 1, "number"),
-            field("domain", "Domain"),
+            field("domains", "Custom domains · one per line", "", "textarea"),
             field("health_path", "Health path", "/"),
             field("command", "Command (JSON argument array)", "[]", "textarea"),
             field("mode", "Worker mode", "continuous", "text", [
@@ -2531,6 +2641,7 @@
               throw new Error("Repository URL required");
             if (v.source === "image" && !v.image)
               throw new Error("Image required");
+            const customDomains = parseDomains(v.domains);
             const command = JSON.parse(v.command);
             const r = await api(
               a.id ? "/applications/" + a.id : "/applications",
@@ -2539,6 +2650,7 @@
             );
             const id = r.application.id;
             if (!a.id) {
+              const domainErrors = [];
               try {
                 if (v.source !== "compose") {
                   await api("/processes/" + id, "PATCH", {
@@ -2555,25 +2667,43 @@
                     await api("/processes/" + id + "/port", "POST", {
                       port: numeric(v.stable_port),
                     });
-                    if (v.domain)
-                      await api("/applications/" + id + "/domains", "POST", {
-                        domain: v.domain,
-                      });
+                    for (const domain of customDomains) {
+                      try {
+                        await api("/applications/" + id + "/domains", "POST", {
+                          domain,
+                        });
+                      } catch (e) {
+                        domainErrors.push(domain + ": " + e.message);
+                      }
+                    }
                   }
                 }
                 await api("/applications/" + id + "/deploy", "POST", {});
-                notify("Deployment queued");
+                if (domainErrors.length)
+                  notify(
+                    "Deployment queued. Domains needing attention: " +
+                      domainErrors.join(" · "),
+                    true,
+                  );
+                else notify("Deployment queued");
               } catch (e) {
                 notify("Application saved. " + e.message, true);
               }
             }
             if (page === "Cockpit") await navigate("Applications");
             else await applications();
-            await openApp(id, a.id ? "Settings" : "Processes");
+            await openApp(
+              id,
+              a.id
+                ? "Settings"
+                : customDomains.length
+                  ? "Domains"
+                  : "Processes",
+            );
           },
           a.id ? "Save changes" : "Create & deploy",
           [
-            ["Application", ["name", "process_kind", "server_id"]],
+            ["Application details", ["name", "process_kind", "server_id"]],
             [
               "Source",
               [
@@ -2594,17 +2724,33 @@
                 "port",
                 "stable_port",
                 "replicas",
-                "domain",
+                "domains",
                 "health_path",
-                "command",
                 "mode",
                 "schedule",
                 "timezone",
                 "timeout_seconds",
               ],
             ],
+            ["Advanced settings", ["command"]],
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
+        );
+        const domainLabel = f.querySelector('[data-field="domains"]');
+        domainLabel.append(
+          el(
+            "small",
+            "Optional. Your DNS and proxy are managed outside AppRun.",
+            "field-hint",
+          ),
+        );
+        const commandLabel = f.querySelector('[data-field="command"]');
+        commandLabel.append(
+          el(
+            "small",
+            'Leave [] to use the image default, or enter arguments such as ["run", "jobs"].',
+            "field-hint",
+          ),
         );
         const update = () => {
           const v = values(f);
@@ -2644,7 +2790,7 @@
                 !a.id &&
                 v.source !== "compose" &&
                 (v.process_kind === "http" || v.mode === "continuous"),
-              domain:
+              domains:
                 !a.id && v.source !== "compose" && v.process_kind === "http",
               health_path:
                 !a.id && v.source !== "compose" && v.process_kind === "http",
@@ -2926,7 +3072,8 @@
         card.append(detailActions(...actions));
         return card;
       }
-      async function openApp(id, next = "Overview") {
+      async function openApp(id, next = "Overview", updateRoute = true) {
+        if (updateRoute) writeRoute("Applications", id, next);
         const request = ++detailRequest;
         const sameSite = selected === id && !detail.hidden;
         selected = id;
@@ -2965,7 +3112,7 @@
           if (apps.some((app) => app.id === id))
             apps = apps.map((app) => (app.id === id ? a : app));
           processData.set(id, processes);
-          renderApps();
+          if (page === "Applications") renderApps();
           const close = iconButton(
             "close",
             "Close application details",
@@ -3006,15 +3153,7 @@
           const tabs = el("div", "", "tabs");
           tabs.setAttribute("role", "tablist");
           tabs.setAttribute("aria-label", "Application details");
-          for (const t of [
-            "Overview",
-            "Processes",
-            "Deployments",
-            "Environment",
-            "Domains",
-            "Logs",
-            "Settings",
-          ]) {
+          for (const t of appTabs) {
             const b = button(
               t,
               () => openApp(id, t),
@@ -3073,10 +3212,17 @@
               detailSection(
                 "Processes",
                 a.build_strategy !== "docker_compose"
-                  ? button(
-                      "+ Add process",
-                      () => processModal(id),
-                      "primary small",
+                  ? row(
+                      button(
+                        "+ Add HTTP",
+                        () => processModal(id, { kind: "http" }),
+                        "small",
+                      ),
+                      button(
+                        "+ Add worker",
+                        () => processModal(id, { kind: "worker" }),
+                        "primary small",
+                      ),
                     )
                   : null,
               ),
@@ -3173,9 +3319,14 @@
               "+ Add domain",
               () =>
                 modal(
-                  "Domain",
+                  "Add custom domains",
                   [
-                    field("domain", "Domain"),
+                    field(
+                      "domains",
+                      "Hostnames · one per line",
+                      "",
+                      "textarea",
+                    ),
                     ...(http.length
                       ? [
                           field(
@@ -3189,8 +3340,25 @@
                       : []),
                   ],
                   async (v) => {
-                    await api(base + "/domains", "POST", v);
+                    const names = parseDomains(v.domains);
+                    if (!names.length)
+                      throw new Error("Enter at least one hostname.");
+                    const existing = new Set(domains.map((d) => d.domain));
+                    const failures = [];
+                    for (const domain of names.filter(
+                      (name) => !existing.has(name),
+                    )) {
+                      try {
+                        await api(base + "/domains", "POST", {
+                          domain,
+                          process_id: v.process_id,
+                        });
+                      } catch (e) {
+                        failures.push(domain + ": " + e.message);
+                      }
+                    }
                     await openApp(id, next);
+                    if (failures.length) notify(failures.join(" · "), true);
                   },
                 ),
               "primary small",
@@ -3201,6 +3369,11 @@
                 http.length || a.build_strategy === "docker_compose"
                   ? addDomain
                   : null,
+              ),
+              el(
+                "p",
+                "Assign hostnames to an HTTP process. Configure DNS and your reverse proxy using the published routes.",
+                "muted",
               ),
               detailList(
                 domains.map((d) =>
@@ -3220,6 +3393,13 @@
                       button(
                         "Remove",
                         async () => {
+                          if (
+                            !(await confirmAction(
+                              "Remove domain",
+                              "Remove " + d.domain + " from this application?",
+                            ))
+                          )
+                            return;
                           await api(
                             base + "/domains/" + encodeURIComponent(d.domain),
                             "DELETE",
@@ -3328,7 +3508,11 @@
       }
       function processModal(id, p = {}) {
         const f = modal(
-          p.id ? "Edit process" : "Add process",
+          p.id
+            ? "Edit process"
+            : p.kind === "worker"
+              ? "Add worker"
+              : "Add HTTP process",
           [
             field("name", "Name", p.name),
             field("kind", "Type", p.kind || "http", "text", [
