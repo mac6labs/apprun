@@ -1226,22 +1226,22 @@
       .empty-state > button {
         align-self: center;
       }
-      .cockpit-intro,
-      .cockpit-health,
+      .dashboard-intro,
+      .dashboard-health,
       .metric-top,
-      .cockpit-list-row {
+      .dashboard-list-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
       }
-      .cockpit-intro {
+      .dashboard-intro {
         margin-bottom: 20px;
       }
-      .cockpit-intro h1 {
+      .dashboard-intro h1 {
         margin: 3px 0;
       }
-      .cockpit-health {
+      .dashboard-health {
         justify-content: flex-start;
         padding: 18px;
         border: 1px solid var(--border);
@@ -1250,7 +1250,7 @@
         margin-bottom: 16px;
         flex-wrap: wrap;
       }
-      .cockpit-health-icon,
+      .dashboard-health-icon,
       .metric-icon {
         display: inline-flex;
         align-items: center;
@@ -1262,8 +1262,8 @@
         height: 36px;
         flex-shrink: 0;
       }
-      .cockpit-health h2,
-      .cockpit-section h2 {
+      .dashboard-health h2,
+      .dashboard-section h2 {
         font-size: 16px;
       }
       .service-list {
@@ -1278,16 +1278,16 @@
         gap: 7px;
         font-size: 12px;
       }
-      .cockpit-metrics,
-      .cockpit-columns {
+      .dashboard-metrics,
+      .dashboard-columns {
         display: grid;
         gap: 12px;
         margin-bottom: 16px;
       }
-      .cockpit-metrics {
+      .dashboard-metrics {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
-      .cockpit-metric {
+      .dashboard-metric {
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 15px;
@@ -1307,14 +1307,14 @@
         height: 28px;
         border-radius: 8px;
       }
-      .cockpit-metric strong {
+      .dashboard-metric strong {
         font-size: 26px;
         font-variant-numeric: tabular-nums;
       }
-      .cockpit-metric p {
+      .dashboard-metric p {
         font-size: 12px;
       }
-      .cockpit-metric button {
+      .dashboard-metric button {
         margin-top: 4px;
       }
       .quick-actions {
@@ -1322,29 +1322,29 @@
         flex-wrap: wrap;
         gap: 8px;
       }
-      .cockpit-columns {
+      .dashboard-columns {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .cockpit-section {
+      .dashboard-section {
         margin: 0;
       }
-      .cockpit-section + .cockpit-columns {
+      .dashboard-section + .dashboard-columns {
         margin-top: 20px;
       }
-      .cockpit-list-row {
+      .dashboard-list-row {
         border-top: 1px solid var(--border);
         padding-top: 9px;
         font-size: 13px;
       }
-      .cockpit-list-row > :first-child {
+      .dashboard-list-row > :first-child {
         margin-right: auto;
         overflow-wrap: anywhere;
       }
       @media (max-width: 800px) {
-        .cockpit-metrics {
+        .dashboard-metrics {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        .cockpit-columns {
+        .dashboard-columns {
           grid-template-columns: 1fr;
         }
       }
@@ -1496,45 +1496,45 @@
       }
       .panel,
       .table-wrap,
-      .cockpit-metric {
+      .dashboard-metric {
         box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 45%, transparent);
       }
       td .status,
       .identity-meta .status,
-      .cockpit-list-row .status {
+      .dashboard-list-row .status {
         border-radius: 6px;
         padding: 5px 8px;
         background: color-mix(in srgb, currentColor 9%, transparent);
       }
-      .cockpit-intro {
+      .dashboard-intro {
         margin-bottom: 26px;
       }
-      .cockpit-intro h1 {
+      .dashboard-intro h1 {
         margin-bottom: 6px;
       }
-      .cockpit-health {
+      .dashboard-health {
         padding: 20px;
         gap: 16px;
         margin-bottom: 20px;
       }
-      .cockpit-health.attention .cockpit-health-icon {
+      .dashboard-health.attention .dashboard-health-icon {
         color: var(--warning);
         background: color-mix(in srgb, var(--warning) 14%, var(--surface));
       }
-      .cockpit-health.operational .cockpit-health-icon {
+      .dashboard-health.operational .dashboard-health-icon {
         color: var(--green);
         background: color-mix(in srgb, var(--green) 14%, var(--surface));
       }
-      .cockpit-health .service-item {
+      .dashboard-health .service-item {
         padding: 8px 12px;
         border-radius: 8px;
         background: var(--bg);
       }
-      .cockpit-metrics {
+      .dashboard-metrics {
         gap: 16px;
         margin-bottom: 24px;
       }
-      .cockpit-metric {
+      .dashboard-metric {
         padding: 20px;
         gap: 8px;
         min-height: 166px;
@@ -1547,35 +1547,35 @@
         width: 34px;
         height: 34px;
       }
-      .cockpit-metric strong {
+      .dashboard-metric strong {
         font-size: 34px;
         font-weight: 720;
         line-height: 1.2;
         letter-spacing: -0.035em;
       }
-      .cockpit-metric .metric-link {
+      .dashboard-metric .metric-link {
         padding-left: 0;
         margin-top: auto;
         color: var(--cyan);
       }
-      .cockpit-columns {
+      .dashboard-columns {
         grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
         gap: 20px;
         align-items: start;
       }
-      .cockpit-stack {
+      .dashboard-stack {
         display: grid;
         gap: 20px;
       }
-      .cockpit-section {
+      .dashboard-section {
         padding: 22px;
         gap: 14px;
       }
-      .cockpit-section h2 {
+      .dashboard-section h2 {
         font-size: 18px;
         letter-spacing: -0.025em;
       }
-      .cockpit-list-row {
+      .dashboard-list-row {
         padding: 14px 0 0;
         font-size: 14px;
       }
@@ -1733,7 +1733,7 @@
         font-weight: 400;
       }
       @media (max-width: 1000px) {
-        .cockpit-columns {
+        .dashboard-columns {
           grid-template-columns: 1fr;
         }
       }
@@ -1757,10 +1757,10 @@
         .guided-form .modal-fields > label[data-field="name"] {
           grid-column: 1 / -1;
         }
-        .cockpit-metric {
+        .dashboard-metric {
           padding: 14px;
         }
-        .cockpit-section {
+        .dashboard-section {
           padding: 16px;
         }
         .detail-head .tabs {
@@ -1977,7 +1977,7 @@
       <header>
         <div class="brand"><span aria-hidden="true">◇</span> AppRun</div>
         <nav id="nav" aria-label="Main navigation">
-          <button data-page="Cockpit" data-icon="cockpit">Cockpit</button>
+          <button data-page="Dashboard" data-icon="dashboard">Dashboard</button>
           <button data-page="Applications" data-icon="apps">
             Applications
           </button>
@@ -2019,7 +2019,7 @@
         content = $("content"),
         detail = $("detail");
       let lastRoute = null,
-        page = "Cockpit",
+        page = "Dashboard",
         selected = null,
         tab = "Overview",
         apps = [],
@@ -2036,7 +2036,7 @@
         noticeTimer;
       const icons = {
         check: "M5 12l4 4L19 6",
-        cockpit: "M3 3h8v8H3z M14 3h7v5h-7z M14 11h7v10h-7z M3 14h8v7H3z",
+        dashboard: "M3 3h8v8H3z M14 3h7v5h-7z M14 11h7v10h-7z M3 14h8v7H3z",
         apps: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10",
         server:
           "M4 5h16v6H4z M4 13h16v6H4z M7 8h.01 M7 16h.01 M10 8h7 M10 16h7",
@@ -2706,7 +2706,7 @@
           );
       }
       const pages = [
-        "Cockpit",
+        "Dashboard",
         "Applications",
         "Servers",
         "Reports",
@@ -2739,8 +2739,13 @@
         if ($("workspace").hidden || lastRoute === location.hash) return;
         lastRoute = location.hash;
         const parts = location.hash.replace(/^#\/?/, "").split("/");
+        if (!parts[0] || parts[0] === "cockpit") {
+          history.replaceState(null, "", "#/dashboard");
+          lastRoute = location.hash;
+          parts[0] = "dashboard";
+        }
         const destination =
-          pages.find((p) => p.toLowerCase() === parts[0]) || "Cockpit";
+          pages.find((p) => p.toLowerCase() === parts[0]) || "Dashboard";
         await navigate(destination, false);
         if (destination === "Applications" && parts[1]) {
           let id;
@@ -2787,7 +2792,7 @@
         }
         content.replaceChildren(el("p", "Loading…", "muted"));
         try {
-          if (page === "Cockpit") await cockpit();
+          if (page === "Dashboard") await dashboard();
           if (page === "Applications") await applications();
           if (page === "Servers") await serverPage();
           if (page === "Reports") await reports();
@@ -2826,7 +2831,7 @@
         );
         return b;
       }
-      async function cockpit() {
+      async function dashboard() {
         const [health, inventory, hosts] = await Promise.all([
           api("/health"),
           api("/applications"),
@@ -2840,7 +2845,7 @@
             return { app, processes: result.processes };
           }),
         );
-        if (page !== "Cockpit") return;
+        if (page !== "Dashboard") return;
         apps = applicationsList;
         servers = serverList;
         processData = new Map(
@@ -2887,22 +2892,22 @@
           online === serverList.length &&
           !attention.length;
         const intro = add(
-          el("div", "", "cockpit-intro"),
+          el("div", "", "dashboard-intro"),
           add(
             el("div"),
-            el("h1", "Cockpit"),
+            el("h1", "Dashboard"),
             el("p", "Your infrastructure at a glance.", "muted"),
           ),
-          button("Refresh", cockpit),
+          button("Refresh", dashboard),
         );
         const healthBanner = add(
           el(
             "section",
             "",
-            "cockpit-health " + (systemOk ? "operational" : "attention"),
+            "dashboard-health " + (systemOk ? "operational" : "attention"),
           ),
           add(
-            el("span", "", "cockpit-health-icon"),
+            el("span", "", "dashboard-health-icon"),
             icon(systemOk ? "check" : "settings", 20),
           ),
           add(
@@ -2933,7 +2938,7 @@
         if (!healthKnown) serviceList.append(status("unknown"));
         healthBanner.append(serviceList);
         const metrics = add(
-          el("div", "", "cockpit-metrics"),
+          el("div", "", "dashboard-metrics"),
           ...[
             [
               "Applications",
@@ -2954,12 +2959,12 @@
               "Replicas",
               healthy + " / " + desired,
               "Healthy continuous replicas",
-              "cockpit",
+              "dashboard",
               null,
             ],
           ].map(([label, value, description, glyph, destination]) => {
             const card = add(
-              el("div", "", "cockpit-metric"),
+              el("div", "", "dashboard-metric"),
               add(
                 el("div", "", "metric-top"),
                 el("span", label),
@@ -2991,7 +2996,7 @@
           }),
         );
         const quick = add(
-          el("section", "", "panel cockpit-section"),
+          el("section", "", "panel dashboard-section"),
           el("h2", "Quick actions"),
           add(
             el("div", "", "quick-actions"),
@@ -3016,13 +3021,13 @@
           ),
         );
         const issues = add(
-          el("section", "", "panel cockpit-section"),
+          el("section", "", "panel dashboard-section"),
           el("h2", "Needs attention"),
         );
         for (const { app } of attention)
           issues.append(
             add(
-              el("div", "", "cockpit-list-row"),
+              el("div", "", "dashboard-list-row"),
               el("span", app.name),
               button(
                 "Inspect",
@@ -3037,7 +3042,7 @@
         for (const server of serverList.filter((s) => s.status !== "online"))
           issues.append(
             add(
-              el("div", "", "cockpit-list-row"),
+              el("div", "", "dashboard-list-row"),
               el("span", server.name + " · server"),
               status(server.status),
             ),
@@ -3047,7 +3052,7 @@
             el("p", "No application or server issues detected.", "muted"),
           );
         const recent = add(
-          el("section", "", "panel cockpit-section"),
+          el("section", "", "panel dashboard-section"),
           el("h2", "Applications"),
         );
         for (const app of [...applicationsList]
@@ -3055,7 +3060,7 @@
           .slice(0, 5))
           recent.append(
             add(
-              el("div", "", "cockpit-list-row"),
+              el("div", "", "dashboard-list-row"),
               el("span", app.name),
               status(app.status),
               button(
@@ -3081,8 +3086,8 @@
           healthBanner,
           metrics,
           add(
-            el("div", "", "cockpit-columns"),
-            add(el("div", "", "cockpit-stack"), issues, recent),
+            el("div", "", "dashboard-columns"),
+            add(el("div", "", "dashboard-stack"), issues, recent),
             quick,
           ),
         );
@@ -3577,7 +3582,7 @@
                 await saveDomains(id, id, existingDomains, customDomains);
               }
             }
-            if (page === "Cockpit") await navigate("Applications");
+            if (page === "Dashboard") await navigate("Applications");
             else await applications();
             await openApp(
               id,
@@ -4923,7 +4928,7 @@
               ...v,
               port: Number(v.port),
             });
-            if (page === "Cockpit") await cockpit();
+            if (page === "Dashboard") await dashboard();
             else await serverPage();
           },
         );
