@@ -7,7 +7,7 @@ AppRun is a lightweight, self-hosted application runtime built with Rust, Axum, 
 - Allocate stable HTTP gateway ports and scale healthy replicas manually.
 - Run continuous, scheduled and on-demand workers.
 - Manage reusable credentials, servers, domains and deployment webhooks.
-- View gateway traffic, worker activity and deployment logs in the console.
+- View gateway traffic, worker activity and deployment logs in the console with light and dark themes.
 
 ## Quick start
 

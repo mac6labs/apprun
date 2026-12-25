@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AppRun</title>
+    <script>
+      try {
+        if (localStorage.getItem("apprun-theme") === "light")
+          document.documentElement.dataset.theme = "light";
+      } catch {}
+    </script>
     <style>
       :root {
         color-scheme: dark;
@@ -15,6 +21,41 @@
         --cyan: #22d3ee;
         --green: #22c55e;
         --violet: #a78bfa;
+        --surface: #0e1b29;
+        --accent-text: #061522;
+        --selected-nav: #123d4d;
+        --selected-row: #123546;
+        --code: #1b3040;
+        --badge-border: #25889c;
+        --danger: #fca5a5;
+        --error: #fb7185;
+        --warning: #fbbf24;
+        --log-text: #c7e8ef;
+        --notice: #203348;
+        --chart-blue: #38bdf8;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --panel: #e9eff6;
+        --border: #c8d4e0;
+        --text: #1a2c40;
+        --muted: #51657a;
+        --cyan: #087e94;
+        --green: #147d42;
+        --violet: #7047b7;
+        --surface: #ffffff;
+        --accent-text: #ffffff;
+        --selected-nav: #d7eef3;
+        --selected-row: #e1f1f5;
+        --code: #e6edf4;
+        --badge-border: #6faebc;
+        --danger: #b4232c;
+        --error: #bd2846;
+        --warning: #966000;
+        --log-text: #294d60;
+        --notice: #ffffff;
+        --chart-blue: #2369ac;
       }
       * {
         box-sizing: border-box;
@@ -33,7 +74,7 @@
       textarea {
         font: inherit;
         color: inherit;
-        background: #0e1b29;
+        background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 6px;
         padding: 9px 12px;
@@ -51,12 +92,12 @@
       }
       button.primary {
         background: var(--cyan);
-        color: #061522;
+        color: var(--accent-text);
         border-color: var(--cyan);
         font-weight: 700;
       }
       button.danger {
-        color: #fca5a5;
+        color: var(--danger);
       }
       button:disabled {
         opacity: 0.55;
@@ -104,7 +145,7 @@
         font-size: 16px;
       }
       nav button.active {
-        background: #123d4d;
+        background: var(--selected-nav);
         color: var(--cyan);
         font-weight: 600;
       }
@@ -158,7 +199,7 @@
         color: var(--muted);
       }
       .panel {
-        background: #0e1b29;
+        background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 8px;
         margin: 16px 0;
@@ -194,7 +235,7 @@
       }
       tr.selectable:hover,
       tr.selected {
-        background: #123546;
+        background: var(--selected-row);
       }
       td .muted {
         display: block;
@@ -205,14 +246,18 @@
         font-family: ui-monospace, monospace;
       }
       code {
-        background: #1b3040;
+        background: var(--code);
         padding: 3px 6px;
         border-radius: 4px;
+      }
+      .badge.worker {
+        border-color: var(--violet);
+        color: var(--violet);
       }
       .badge {
         display: inline-block;
         padding: 2px 7px;
-        border: 1px solid #25889c;
+        border: 1px solid var(--badge-border);
         border-radius: 5px;
         color: var(--cyan);
       }
@@ -225,11 +270,11 @@
         color: var(--green);
       }
       .failed {
-        color: #fb7185;
+        color: var(--error);
       }
       .building,
       .queued {
-        color: #fbbf24;
+        color: var(--warning);
       }
       .tabs {
         display: flex;
@@ -286,7 +331,7 @@
         margin: 0;
         white-space: pre-wrap;
         overflow: auto;
-        color: #c7e8ef;
+        color: var(--log-text);
         max-height: 300px;
         line-height: 1.5;
       }
@@ -296,21 +341,37 @@
         right: 18px;
         z-index: 10;
         max-width: 440px;
-        background: #203348;
+        background: var(--notice);
         border: 1px solid var(--border);
         padding: 12px;
         border-radius: 7px;
       }
       #notice.error {
-        border-color: #fb7185;
+        border-color: var(--error);
       }
       #login {
+        width: calc(100% - 28px);
         max-width: 420px;
         margin: 12vh auto;
         padding: 28px;
       }
       #login .brand {
+        min-width: auto;
+      }
+      .login-brand {
         margin-bottom: 28px;
+      }
+      .theme-toggle {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 13px;
+      }
+      :root[data-theme="light"] dialog {
+        background: var(--surface);
+        box-shadow: 0 12px 42px #1a2c4026;
+      }
+      :root[data-theme="light"] #notice {
+        box-shadow: 0 6px 24px #1a2c401a;
       }
       [hidden] {
         display: none !important;
@@ -352,6 +413,8 @@
       }
       @media (max-width: 650px) {
         header {
+          height: auto;
+          flex-wrap: wrap;
           padding: 10px;
           gap: 8px;
         }
@@ -361,6 +424,16 @@
         }
         header input {
           min-width: 0;
+          order: 3;
+          flex-basis: 100%;
+          max-width: none;
+        }
+        header .theme-toggle {
+          padding-inline: 7px;
+        }
+        header #logout {
+          font-size: 12px;
+          padding-inline: 7px;
         }
         #shell {
           grid-template-columns: 1fr;
@@ -391,7 +464,12 @@
   </head>
   <body>
     <section id="login" class="panel" hidden>
-      <div class="brand"><span>◇</span> AppRun</div>
+      <div class="row between login-brand">
+        <div class="brand"><span>◇</span> AppRun</div>
+        <button type="button" class="theme-toggle" data-theme-toggle>
+          Light theme
+        </button>
+      </div>
       <h1 id="login-title">Sign in</h1>
       <p id="login-message" class="muted"></p>
       <form id="login-form">
@@ -414,6 +492,9 @@
           placeholder="Search applications, servers, templates…"
         />
         <div class="spacer"></div>
+        <button type="button" class="theme-toggle" data-theme-toggle>
+          Light theme
+        </button>
         <button id="logout">Administrator · Sign out</button>
       </header>
       <div id="shell">
@@ -452,10 +533,40 @@
         loginMode = false,
         activeLog = null,
         noticeTimer;
+      function applyTheme(theme, persist = true) {
+        document.documentElement.dataset.theme = theme;
+        if (persist) {
+          try {
+            localStorage.setItem("apprun-theme", theme);
+          } catch {}
+        }
+        for (const toggle of document.querySelectorAll("[data-theme-toggle]")) {
+          const label = theme === "light" ? "Dark theme" : "Light theme";
+          toggle.textContent = label;
+          toggle.setAttribute("aria-label", `Switch to ${label.toLowerCase()}`);
+        }
+      }
+      applyTheme(
+        document.documentElement.dataset.theme === "light" ? "light" : "dark",
+        false,
+      );
+      for (const toggle of document.querySelectorAll("[data-theme-toggle]")) {
+        toggle.addEventListener("click", () => {
+          applyTheme(
+            document.documentElement.dataset.theme === "light"
+              ? "dark"
+              : "light",
+          );
+          if (page === "Reports" && !$("workspace").hidden)
+            reports().catch((e) => notify(e.message, true));
+        });
+      }
       function el(tag, text = "", cls = "") {
         const node = document.createElement(tag);
         node.textContent = text;
         if (cls) node.className = cls;
+        if (cls === "badge" && text.toLowerCase() === "worker")
+          node.classList.add("worker");
         return node;
       }
       function add(parent, ...children) {
@@ -736,7 +847,11 @@
             ["failed", "Failed"],
           ]),
         );
-        if(reportHours===0) filters.append(field("from","From",reportFrom,"datetime-local"),field("to","To",reportTo,"datetime-local"));
+        if (reportHours === 0)
+          filters.append(
+            field("from", "From", reportFrom, "datetime-local"),
+            field("to", "To", reportTo, "datetime-local"),
+          );
         filters.onchange = (e) => {
           if (e.target.name === "type") appType = e.target.value;
           else appStatus = e.target.value;
@@ -1086,7 +1201,15 @@
           if (tab === "Processes") {
             const { processes } = await api(base + "/processes");
             detail.append(
-              ...(a.build_strategy === "docker_compose" ? [el("p", "Compose services are configured in the application settings.", "muted")] : [button("+ Add process", () => processModal(id), "primary")]),
+              ...(a.build_strategy === "docker_compose"
+                ? [
+                    el(
+                      "p",
+                      "Compose services are configured in the application settings.",
+                      "muted",
+                    ),
+                  ]
+                : [button("+ Add process", () => processModal(id), "primary")]),
               table(
                 ["Name", "Type", "Replicas", "Endpoint", ""],
                 processes.map(({ process: p, replicas, upstream }) =>
@@ -1098,7 +1221,31 @@
                     row(
                       button("Edit", () => processModal(id, p)),
                       button("Environment", () => processEnv(p)),
-                      ...(!p.enabled ? [button("Delete", async()=>{if(confirm("Delete "+p.name+"?")){await api("/processes/"+p.id,"DELETE");await openApp(id,"Processes");}},"danger"), ...(p.kind==="http"?[button("Release port",async()=>{await api("/processes/"+p.id+"/port","DELETE");await openApp(id,"Processes");})]:[])] : []),
+                      ...(!p.enabled
+                        ? [
+                            button(
+                              "Delete",
+                              async () => {
+                                if (confirm("Delete " + p.name + "?")) {
+                                  await api("/processes/" + p.id, "DELETE");
+                                  await openApp(id, "Processes");
+                                }
+                              },
+                              "danger",
+                            ),
+                            ...(p.kind === "http"
+                              ? [
+                                  button("Release port", async () => {
+                                    await api(
+                                      "/processes/" + p.id + "/port",
+                                      "DELETE",
+                                    );
+                                    await openApp(id, "Processes");
+                                  }),
+                                ]
+                              : []),
+                          ]
+                        : []),
                       ...(p.kind === "http"
                         ? [
                             button("Port", () =>
@@ -1367,9 +1514,30 @@
             ),
             field("health_path", "Health path", p.health_path || "/"),
             field("cpu_limit", "CPU limit", p.cpu_limit, "number"),
-            field("memory_limit", "Memory limit (MB)", p.memory_limit, "number"),
-            field("restart_policy", "Restart policy", p.restart_policy || "unless-stopped", "text", [["unless-stopped","Unless stopped"],["on-failure","On failure"],["always","Always"],["no","Never"]]),
-            field("stop_grace_seconds", "Stop grace (seconds)", p.stop_grace_seconds||10,"number"),
+            field(
+              "memory_limit",
+              "Memory limit (MB)",
+              p.memory_limit,
+              "number",
+            ),
+            field(
+              "restart_policy",
+              "Restart policy",
+              p.restart_policy || "unless-stopped",
+              "text",
+              [
+                ["unless-stopped", "Unless stopped"],
+                ["on-failure", "On failure"],
+                ["always", "Always"],
+                ["no", "Never"],
+              ],
+            ),
+            field(
+              "stop_grace_seconds",
+              "Stop grace (seconds)",
+              p.stop_grace_seconds || 10,
+              "number",
+            ),
             field("schedule", "Cron schedule", p.schedule),
             field("timezone", "Time zone", p.timezone || "UTC"),
             field(
@@ -1391,16 +1559,16 @@
                 container_port: numeric(v.container_port),
                 desired_replicas: Number(v.desired_replicas),
                 timeout_seconds: Number(v.timeout_seconds),
-                cpu_limit:numeric(v.cpu_limit),
-                memory_limit:numeric(v.memory_limit),
-                stop_grace_seconds:Number(v.stop_grace_seconds),
+                cpu_limit: numeric(v.cpu_limit),
+                memory_limit: numeric(v.memory_limit),
+                stop_grace_seconds: Number(v.stop_grace_seconds),
               },
             );
             await openApp(id, "Processes");
           },
         );
         const toggle = () => {
-          const v = {kind:p.kind,...values(f)};
+          const v = { kind: p.kind, ...values(f) };
           for (const input of f.elements) {
             const label = input.closest("label");
             if (!label) continue;
@@ -1417,7 +1585,7 @@
             if (input.name in rules) label.hidden = !rules[input.name];
           }
         };
-        if(p.id) f.elements.kind.disabled=true;
+        if (p.id) f.elements.kind.disabled = true;
         f.onchange = toggle;
         toggle();
       }
@@ -1816,30 +1984,45 @@
         c.setAttribute("role", "img");
         c.setAttribute("aria-label", "Time series of recorded activity");
         const totals = new Map();
-        for (const v of series) totals.set(v.application, (totals.get(v.application) || 0) + v.requests);
-        const groups = [...totals].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name])=>name);
-        if(totals.size>groups.length) groups.push("Others");
+        for (const v of series)
+          totals.set(
+            v.application,
+            (totals.get(v.application) || 0) + v.requests,
+          );
+        const groups = [...totals]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([name]) => name);
+        if (totals.size > groups.length) groups.push("Others");
         const data = new Map();
-        for(const v of series) {
-          const name=groups.includes(v.application)?v.application:"Others";
-          const key=JSON.stringify([name,v.bucket]);
-          data.set(key,(data.get(key)||0)+v.requests);
+        for (const v of series) {
+          const name = groups.includes(v.application)
+            ? v.application
+            : "Others";
+          const key = JSON.stringify([name, v.bucket]);
+          data.set(key, (data.get(key) || 0) + v.requests);
         }
-        const buckets = [...new Set(series.map(v=>v.bucket))].sort((a,b)=>a-b);
-        const max = Math.max(1,...data.values());
-        const colors = [
-          "#22d3ee",
-          "#22c55e",
-          "#a78bfa",
-          "#f59e0b",
-          "#38bdf8",
-          "#fb7185",
+        const buckets = [...new Set(series.map((v) => v.bucket))].sort(
+          (a, b) => a - b,
+        );
+        const max = Math.max(1, ...data.values());
+        const theme = getComputedStyle(document.documentElement);
+        const palette = [
+          "--cyan",
+          "--green",
+          "--violet",
+          "--warning",
+          "--chart-blue",
+          "--error",
         ];
-        ctx.fillStyle = "#9eb0c3";
+        const colors = palette.map((name) =>
+          theme.getPropertyValue(name).trim(),
+        );
+        ctx.fillStyle = theme.getPropertyValue("--muted").trim();
         ctx.font = "12px system-ui";
         for (let i = 0; i <= 4; i++) {
           const y = 20 + i * 52;
-          ctx.strokeStyle = "#34475a";
+          ctx.strokeStyle = theme.getPropertyValue("--border").trim();
           ctx.beginPath();
           ctx.moveTo(44, y);
           ctx.lineTo(890, y);
@@ -1852,8 +2035,11 @@
           ctx.lineWidth = 2;
           ctx.beginPath();
           buckets.forEach((b, j) => {
-            const value = data.get(JSON.stringify([name,b])) || 0;
-            const x = 44 + (b-buckets[0])*846/Math.max(1,buckets.at(-1)-buckets[0]),
+            const value = data.get(JSON.stringify([name, b])) || 0;
+            const x =
+                44 +
+                ((b - buckets[0]) * 846) /
+                  Math.max(1, buckets.at(-1) - buckets[0]),
               y = 228 - (value / max) * 208;
             j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
           });
@@ -1894,9 +2080,16 @@
           reports();
         };
         const query = new URLSearchParams({
-          from: String(Math.floor(reportHours===0 && reportFrom?Date.parse(reportFrom)/1000:Date.now()/1000-(reportHours||24)*3600)),
+          from: String(
+            Math.floor(
+              reportHours === 0 && reportFrom
+                ? Date.parse(reportFrom) / 1000
+                : Date.now() / 1000 - (reportHours || 24) * 3600,
+            ),
+          ),
         });
-        if(reportHours===0 && reportTo) query.set("to",String(Math.floor(Date.parse(reportTo)/1000)));
+        if (reportHours === 0 && reportTo)
+          query.set("to", String(Math.floor(Date.parse(reportTo) / 1000)));
         if (reportServer) query.set("server_id", reportServer);
         if (reportApp) query.set("application_id", reportApp);
         const [h, w, l] = await Promise.all([
@@ -1950,7 +2143,18 @@
               ),
             ),
           ),
-          panel("Worker execution runtime over time (seconds)",w.series.length?graph(w.series.map(v=>({application:v.outcome,bucket:v.bucket,requests:v.runtime}))):el("p","No executions in this period","empty")),
+          panel(
+            "Worker execution runtime over time (seconds)",
+            w.series.length
+              ? graph(
+                  w.series.map((v) => ({
+                    application: v.outcome,
+                    bucket: v.bucket,
+                    requests: v.runtime,
+                  })),
+                )
+              : el("p", "No executions in this period", "empty"),
+          ),
           panel(
             "Worker activity",
             table(
