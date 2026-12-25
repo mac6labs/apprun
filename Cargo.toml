@@ -1,14 +1,14 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/ployer-core",
-    "crates/ployer-db",
-    "crates/ployer-docker",
-    "crates/ployer-proxy",
-    "crates/ployer-git",
-    "crates/ployer-server",
-    "crates/ployer-api",
-    "crates/ployer-templates",
+    "crates/apprun-core",
+    "crates/apprun-db",
+    "crates/apprun-docker",
+    "crates/apprun-proxy",
+    "crates/apprun-git",
+    "crates/apprun-server",
+    "crates/apprun-api",
+    "crates/apprun-templates",
 ]
 
 [workspace.package]
@@ -83,11 +83,11 @@ hex = "0.4"
 governor = "0.6"
 
 # Internal crates
-ployer-core = { path = "crates/ployer-core" }
-ployer-db = { path = "crates/ployer-db" }
-ployer-docker = { path = "crates/ployer-docker" }
-ployer-proxy = { path = "crates/ployer-proxy" }
-ployer-git = { path = "crates/ployer-git" }
-ployer-server = { path = "crates/ployer-server" }
-ployer-api = { path = "crates/ployer-api" }
-ployer-templates = { path = "crates/ployer-templates" }
+apprun-core = { path = "crates/apprun-core" }
+apprun-db = { path = "crates/apprun-db" }
+apprun-docker = { path = "crates/apprun-docker" }
+apprun-proxy = { path = "crates/apprun-proxy" }
+apprun-git = { path = "crates/apprun-git" }
+apprun-server = { path = "crates/apprun-server" }
+apprun-api = { path = "crates/apprun-api" }
+apprun-templates = { path = "crates/apprun-templates" }

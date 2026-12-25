@@ -1,0 +1,40 @@
+[package]
+name = "apprun-api"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "apprun"
+path = "src/main.rs"
+
+[dependencies]
+apprun-core = { workspace = true }
+apprun-db = { workspace = true }
+apprun-docker = { workspace = true }
+apprun-proxy = { workspace = true }
+apprun-git = { workspace = true }
+apprun-server = { workspace = true }
+apprun-templates = { workspace = true }
+axum = { workspace = true }
+tower-http = { workspace = true }
+tokio = { workspace = true }
+futures-util = { workspace = true }
+sqlx = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+toml = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+argon2 = { workspace = true }
+jsonwebtoken = { workspace = true }
+sysinfo = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+reqwest = { workspace = true }
+governor = { workspace = true }
+bollard = { workspace = true }

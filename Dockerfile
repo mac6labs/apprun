@@ -1,23 +1,9 @@
-# ─────────────────────────────────────────────
-# Stage 1: Build frontend (SvelteKit → static)
-# ─────────────────────────────────────────────
-FROM oven/bun:1-alpine AS frontend
-
-WORKDIR /frontend
-COPY frontend/package.json frontend/bun.lock* ./
-RUN bun install --frozen-lockfile
-
-COPY frontend/ ./
-RUN bun run build
-
-# ─────────────────────────────────────────────
-# Stage 2: cargo-chef planner
-# ─────────────────────────────────────────────
 FROM rust:1.91.1-alpine AS chef
 
 RUN apk add --no-cache sqlite sqlite-dev pkgconfig openssl-dev musl-dev
 RUN --network=host cargo install cargo-chef --version 0.1.79 --locked
 
+ENV RUSTFLAGS="-C target-feature=-crt-static"
 WORKDIR /app
 
 # ─────────────────────────────────────────────
@@ -27,6 +13,7 @@ FROM chef AS planner
 
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
+COPY frontend/index.html ./frontend/index.html
 RUN cargo chef prepare --recipe-path recipe.json
 
 # ─────────────────────────────────────────────
@@ -47,12 +34,9 @@ COPY migrations/ ./migrations/
 RUN sqlite3 ployer.db "" && \
     for f in migrations/*.sql; do sqlite3 ployer.db < "$f"; done
 
-COPY --from=frontend /frontend/build ./frontend/build
+COPY frontend/index.html ./frontend/index.html
 
-# Use dynamic linking on musl/Alpine so shared OpenSSL libs are found
-ENV RUSTFLAGS="-C target-feature=-crt-static"
-
-RUN --network=host DATABASE_URL="sqlite://ployer.db" cargo build --release --bin ployer
+RUN --network=host DATABASE_URL="sqlite://ployer.db" cargo build --release --bin apprun
 
 # ─────────────────────────────────────────────
 # Stage 5: Minimal runtime image
@@ -68,18 +52,16 @@ RUN apk add --no-cache \
 
 WORKDIR /app
 
-COPY --from=builder /app/target/release/ployer ./ployer
-COPY --from=frontend /frontend/build ./frontend/build
+COPY --from=builder /app/target/release/apprun ./apprun
 COPY config/ ./config/
 
 VOLUME ["/data"]
 
 EXPOSE 3001
 
-ENV PLOYER_DATABASE_URL="sqlite:///data/ployer.db?mode=rwc" \
-    FRONTEND_DIR="/app/frontend/build"
+ENV APPRUN_DATABASE_URL="sqlite:///data/ployer.db?mode=rwc"
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:3001/api/v1/health || exit 1
 
-CMD ["./ployer", "start"]
+CMD ["./apprun", "start"]

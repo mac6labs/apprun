@@ -2259,7 +2259,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7edddbd0b52d732b21ad9a5fab5c704c14cd949e5e9a1ec5929a24fded1b904c"
 
 [[package]]
-name = "ployer-api"
+name = "apprun-api"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -2273,13 +2273,13 @@ dependencies = [
  "hex",
  "hmac",
  "jsonwebtoken",
- "ployer-core",
- "ployer-db",
- "ployer-docker",
- "ployer-git",
- "ployer-proxy",
- "ployer-server",
- "ployer-templates",
+ "apprun-core",
+ "apprun-db",
+ "apprun-docker",
+ "apprun-git",
+ "apprun-proxy",
+ "apprun-server",
+ "apprun-templates",
  "reqwest",
  "serde",
  "serde_json",
@@ -2295,7 +2295,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-core"
+name = "apprun-core"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",
@@ -2311,12 +2311,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-db"
+name = "apprun-db"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
- "ployer-core",
+ "apprun-core",
  "sqlx",
  "tokio",
  "tracing",
@@ -2324,13 +2324,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-docker"
+name = "apprun-docker"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "bollard",
  "futures-util",
- "ployer-core",
+ "apprun-core",
  "serde",
  "serde_json",
  "tar",
@@ -2339,13 +2339,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-git"
+name = "apprun-git"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.21.7",
  "git2",
- "ployer-core",
+ "apprun-core",
  "rand",
  "rsa",
  "tokio",
@@ -2353,11 +2353,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-proxy"
+name = "apprun-proxy"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "ployer-core",
+ "apprun-core",
  "reqwest",
  "serde",
  "serde_json",
@@ -2366,11 +2366,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-server"
+name = "apprun-server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "ployer-core",
+ "apprun-core",
  "russh",
  "serde",
  "sysinfo",
@@ -2379,12 +2379,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ployer-templates"
+name = "apprun-templates"
 version = "0.1.0"
 dependencies = [
  "chrono",
  "hex",
- "ployer-core",
+ "apprun-core",
  "rand",
  "reqwest",
  "serde",

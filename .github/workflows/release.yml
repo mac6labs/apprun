@@ -9,51 +9,22 @@ permissions:
   contents: write
 
 jobs:
-  build-frontend:
-    name: Build Frontend
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Build frontend
-        working-directory: frontend
-        run: |
-          npm install
-          npm run build
-
-      - name: Upload frontend artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-build
-          path: frontend/build/
-
   build-binary:
     name: Build Binary (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
-    needs: build-frontend
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-22.04
-            asset_name: ployer-linux-x86_64
+            asset_name: apprun-linux-x86_64
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-22.04-arm
-            asset_name: ployer-linux-arm64
+            asset_name: apprun-linux-arm64
 
     steps:
       - uses: actions/checkout@v4
-
-      - name: Download frontend build
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-build
-          path: frontend/build/
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -74,20 +45,16 @@ jobs:
         env:
           SQLX_OFFLINE: true
         run: |
-          cargo build --release --target ${{ matrix.target }} --package ployer-api
+          cargo build --release --target ${{ matrix.target }} --package apprun-api
 
       - name: Package release
         run: |
           TAG=${GITHUB_REF_NAME}
-          DIST="ployer-${TAG}-${{ matrix.asset_name }}"
+          DIST="apprun-${TAG}-${{ matrix.asset_name }}"
           mkdir -p "$DIST"
 
           # Copy binary
-          cp target/${{ matrix.target }}/release/ployer "$DIST/ployer"
-
-          # Copy frontend static files
-          mkdir -p "$DIST/public"
-          cp -r frontend/build/. "$DIST/public/"
+          cp target/${{ matrix.target }}/release/apprun "$DIST/apprun"
 
           # Copy config example
           mkdir -p "$DIST/config"
@@ -100,12 +67,12 @@ jobs:
           tar -czf "${DIST}.tar.gz" "$DIST"
 
           # Also produce a plain binary for the install script
-          cp target/${{ matrix.target }}/release/ployer ${{ matrix.asset_name }}
+          cp target/${{ matrix.target }}/release/apprun ${{ matrix.asset_name }}
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ployer-*.tar.gz
+            apprun-*.tar.gz
             ${{ matrix.asset_name }}
           generate_release_notes: true
