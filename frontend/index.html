@@ -2398,7 +2398,12 @@
         if (!d.open) d.showModal();
         return { dialog: d, body };
       }
-      function confirmAction(title, description, actionLabel = "Delete") {
+      function confirmAction(
+        title,
+        description,
+        actionLabel = "Delete",
+        actionClass = "danger",
+      ) {
         return new Promise((resolve) => {
           let confirmed = false;
           const d = $("dialog");
@@ -2414,7 +2419,7 @@
                   confirmed = true;
                   d.close();
                 },
-                "danger",
+                actionClass,
               ),
             ],
           );
@@ -3978,6 +3983,67 @@
         card.append(detailActions(...actions));
         return card;
       }
+      function deploymentState(application, processes, deployments) {
+        const pending = ["queued", "cloning", "building", "deploying"];
+        return {
+          busy:
+            application.status === "building" ||
+            deployments.some((deployment) =>
+              pending.includes(deployment.status),
+            ),
+          deployed:
+            application.status === "running" ||
+            processes.some(({ process }) => !!process.active_release_id) ||
+            deployments.some((deployment) =>
+              ["running", "rolledback", "rolled_back"].includes(
+                deployment.status,
+              ),
+            ),
+        };
+      }
+      async function requestDeployment(applicationId) {
+        const base = "/applications/" + applicationId;
+        const [{ application }, { processes }, { deployments }] =
+          await Promise.all([
+            api(base),
+            api(base + "/processes"),
+            api("/deployments?application_id=" + applicationId),
+          ]);
+        const state = deploymentState(application, processes, deployments);
+        if (state.busy) {
+          notify("A deployment is already in progress.");
+          await openApp(applicationId, "Deployments");
+          return;
+        }
+        const action = state.deployed ? "Redeploy" : "Deploy";
+        const message = state.deployed
+          ? "Create a new release of " +
+            application.name +
+            " using its current configuration?"
+          : "Deploy " + application.name + " using its current configuration?";
+        if (
+          !(await confirmAction(
+            action + " application",
+            message,
+            action,
+            "primary",
+          ))
+        )
+          return;
+        const { deployments: latest } = await api(
+          "/deployments?application_id=" + applicationId,
+        );
+        if (deploymentState(application, processes, latest).busy) {
+          notify("A deployment is already in progress.");
+          await openApp(applicationId, "Deployments");
+          return;
+        }
+        const { deployment } = await api(base + "/deploy", "POST", {});
+        subscribe(deployment.id);
+        showLogPanel();
+        notify(state.deployed ? "Redeployment queued" : "Deployment queued");
+        await openApp(applicationId, "Deployments");
+      }
       async function openApp(id, next = "Overview", updateRoute = true) {
         if (updateRoute) writeRoute("Applications", id, next);
         const request = ++detailRequest;
@@ -4000,16 +4066,14 @@
         detail.scrollTop = 0;
         const base = "/applications/" + id;
         try {
-          const [{ application: a }, { processes }] = await Promise.all([
-            api(base),
-            api(base + "/processes"),
-          ]);
+          const [{ application: a }, { processes }, { deployments }] =
+            await Promise.all([
+              api(base),
+              api(base + "/processes"),
+              api("/deployments?application_id=" + id),
+            ]);
           const source =
             next === "Settings" ? await api(base + "/source") : null;
-          const deployments =
-            next === "Deployments" || next === "Logs" || next === "Overview"
-              ? (await api("/deployments?application_id=" + id)).deployments
-              : [];
           const env =
             next === "Environment" ? (await api(base + "/envs")).env_vars : [];
           const domains =
@@ -4045,17 +4109,17 @@
               ),
             ),
           );
+          const deploymentStatus = deploymentState(a, processes, deployments);
           const deploy = button(
-            "↑ Deploy",
-            async () => {
-              const r = await api(base + "/deploy", "POST", {});
-              subscribe(r.deployment.id);
-              showLogPanel();
-              notify("Deployment queued");
-              await openApp(id, "Deployments");
-            },
-            "primary",
+            deploymentStatus.busy
+              ? "View deployment"
+              : deploymentStatus.deployed
+                ? "↑ Redeploy"
+                : "↑ Deploy",
+            () => requestDeployment(id),
+            deploymentStatus.busy ? "" : "primary",
           );
+          if (deploymentStatus.busy) deploy.title = "Deployment in progress";
           const tabs = el("div", "", "tabs");
           tabs.setAttribute("role", "tablist");
           tabs.setAttribute("aria-label", "Application details");
