@@ -10,3 +10,7 @@ pub use deployment::DeploymentService;
 pub mod gateway;
 
 pub mod process_runtime;
+
+pub mod workers;
+
+pub mod traffic;

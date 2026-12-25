@@ -1,3 +1,5 @@
+pub mod reports;
+pub mod workers;
 pub mod gateway;
 pub mod processes;
 pub mod health;
@@ -28,6 +30,8 @@ pub fn api_router() -> Router<SharedState> {
         .nest("/volumes", containers::volumes_router())
         .nest("/applications", applications::router())
         .merge(processes::router())
+        .merge(workers::router())
+        .merge(reports::router())
         .merge(gateway::router())
         .merge(deployments::app_deploy_router())
         .merge(domains::router())

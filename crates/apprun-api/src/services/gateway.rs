@@ -10,6 +10,7 @@ use tokio::{net::TcpListener, sync::Mutex, task::JoinHandle};
 pub struct Gateway {
     db: SqlitePool,
     pub config: GatewayConfig,
+    pub traffic: super::traffic::Traffic,
     management_port: u16,
     pub operations: Arc<Mutex<()>>,
     listeners: Arc<Mutex<HashMap<String, JoinHandle<()>>>>,
@@ -17,7 +18,8 @@ pub struct Gateway {
 }
 impl Gateway {
     pub fn new(db: SqlitePool, config: GatewayConfig, management_port: u16) -> Self {
-        Self { db, config, management_port, operations: Arc::new(Mutex::new(())), listeners: Arc::new(Mutex::new(HashMap::new())), client: Client::builder(TokioExecutor::new()).build_http() }
+        let traffic=super::traffic::Traffic::new(db.clone());
+        Self { db, config, traffic, management_port, operations: Arc::new(Mutex::new(())), listeners: Arc::new(Mutex::new(HashMap::new())), client: Client::builder(TokioExecutor::new()).build_http() }
     }
     pub async fn restore(&self) -> Result<()> {
         let reservations: Vec<(String,i64)> = sqlx::query_as("SELECT process_id, port FROM port_reservations").fetch_all(&self.db).await?;
@@ -67,7 +69,15 @@ fn strip_headers(headers:&mut HeaderMap,upgrade:bool){
     for field in ["proxy-authorization","proxy-authenticate","keep-alive","te","trailer","transfer-encoding"] { headers.remove(field); }
     if !upgrade { headers.remove(header::CONNECTION);headers.remove(header::UPGRADE); }
 }
-async fn proxy(State(state):State<Arc<ListenerState>>,mut req:Request)->Response {
+async fn proxy(State(state):State<Arc<ListenerState>>,req:Request)->Response {
+    let start=std::time::Instant::now();
+    let host=req.headers().get(header::HOST).and_then(|v|v.to_str().ok()).unwrap_or_default().split(':').next().unwrap_or_default().to_lowercase();
+    let method=req.method().to_string();
+    let response=forward(&state,req).await;
+    state.gateway.traffic.record(super::traffic::Sample{process:state.process.clone(),host,method,status:response.status().as_u16(),duration_ms:start.elapsed().as_millis() as i64,timestamp:chrono::Utc::now().timestamp()});
+    response
+}
+async fn forward(state:&ListenerState,mut req:Request)->Response {
     let addresses:Vec<String>=match sqlx::query_scalar("SELECT r.address FROM replicas r JOIN processes p ON p.id=r.process_id WHERE p.id=? AND p.enabled=1 AND r.release_id=p.active_release_id AND r.status='healthy' AND r.address IS NOT NULL ORDER BY r.id").bind(&state.process).fetch_all(&state.gateway.db).await { Ok(v)=>v,Err(e)=>{tracing::error!("Gateway lookup: {}",e);return StatusCode::SERVICE_UNAVAILABLE.into_response();} };
     if addresses.is_empty(){return (StatusCode::SERVICE_UNAVAILABLE,"No healthy replicas").into_response();}
     let address=&addresses[state.next.fetch_add(1,Ordering::Relaxed)%addresses.len()];

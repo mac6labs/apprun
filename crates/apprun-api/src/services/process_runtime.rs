@@ -47,6 +47,7 @@ async fn spawn(db:&SqlitePool,docker:&DockerClient,gateway:&Gateway,p:&Process,r
             match ready(docker,p,&container,&gateway.config.network).await {
                 Ok(address)=>{
                     sqlx::query("UPDATE replicas SET address=?,status='healthy' WHERE id=?").bind(&address).bind(&id).execute(db).await?;
+                    if p.kind=="worker"{sqlx::query("INSERT INTO worker_runtime(replica_id,process_id,started_at) VALUES(?,?,unixepoch())").bind(&id).bind(&p.id).execute(db).await?;}
                     return Ok(Replica{id:id.clone(),process_id:p.id.clone(),release_id:release.into(),container_id:container.clone(),address,status:"healthy".into(),started_at:chrono::Utc::now().timestamp()});
                 },Err(e)=>last=e,
             }
@@ -59,6 +60,7 @@ async fn spawn(db:&SqlitePool,docker:&DockerClient,gateway:&Gateway,p:&Process,r
 async fn remove(db:&SqlitePool,docker:&DockerClient,r:&Replica)->Result<()> {
     let _=docker.stop_container(&r.container_id,Some(10)).await;
     docker.remove_container(&r.container_id,true).await?;
+    sqlx::query("UPDATE worker_runtime SET finished_at=unixepoch() WHERE replica_id=? AND finished_at IS NULL").bind(&r.id).execute(db).await?;
     sqlx::query("DELETE FROM replicas WHERE id=?").bind(&r.id).execute(db).await?;Ok(())
 }
 async fn cleanup(db:&SqlitePool,docker:&DockerClient,replicas:&[Replica]){for r in replicas{if let Err(e)=remove(db,docker,r).await{tracing::warn!("Replica cleanup: {}",e);}}}

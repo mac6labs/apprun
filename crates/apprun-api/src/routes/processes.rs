@@ -53,6 +53,7 @@ fn apply(p: &mut Process, input: Input) -> Result<(), Error> {
     if p.kind == "http" { p.mode = "continuous".into(); } else { p.container_port = None; }
     if !(1..=32).contains(&p.desired_replicas) || p.container_port.is_some_and(|v| !(1..=65535).contains(&v)) || p.timeout_seconds <= 0 || !p.health_path.starts_with('/') { return Err(invalid("Invalid process limits or health path")); }
     if p.mode == "scheduled" && p.schedule.as_deref().unwrap_or_default().trim().is_empty() { return Err(invalid("Schedule required")); }
+    if p.mode=="scheduled" { crate::services::workers::schedule(p.schedule.as_deref().unwrap_or_default(), &p.timezone).map_err(|e|invalid(&e.to_string()))?; }
     Ok(())
 }
 async fn create(State(state): State<SharedState>, Path(id): Path<String>, Json(input): Json<Input>) -> Result<Json<Process>, Error> {
