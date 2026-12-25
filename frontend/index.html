@@ -998,6 +998,108 @@
         color: var(--muted);
         font-size: 12px;
       }
+      .guided-form .dialog-scroll {
+        background: var(--bg);
+        padding: 20px;
+        gap: 14px;
+      }
+      .guided-form .dialog-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        gap: 15px;
+      }
+      .guided-form .dialog-section + .dialog-section {
+        border: 1px solid var(--border);
+        padding-top: 18px;
+      }
+      .guided-form .section-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+      }
+      .guided-form .section-number {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        background: var(--selected-nav);
+        color: var(--cyan);
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .guided-form .section-heading h3 {
+        font-size: 15px;
+        color: var(--text);
+        font-weight: 650;
+      }
+      .guided-form .section-heading p,
+      .choice-description {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+        margin: 3px 0 0;
+      }
+      .guided-form details.dialog-section {
+        display: block;
+        padding: 14px 18px;
+      }
+      .guided-form details.dialog-section > summary {
+        color: var(--text);
+        font-size: 13px;
+      }
+      .guided-form .choice-field {
+        grid-column: 1 / -1;
+      }
+      .choice-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 8px;
+        margin-top: 5px;
+      }
+      .choice-grid button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 4px;
+        min-height: 80px;
+        padding: 12px;
+        white-space: normal;
+        text-align: left;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .choice-grid button[aria-pressed="true"] {
+        background: var(--selected-nav);
+        border-color: var(--cyan);
+        box-shadow: inset 0 0 0 1px var(--cyan);
+      }
+      .choice-grid button:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      .choice-description {
+        font-weight: 400;
+      }
+      .guided-form .dialog-footer {
+        padding: 14px 20px;
+      }
+      @media (max-width: 540px) {
+        .guided-form .dialog-scroll {
+          padding: 12px;
+        }
+        .guided-form .dialog-section {
+          padding: 13px;
+        }
+        .choice-grid {
+          grid-template-columns: 1fr;
+        }
+      }
       .field-hint {
         color: var(--muted);
         font-size: 11px;
@@ -1829,6 +1931,64 @@
         for (const section of form.querySelectorAll(".dialog-section"))
           section.hidden =
             section.querySelector("label:not([hidden])") === null;
+      }
+      const sectionGuidance = {
+        "Application details": "Choose what to run and where it should live.",
+        Source: "Choose where AppRun should get your code or image.",
+        "Process settings": "Set how the service runs and how it is reached.",
+        Process: "Name this process and choose how it runs.",
+        Execution: "Configure ports, scheduling and runtime behavior.",
+      };
+      function guideForm(form) {
+        form.classList.add("guided-form");
+        let number = 0;
+        for (const section of form.querySelectorAll("section.dialog-section")) {
+          const heading = section.querySelector(":scope > h3");
+          if (!heading) continue;
+          const description = sectionGuidance[heading.textContent];
+          const header = add(
+            el("div", "", "section-heading"),
+            el("span", String(++number), "section-number"),
+            add(el("div"), heading.cloneNode(true), el("p", description || "")),
+          );
+          heading.replaceWith(header);
+        }
+      }
+      function choiceCards(form, name, choices) {
+        const label = form.querySelector('[data-field="' + name + '"]');
+        const select = form.elements[name];
+        if (!label || !select || select.disabled) return;
+        label.classList.add("choice-field");
+        select.hidden = true;
+        const grid = el("div", "", "choice-grid");
+        grid.setAttribute("role", "group");
+        grid.setAttribute(
+          "aria-label",
+          label.querySelector(".field-label").textContent,
+        );
+        const buttons = choices.map(([value, title, description]) => {
+          const b = el("button", "", "");
+          b.type = "button";
+          b.append(
+            el("strong", title),
+            el("span", description, "choice-description"),
+          );
+          b.onclick = (event) => {
+            event.preventDefault();
+            select.value = value;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            sync();
+          };
+          grid.append(b);
+          return [value, b];
+        });
+        function sync() {
+          for (const [value, b] of buttons)
+            b.setAttribute("aria-pressed", String(select.value === value));
+        }
+        select.addEventListener("change", sync);
+        label.append(grid);
+        sync();
       }
       function modal(title, fields, submit, action = "Save", groups = []) {
         const d = prepareDialog(title, groups.length > 0);
@@ -2736,6 +2896,29 @@
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
         );
+        guideForm(f);
+        choiceCards(f, "process_kind", [
+          [
+            "http",
+            "HTTP service",
+            "Accept requests through a domain or gateway port.",
+          ],
+          [
+            "worker",
+            "Background worker",
+            "Run jobs without a public HTTP endpoint.",
+          ],
+        ]);
+        choiceCards(f, "source", [
+          ["git", "Git repository", "Build from your source code."],
+          ["image", "Docker image", "Deploy an existing image."],
+          ["compose", "Compose", "Run a multi-service configuration."],
+        ]);
+        choiceCards(f, "mode", [
+          ["continuous", "Continuous", "Keep the worker running."],
+          ["scheduled", "Scheduled", "Run on a cron schedule."],
+          ["on_demand", "On demand", "Run when triggered."],
+        ]);
         const domainLabel = f.querySelector('[data-field="domains"]');
         domainLabel.append(
           el(
@@ -3527,7 +3710,9 @@
             field(
               "command",
               "Command (JSON argument array)",
-              p.command || "[]",
+              Array.isArray(p.command)
+                ? JSON.stringify(p.command)
+                : p.command || "[]",
               "textarea",
             ),
             field(
@@ -3615,6 +3800,17 @@
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
         );
+        if (p.id) f.elements.kind.disabled = true;
+        guideForm(f);
+        choiceCards(f, "kind", [
+          ["http", "HTTP service", "Serve incoming requests."],
+          ["worker", "Background worker", "Run jobs in the background."],
+        ]);
+        choiceCards(f, "mode", [
+          ["continuous", "Continuous", "Keep running."],
+          ["scheduled", "Scheduled", "Run on a cron schedule."],
+          ["on_demand", "On demand", "Run when triggered."],
+        ]);
         const toggle = () => {
           const v = { kind: p.kind, ...values(f) };
           for (const input of f.elements) {
@@ -3633,7 +3829,6 @@
             if (input.name in rules) label.hidden = !rules[input.name];
           }
         };
-        if (p.id) f.elements.kind.disabled = true;
         f.onchange = () => {
           toggle();
           syncModalSections(f);
