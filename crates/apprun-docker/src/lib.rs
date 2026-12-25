@@ -21,12 +21,12 @@ use tokio::sync::mpsc;
 use tracing::{info, warn};
 use tar::Builder;
 
-/// Default Docker json-file log rotation applied to every container Ployer
-/// creates. Caps a single container's captured stdout/stderr at
-/// max-size * max-file (10m * 5 = 50MB) so a chatty app cannot fill the host
-/// disk and take down Ployer's own database.
+mod runtime_logs;
+pub use runtime_logs::{RuntimeLogLine, RuntimeLogSource};
+
+/// Compressed, size-limited Docker local logs for new containers.
 const DEFAULT_LOG_MAX_SIZE: &str = "10m";
-const DEFAULT_LOG_MAX_FILE: &str = "5";
+const DEFAULT_LOG_MAX_FILE: &str = "3";
 
 /// Name prefix Ployer gives every container it creates (`ployer-<slug>` for
 /// apps, `ployer-<slug>-<service>` for compose services). Used to scope
@@ -35,6 +35,7 @@ const MANAGED_CONTAINER_PREFIX: &str = "ployer-";
 
 pub struct DockerClient {
     client: Docker,
+    runtime_logs: runtime_logs::RuntimeLogSettings,
 }
 
 // Container configuration for creating new containers
@@ -107,7 +108,7 @@ impl DockerClient {
     pub fn new(socket_path: &str) -> Result<Self> {
         let client = Docker::connect_with_socket(socket_path, 120, bollard::API_DEFAULT_VERSION)?;
         info!("Docker client connected via {}", socket_path);
-        Ok(Self { client })
+        Ok(Self { client, runtime_logs: runtime_logs::RuntimeLogSettings::from_env() })
     }
 
     pub fn inner(&self) -> &Docker {
@@ -291,7 +292,7 @@ impl DockerClient {
     pub async fn create_labeled_container(&self, config: ContainerConfig, labels: HashMap<String, String>) -> Result<String> {
         let name = config.name.clone();
 
-        info!("Creating container with config: {:?}", config);
+        info!("Creating container for image {}", config.image);
 
         // Build exposed ports and port bindings
         let mut exposed_ports: HashMap<String, HashMap<(), ()>> = HashMap::new();
@@ -338,10 +339,11 @@ impl DockerClient {
         // Cap captured stdout/stderr logs so no single container can fill the host
         // disk (which would break Ployer's own SQLite database).
         let log_config = Some(HostConfigLogConfig {
-            typ: Some("json-file".to_string()),
+            typ: Some("local".to_string()),
             config: Some(HashMap::from([
                 ("max-size".to_string(), DEFAULT_LOG_MAX_SIZE.to_string()),
                 ("max-file".to_string(), DEFAULT_LOG_MAX_FILE.to_string()),
+                ("compress".to_string(), "true".to_string()),
             ])),
         });
 
@@ -482,6 +484,22 @@ impl DockerClient {
 
     // Remove a container
     pub async fn remove_container(&self, id: &str, force: bool) -> Result<()> {
+        self.remove_container_with_context(id, force, None, None).await
+    }
+
+    /// For legacy managed containers created before application labels were added.
+    pub async fn remove_application_container(
+        &self, id: &str, force: bool, application: &str, process: Option<&str>,
+    ) -> Result<()> {
+        self.remove_container_with_context(id, force, Some(application), process).await
+    }
+
+    async fn remove_container_with_context(
+        &self, id: &str, force: bool, application: Option<&str>, process: Option<&str>,
+    ) -> Result<()> {
+        if let Err(error) = self.archive_runtime_logs(id, application, process).await {
+            tracing::debug!("Runtime log archive unavailable for container {}: {}", id, error);
+        }
         let options = RemoveContainerOptions {
             force,
             v: true, // Remove volumes

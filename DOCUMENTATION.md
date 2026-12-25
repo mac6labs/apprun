@@ -52,6 +52,19 @@ An image deployment pulls and tags an immutable release; Git builds a versioned 
 
 Compose uses the existing template parser and image-based service installation. Compose stacks are managed separately from the gateway replica model. The template catalog may require network access. Remote servers can be listed, added, validated and monitored for connectivity. The release runtime currently targets the local Docker engine; cross-host gateway placement and remote execution require subsequent implementation.
 
+## Application logs
+
+Open an application's Logs tab to view recent stdout and stderr from its containers. Select a container or an archived replica and choose the tail length. Live tail refreshes every five seconds while the tab is open. Enable stdout/stderr logging in your application or worker. Build and deployment logs remain available separately.
+
+New containers use Docker's compressed local logging driver, capped at three 10 MB files per container. Active logs are read on demand through Docker's API. AppRun keeps a bounded snapshot of the recent output before removing a managed container, so recent logs remain available after a redeployment or worker execution. Snapshots are separate files under `/data/runtime-logs`, outside the application database and its exports. Existing containers retain their original Docker logging driver until they are recreated.
+
+| Environment variable | Default |
+| --- | --- |
+| `APPRUN_RUNTIME_LOG_HOURS` | 24 hours |
+| `APPRUN_RUNTIME_LOG_MAX_MB` | 64 MB across archived containers |
+
+The viewer requests active logs from the configured time window. Docker rotates its active log files by size. Archived snapshots expire after the configured hours and are also evicted oldest-first when the archive cap is exceeded. Each archive holds up to 2,000 recent log entries and at most 512 KiB of log text. The cleanup job runs every five minutes and removes expired legacy worker output from SQLite while preserving execution status and history.
+
 ## HTTP gateway
 
 HTTP processes require an internal container port or an image with an exposed port. Each owns a stable gateway reservation. Set a specific available port (excluding the management port), or let AppRun select one from the configured allocation range. The published gateway port is reachable on the AppRun network and is independent of the container port. Docker replicas attach to a shared private network. The gateway forwards to healthy current-release replicas in round-robin order and returns 503 when none is ready. Requests and response bodies are streamed; WebSocket upgrades are tunneled. The gateway checks upstream readiness with the configured HTTP path and a 2-second request timeout. Set an appropriate health endpoint returning 2xx.

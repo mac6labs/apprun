@@ -210,6 +210,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
     services::process_runtime::spawn_reconciler(state.clone());
     services::workers::spawn_scheduler(state.clone());
     services::managed_proxy::spawn(state.clone());
+    routes::runtime_logs::spawn_cleanup(state.clone());
 
     // Start health monitors
     services::health_monitor::spawn_health_monitor(pool.clone(), state.ws_broadcast.clone(), state.config.get_secret_key());

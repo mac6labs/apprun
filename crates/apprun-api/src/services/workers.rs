@@ -2,9 +2,7 @@ use crate::app_state::SharedState;
 use anyhow::{anyhow, Result};
 use apprun_core::models::Process;
 use apprun_db::repositories::{DeploymentRepository, ProcessRepository};
-use bollard::container::LogsOptions;
 use chrono::{DateTime, Utc};
-use futures_util::StreamExt;
 use std::{collections::HashMap, str::FromStr, time::Duration};
 
 pub fn schedule(expression: &str, zone: &str) -> Result<(cron::Schedule, chrono_tz::Tz)> {
@@ -108,13 +106,14 @@ async fn execute(state: &SharedState, id: &str) -> Result<()> {
                 config,
                 HashMap::from([
                     ("apprun.execution".into(), id.into()),
+                    ("apprun.application".into(), p.application_id.clone()),
                     ("apprun.process".into(), p.id.clone()),
                 ]),
             )
             .await?;
         sqlx::query("UPDATE worker_executions SET container_id=?,started_at=unixepoch(),status=CASE WHEN status='cancelling' THEN status ELSE 'running' END WHERE id=?").bind(&container).bind(id).execute(&state.db).await?;
         if let Err(e) = docker.start_container(&container).await {
-            let _ = docker.remove_container(&container, true).await;
+            let _ = docker.remove_application_container(&container, true, &p.application_id, Some(&p.id)).await;
             return Err(e);
         }
         container
@@ -146,24 +145,11 @@ async fn execute(state: &SharedState, id: &str) -> Result<()> {
         }
         tokio::time::sleep(Duration::from_secs(1)).await;
     };
-    let mut stream = docker.inner().logs(
-        &container,
-        Some(LogsOptions::<String> {
-            stdout: true,
-            stderr: true,
-            tail: "2000".into(),
-            ..Default::default()
-        }),
-    );
-    let mut logs = String::new();
-    while let Some(Ok(line)) = stream.next().await {
-        if logs.len() > 512_000 {
-            break;
-        }
-        logs.push_str(&line.to_string());
-    }
-    sqlx::query("UPDATE worker_executions SET status=?,exit_code=?,logs=?,finished_at=unixepoch() WHERE id=?").bind(status).bind(exit).bind(logs).bind(id).execute(&state.db).await?;
-    let _ = docker.remove_container(&container, true).await;
+    // Preserve stdout/stderr in the short-lived runtime archive before Docker removes it.
+    // Execution history stays in SQLite without duplicating the captured output.
+    sqlx::query("UPDATE worker_executions SET status=?,exit_code=?,logs='',finished_at=unixepoch() WHERE id=?")
+        .bind(status).bind(exit).bind(id).execute(&state.db).await?;
+    let _ = docker.remove_application_container(&container, true, &p.application_id, Some(&p.id)).await;
     Ok(())
 }
 

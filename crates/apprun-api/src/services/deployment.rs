@@ -324,7 +324,7 @@ impl DeploymentService {
 
             // Step 4: remove any existing container with the same name.
             let container_name = format!("ployer-{}-{}", application.slug(), service_name);
-            if docker.remove_container(&container_name, true).await.is_ok() {
+            if docker.remove_application_container(&container_name, true, &application.id, None).await.is_ok() {
                 send_log(format!("Removed existing container '{}'", container_name)).await;
             }
 
@@ -357,7 +357,10 @@ impl DeploymentService {
                 restart: None,
             };
 
-            let container_id = docker.create_container(config).await?;
+            let container_id = docker.create_labeled_container(config, HashMap::from([
+                ("apprun.application".into(), application.id.clone()),
+                ("apprun.service".into(), service_name.to_string()),
+            ])).await?;
             deployment_repo
                 .set_container_id(&deployment_id, &container_id)
                 .await?;
