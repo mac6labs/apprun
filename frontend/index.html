@@ -13,60 +13,106 @@
     <style>
       :root {
         color-scheme: dark;
-        --bg: #0b1422;
-        --panel: #111e2d;
-        --border: #34475a;
-        --text: #e7edf6;
-        --muted: #9eb0c3;
-        --cyan: #22d3ee;
-        --green: #22c55e;
-        --violet: #a78bfa;
-        --surface: #0e1b29;
-        --accent-text: #061522;
-        --selected-nav: #123d4d;
-        --selected-row: #123546;
-        --code: #1b3040;
-        --badge-border: #25889c;
-        --danger: #fca5a5;
-        --error: #fb7185;
-        --warning: #fbbf24;
-        --log-text: #c7e8ef;
-        --notice: #203348;
-        --chart-blue: #38bdf8;
+        --bg: #0e1520;
+        --surface: #141d2a;
+        --panel: #182332;
+        --rail: #111a27;
+        --text: #e5eaf1;
+        --muted: #91a1b5;
+        --border: #2b394b;
+        --muted-border: #243140;
+        --button-hover: #202e40;
+        --selected-nav: #143342;
+        --selected-row: #152e3d;
+        --cyan: #43d6e7;
+        --accent-text: #10212a;
+        --green: #57d996;
+        --violet: #c0a5f6;
+        --badge-border: #356075;
+        --danger: #f18a99;
+        --error: #f18a99;
+        --warning: #edc26c;
+        --code: #1c2939;
+        --log-text: #cae1ed;
+        --notice: #1a283a;
+        --chart-blue: #6dacf4;
+        --shadow: #0005;
+        --header-height: 56px;
+        --sidebar-width: 190px;
+        --radius: 9px;
+        --font:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       }
       :root[data-theme="light"] {
         color-scheme: light;
-        --bg: #f4f7fb;
-        --panel: #e9eff6;
-        --border: #c8d4e0;
-        --text: #1a2c40;
-        --muted: #51657a;
-        --cyan: #087e94;
-        --green: #147d42;
-        --violet: #7047b7;
-        --surface: #ffffff;
-        --accent-text: #ffffff;
-        --selected-nav: #d7eef3;
-        --selected-row: #e1f1f5;
-        --code: #e6edf4;
-        --badge-border: #6faebc;
-        --danger: #b4232c;
-        --error: #bd2846;
-        --warning: #966000;
-        --log-text: #294d60;
-        --notice: #ffffff;
-        --chart-blue: #2369ac;
+        --bg: #f5f7fa;
+        --surface: #fff;
+        --panel: #f0f3f7;
+        --rail: #f9fafc;
+        --text: #182639;
+        --muted: #617084;
+        --border: #dce3eb;
+        --muted-border: #e9edf2;
+        --button-hover: #edf1f6;
+        --selected-nav: #e1f1f3;
+        --selected-row: #e8f4f6;
+        --cyan: #087f92;
+        --accent-text: #fff;
+        --green: #16824e;
+        --violet: #7653bd;
+        --badge-border: #b4d9df;
+        --danger: #bb3548;
+        --error: #bb3548;
+        --warning: #916311;
+        --code: #eef2f6;
+        --log-text: #25475a;
+        --notice: #fff;
+        --chart-blue: #2d6db1;
+        --shadow: #20304816;
       }
       * {
         box-sizing: border-box;
       }
+      [hidden] {
+        display: none !important;
+      }
+      html {
+        scrollbar-gutter: stable;
+      }
       body {
         margin: 0;
-        background: var(--bg);
         color: var(--text);
-        font:
-          14px/1.5 system-ui,
-          sans-serif;
+        background: var(--bg);
+        font: 13px/1.5 var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--text);
+        line-height: 1.3;
+        letter-spacing: -0.015em;
+      }
+      h1 {
+        font-size: 23px;
+        font-weight: 690;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 680;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: 650;
+      }
+      p {
+        overflow-wrap: anywhere;
       }
       button,
       input,
@@ -74,86 +120,333 @@
       textarea {
         font: inherit;
         color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 31px;
+        padding: 6px 10px;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 6px;
-        padding: 9px 12px;
-      }
-      button {
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 550;
+        line-height: 1.35;
+        white-space: nowrap;
         cursor: pointer;
+        transition:
+          background-color 0.14s,
+          border-color 0.14s,
+          color 0.14s;
       }
-      button:hover,
-      button:focus-visible,
-      input:focus-visible,
-      select:focus-visible,
-      textarea:focus-visible {
-        outline: 2px solid var(--cyan);
-        outline-offset: 1px;
+      button:hover {
+        background: var(--button-hover);
+        border-color: var(--muted);
+      }
+      button:active {
+        transform: translateY(1px);
       }
       button.primary {
         background: var(--cyan);
-        color: var(--accent-text);
         border-color: var(--cyan);
-        font-weight: 700;
+        color: var(--accent-text);
+        font-weight: 650;
+      }
+      button.primary:hover {
+        filter: brightness(0.93);
+      }
+      button.ghost,
+      button.icon {
+        background: transparent;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      button.ghost:hover,
+      button.icon:hover {
+        color: var(--text);
+        background: var(--button-hover);
+        border-color: transparent;
+      }
+      button.icon {
+        width: 30px;
+        height: 30px;
+        min-height: 30px;
+        padding: 0;
+        flex: 0 0 30px;
+      }
+      button.small {
+        min-height: 27px;
+        padding: 4px 8px;
+        font-size: 11.5px;
       }
       button.danger {
         color: var(--danger);
+        background: transparent;
+        border-color: color-mix(in srgb, var(--danger) 25%, var(--border));
+      }
+      button.danger:hover {
+        color: var(--danger);
+        background: color-mix(in srgb, var(--danger) 9%, var(--surface));
+        border-color: var(--danger);
       }
       button:disabled {
         opacity: 0.55;
         cursor: wait;
+        transform: none;
+        filter: none;
       }
-      header {
-        height: 64px;
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      input,
+      select,
+      textarea {
+        min-width: 0;
+        width: 100%;
+        min-height: 32px;
+        padding: 7px 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      input::placeholder,
+      textarea::placeholder {
+        color: var(--muted);
+        opacity: 0.82;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+      select {
+        appearance: none;
+        padding-right: 27px;
+        background-image:
+          linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-position:
+          calc(100% - 14px) 50%,
+          calc(100% - 9px) 50%;
+        background-size: 5px 5px;
+        background-repeat: no-repeat;
+      }
+      input[type="file"] {
+        padding: 8px;
+      }
+      input[type="file"]::file-selector-button {
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 5px 9px;
+        font: inherit;
+        margin-right: 8px;
+        cursor: pointer;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--muted);
+      }
+      label input,
+      label select,
+      label textarea {
+        color: var(--text);
+        font-weight: 400;
+      }
+      label.check {
         display: flex;
         align-items: center;
-        gap: 24px;
-        padding: 12px 22px;
+      }
+      label.check input {
+        width: auto;
+      }
+      code,
+      pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      code {
+        background: var(--code);
+        color: var(--text);
+        padding: 2px 5px;
+        border-radius: 4px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        color: var(--log-text);
+        font-size: 12px;
+        line-height: 1.65;
+        margin: 0;
+        max-height: 320px;
+      }
+      svg {
+        vertical-align: middle;
+        flex: 0 0 auto;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .wide {
+        width: 100%;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        min-width: 0;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      #workspace > header {
+        height: var(--header-height);
+        position: sticky;
+        top: 0;
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 20px;
+        background: var(--surface);
         border-bottom: 1px solid var(--border);
       }
       .brand {
-        font-size: 24px;
-        font-weight: 700;
-        min-width: 175px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 17px;
+        letter-spacing: -0.04em;
+        font-weight: 750;
+        color: var(--text);
       }
-      .brand span {
+      .brand > span {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: var(--selected-nav);
         color: var(--cyan);
+        font-size: 18px;
       }
-      header input {
-        flex: 1;
-        max-width: 720px;
+      #workspace > header .brand {
+        width: calc(var(--sidebar-width) - 20px);
+        flex-shrink: 0;
       }
-      header .spacer {
+      .search-box {
+        position: relative;
+        display: flex;
+        align-items: center;
         flex: 1;
+        max-width: 420px;
+        min-width: 90px;
+      }
+      .search-box .search-icon {
+        position: absolute;
+        left: 10px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .search-box input {
+        padding-left: 32px;
+        background: var(--bg);
+      }
+      .header-tools {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: auto;
+      }
+      .header-tools .divider {
+        height: 22px;
+        width: 1px;
+        background: var(--border);
+        margin: 0 5px;
+      }
+      .theme-toggle {
+        color: var(--muted);
+      }
+      .account-label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 550;
+        margin-right: 3px;
       }
       #shell {
         display: grid;
-        grid-template-columns: 210px minmax(0, 1fr);
-        min-height: calc(100vh - 64px);
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        min-height: calc(100dvh - var(--header-height));
       }
       nav {
-        padding: 18px 12px;
-        border-right: 1px solid var(--border);
+        position: sticky;
+        top: var(--header-height);
+        height: calc(100dvh - var(--header-height));
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        padding: 18px 12px;
+        border-right: 1px solid var(--border);
+        gap: 4px;
+        background: var(--surface);
       }
       nav button {
-        text-align: left;
-        border: 0;
+        position: relative;
+        justify-content: flex-start;
+        gap: 10px;
+        min-height: 37px;
+        color: var(--muted);
+        padding: 8px 10px;
+        font-size: 12.5px;
+        font-weight: 550;
         background: transparent;
-        font-size: 16px;
+        border: 1px solid transparent;
+      }
+      nav button:hover {
+        border-color: transparent;
+        color: var(--text);
+        background: var(--button-hover);
       }
       nav button.active {
-        background: var(--selected-nav);
         color: var(--cyan);
-        font-weight: 600;
+        background: var(--selected-nav);
+        border-color: transparent;
+      }
+      nav button.active::before {
+        content: "";
+        width: 2px;
+        height: 20px;
+        position: absolute;
+        left: -12px;
+        top: 8px;
+        border-radius: 0 2px 2px 0;
+        background: var(--cyan);
       }
       nav footer {
         margin-top: auto;
-        padding: 15px 10px;
-        border-top: 1px solid var(--border);
+        padding: 12px 8px 0;
+        border-top: 1px solid var(--muted-border);
+        font-size: 11px;
         color: var(--muted);
+      }
+      nav footer .status {
+        font-size: 11px;
       }
       main {
         display: grid;
@@ -161,69 +454,85 @@
         min-width: 0;
       }
       main.with-detail {
-        grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
+        grid-template-columns: minmax(0, 1fr) minmax(405px, min(43%, 540px));
+        align-items: start;
       }
-      #content,
-      #detail {
-        padding: 22px;
+      #content {
         min-width: 0;
+        padding: 26px 28px 40px;
       }
-      #detail {
-        border-left: 1px solid var(--border);
-      }
-      h1,
-      h2,
-      h3 {
-        line-height: 1.2;
-        margin: 0 0 16px;
-      }
-      h1 {
-        font-size: 25px;
-      }
-      h2 {
-        font-size: 21px;
-      }
-      h3 {
-        font-size: 15px;
-      }
-      .row {
+      .page-heading {
         display: flex;
-        gap: 10px;
         align-items: center;
-        flex-wrap: wrap;
-      }
-      .between {
         justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 19px;
       }
-      .muted {
-        color: var(--muted);
+      .page-heading h1 {
+        letter-spacing: -0.035em;
+      }
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .filter-bar label {
+        font-size: 11px;
+        gap: 4px;
+        min-width: 125px;
+      }
+      .filter-bar input,
+      .filter-bar select {
+        background: var(--surface);
       }
       .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 8px;
-        margin: 16px 0;
-        padding: 15px;
+        border-radius: var(--radius);
+        padding: 16px;
+        margin: 0 0 16px;
+      }
+      .panel > h3 {
+        font-size: 12.5px;
+      }
+      .panel p {
+        color: var(--muted);
+        font-size: 12px;
       }
       .table-wrap {
         overflow: auto;
+        background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 8px;
-        margin-top: 18px;
+        border-radius: var(--radius);
+        min-width: 0;
+      }
+      .panel .table-wrap {
+        border-color: var(--muted-border);
+        border-radius: 7px;
       }
       table {
-        width: 100%;
         border-collapse: collapse;
+        width: 100%;
         text-align: left;
         white-space: nowrap;
       }
       th,
       td {
-        padding: 12px;
-        border-bottom: 1px solid var(--border);
+        padding: 10px 13px;
+        border-bottom: 1px solid var(--muted-border);
+        font-size: 12px;
+        vertical-align: middle;
       }
       th {
-        font-size: 12px;
+        font-size: 10.5px;
+        letter-spacing: 0.025em;
+        font-weight: 650;
         color: var(--muted);
         background: var(--panel);
       }
@@ -233,620 +542,116 @@
       tr.selectable {
         cursor: pointer;
       }
-      tr.selectable:hover,
+      tr.selectable:hover {
+        background: var(--button-hover);
+      }
       tr.selected {
         background: var(--selected-row);
       }
+      tr.selected td:first-child {
+        box-shadow: inset 2px 0 var(--cyan);
+      }
       td .muted {
         display: block;
-        font-size: 12px;
+        font-size: 11px;
       }
-      code,
-      pre {
-        font-family: ui-monospace, monospace;
+      td:last-child .row {
+        justify-content: flex-end;
       }
-      code {
-        background: var(--code);
-        padding: 3px 6px;
-        border-radius: 4px;
-      }
-      .badge.worker {
-        border-color: var(--violet);
-        color: var(--violet);
-      }
-      .badge {
-        display: inline-block;
-        padding: 2px 7px;
-        border: 1px solid var(--badge-border);
-        border-radius: 5px;
-        color: var(--cyan);
-      }
-      .status {
-        white-space: nowrap;
-      }
-      .running,
-      .online,
-      .success {
-        color: var(--green);
-      }
-      .failed {
-        color: var(--error);
-      }
-      .building,
-      .queued {
-        color: var(--warning);
-      }
-      .tabs {
-        display: flex;
-        gap: 8px;
-        border-bottom: 1px solid var(--border);
-        overflow: auto;
-        margin: 15px 0;
-      }
-      .tabs button {
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        white-space: nowrap;
-      }
-      .tabs button.active {
-        border-bottom: 3px solid var(--cyan);
-        color: var(--cyan);
-      }
-      label {
-        display: grid;
-        gap: 5px;
-        margin: 12px 0;
-        color: var(--muted);
-      }
-      label input,
-      label select,
-      label textarea {
-        width: 100%;
-        color: var(--text);
-      }
-      textarea {
-        min-height: 80px;
-      }
-      label.check {
-        display: flex;
-        align-items: center;
-      }
-      label.check input {
-        width: auto;
-      }
-      dialog {
-        color: var(--text);
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        width: min(600px, 94vw);
-        max-height: 90vh;
-        padding: 22px;
-      }
-      dialog::backdrop {
-        background: #0009;
-      }
-      pre {
-        margin: 0;
-        white-space: pre-wrap;
-        overflow: auto;
-        color: var(--log-text);
-        max-height: 300px;
-        line-height: 1.5;
-      }
-      #notice {
-        position: fixed;
-        bottom: 18px;
-        right: 18px;
-        z-index: 10;
-        max-width: 440px;
-        background: var(--notice);
-        border: 1px solid var(--border);
-        padding: 12px;
-        border-radius: 7px;
-      }
-      #notice.error {
-        border-color: var(--error);
-      }
-      #login {
-        width: calc(100% - 28px);
-        max-width: 420px;
-        margin: 12vh auto;
-        padding: 28px;
-      }
-      #login .brand {
-        min-width: auto;
-      }
-      .login-brand {
-        margin-bottom: 28px;
-      }
-      .theme-toggle {
-        white-space: nowrap;
-        flex-shrink: 0;
-        font-size: 13px;
-      }
-      :root[data-theme="light"] dialog {
-        background: var(--surface);
-        box-shadow: 0 12px 42px #1a2c4026;
-      }
-      :root[data-theme="light"] #notice {
-        box-shadow: 0 6px 24px #1a2c401a;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      .wide {
-        width: 100%;
-      }
-      .empty {
-        padding: 24px;
-        color: var(--muted);
-        text-align: center;
-      }
-      .logs {
-        margin-top: 18px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-      .logs .row {
-        padding: 10px 14px;
-        border-bottom: 1px solid var(--border);
-      }
-      .logs pre {
-        padding: 12px;
-        min-height: 130px;
-      }
-      .field-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0 12px;
-      }
-      @media (max-width: 1050px) {
-        main.with-detail {
-          grid-template-columns: 1fr;
-        }
-        #detail {
-          border-left: 0;
-          border-top: 1px solid var(--border);
-        }
-      }
-      @media (max-width: 650px) {
-        header {
-          height: auto;
-          flex-wrap: wrap;
-          padding: 10px;
-          gap: 8px;
-        }
-        .brand {
-          min-width: auto;
-          font-size: 20px;
-        }
-        header input {
-          min-width: 0;
-          order: 3;
-          flex-basis: 100%;
-          max-width: none;
-        }
-        header .theme-toggle {
-          padding-inline: 7px;
-        }
-        header #logout {
-          font-size: 12px;
-          padding-inline: 7px;
-        }
-        #shell {
-          grid-template-columns: 1fr;
-        }
-        nav {
-          flex-direction: row;
-          overflow: auto;
-          padding: 8px;
-          border-right: 0;
-          border-bottom: 1px solid var(--border);
-        }
-        nav button {
-          font-size: 13px;
-          white-space: nowrap;
-        }
-        nav footer {
-          display: none;
-        }
-        #content,
-        #detail {
-          padding: 14px;
-        }
-        .field-grid {
-          grid-template-columns: 1fr;
-        }
-      }
-
-      /* Management workspace and site detail rail */
-      :root {
-        --button-hover: #182a3a;
-        --muted-border: #263648;
-        --rail: #0e1a28;
-        --shadow: #0003;
-      }
-      :root[data-theme="light"] {
-        --button-hover: #edf3f8;
-        --muted-border: #dce5ee;
-        --rail: #f9fbfd;
-        --shadow: #1a2c4014;
-      }
-      body {
-        font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-      }
-      button,
-      input,
-      textarea,
-      select {
-        border-radius: 8px;
-      }
-      input,
-      textarea,
-      select {
-        min-height: 39px;
-        padding: 10px 12px;
-      }
-      button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        min-height: 38px;
-        padding: 8px 13px;
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        white-space: normal;
-        line-height: 1.35;
-        transition:
-          background-color 0.15s ease,
-          border-color 0.15s ease,
-          box-shadow 0.15s ease;
-      }
-      button:hover {
-        outline: none;
-        background: var(--button-hover);
-        border-color: var(--muted);
-      }
-      button:focus-visible,
-      input:focus-visible,
-      select:focus-visible,
-      textarea:focus-visible {
-        outline: 2px solid var(--cyan);
-        outline-offset: 2px;
-      }
-      button.primary {
+      .app-name {
         font-weight: 650;
-        background: var(--cyan);
-        border-color: var(--cyan);
-      }
-      button.primary:hover {
-        filter: brightness(0.92);
-        background: var(--cyan);
-        border-color: var(--cyan);
-      }
-      button.danger {
-        color: var(--danger);
-        background: color-mix(in srgb, var(--danger) 5%, var(--surface));
-        border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
-      }
-      button.danger:hover {
-        background: color-mix(in srgb, var(--danger) 12%, var(--surface));
-        border-color: var(--danger);
-      }
-      button.ghost {
-        background: transparent;
-        border-color: transparent;
-        color: var(--muted);
-      }
-      button.ghost:hover {
         color: var(--text);
-        background: var(--button-hover);
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      button.small {
-        min-height: 32px;
-        padding: 6px 10px;
-        font-size: 12px;
-      }
-      button.icon {
-        width: 36px;
-        padding: 0;
-        min-height: 36px;
-        font-size: 22px;
-        line-height: 1;
-      }
-      button:disabled {
-        opacity: 0.55;
-        cursor: wait;
-        filter: none;
-      }
-      #workspace > header {
-        position: sticky;
-        z-index: 10;
-        top: 0;
-        background: var(--bg);
-        box-shadow: 0 1px 6px var(--shadow);
-      }
-      nav {
-        position: sticky;
-        top: 64px;
-        height: calc(100dvh - 64px);
-      }
-      nav button {
-        justify-content: flex-start;
-        font-size: 14px;
-        min-height: 44px;
-        padding: 10px 13px;
-      }
-      nav button:hover {
-        border-color: transparent;
-        background: var(--button-hover);
-      }
-      nav button.active {
-        border-color: transparent;
-        background: var(--selected-nav);
-      }
-      main.with-detail {
-        grid-template-columns: minmax(0, 1fr) minmax(420px, min(45%, 620px));
-        align-items: start;
-      }
-      #content {
-        padding: 28px;
-      }
-      .page-heading {
-        min-height: 42px;
-        margin-bottom: 18px;
-        align-items: center;
-      }
-      .page-heading h1 {
-        margin: 0;
-        font-size: 25px;
-        letter-spacing: -0.035em;
-        font-weight: 700;
-      }
-      #detail {
-        position: sticky;
-        top: 64px;
-        max-height: calc(100dvh - 64px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-gutter: stable;
-        padding: 0;
-        background: var(--rail);
-        box-shadow: -6px 0 18px var(--shadow);
-        border-left: 1px solid var(--border);
-      }
-      .detail-head {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        padding: 24px 24px 0;
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
-      }
-      .detail-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 16px;
-      }
-      .detail-identity {
+      .app-name-cell {
         display: flex;
         align-items: center;
-        gap: 13px;
+        gap: 10px;
+      }
+      .app-name-cell > div:last-child {
         min-width: 0;
+      }
+      .app-name-cell .muted {
+        margin-top: 2px;
       }
       .app-icon {
         display: grid;
         place-items: center;
-        width: 44px;
-        height: 44px;
-        flex: 0 0 44px;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
         border: 1px solid var(--badge-border);
         background: var(--selected-nav);
         color: var(--cyan);
-        border-radius: 12px;
-        font-size: 23px;
-        font-weight: 600;
-      }
-      .detail-identity h2 {
-        font-size: 22px;
-        font-weight: 750;
-        line-height: 1.2;
-        letter-spacing: -0.035em;
-        overflow-wrap: anywhere;
-        margin: 0 0 6px;
-      }
-      .identity-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .detail-head .header-actions {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-      }
-      .header-actions .primary {
-        flex: 1;
-      }
-      .detail-head .tabs {
-        margin: 0;
-        gap: 2px;
-        border-bottom: 0;
-        overflow: auto;
-        scrollbar-width: thin;
-      }
-      .detail-head .tabs button {
-        flex: 0 0 auto;
-        padding: 9px 10px 12px;
-        min-height: 36px;
-        color: var(--muted);
-        border: 0;
-        border-bottom: 2px solid transparent;
-        font-size: 12px;
-        border-radius: 0;
-      }
-      .detail-head .tabs button.active {
-        border-bottom-color: var(--cyan);
-        color: var(--cyan);
-      }
-      .detail-head .tabs button:hover {
-        background: var(--button-hover);
-        color: var(--text);
-      }
-      .detail-body {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        padding: 24px;
-        min-width: 0;
-      }
-      .detail-body > .panel {
-        margin: 0;
-        padding: 18px;
-        border-radius: 12px;
-      }
-      .detail-body h3 {
-        margin: 0 0 14px;
-        font-weight: 700;
-        font-size: 14px;
-        letter-spacing: -0.01em;
-      }
-      .detail-body p {
-        margin: 0;
-        overflow-wrap: anywhere;
-      }
-      .detail-body .panel > * + * {
-        margin-top: 14px;
-      }
-      .detail-body > .row.between h3 {
-        margin: 0;
-      }
-      .detail-body .table-wrap {
-        margin-top: 12px;
-      }
-      .detail-section-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-      .detail-section-heading h3 {
-        margin: 0;
-      }
-      .detail-list {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .detail-item {
-        padding: 16px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .item-heading {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        min-width: 0;
-      }
-      .item-heading strong {
-        font-weight: 650;
-        font-size: 14px;
-        overflow-wrap: anywhere;
-      }
-      .item-heading .badge {
-        flex-shrink: 0;
-      }
-      .item-subtitle {
-        color: var(--muted);
-        font-size: 12px;
-        overflow-wrap: anywhere;
-      }
-      .detail-metrics {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-      }
-      .detail-metric {
-        min-width: 0;
-        background: var(--bg);
-        border: 1px solid var(--muted-border);
         border-radius: 8px;
-        padding: 10px 11px;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
       }
-      .metric-label {
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 600;
+      .app-icon.app-icon-sm {
+        width: 29px;
+        height: 29px;
+        flex-basis: 29px;
+        border-radius: 7px;
       }
-      .metric-value {
-        overflow-wrap: anywhere;
-        font-size: 13px;
-        font-weight: 600;
+      .apps-table td:first-child {
+        min-width: 130px;
+        max-width: 245px;
       }
-      .metric-value code {
-        font-size: 12px;
+      .apps-table .app-name {
+        max-width: 218px;
       }
-      .detail-item .actions {
-        display: flex;
+      main.with-detail .apps-table th:nth-child(5),
+      main.with-detail .apps-table td:nth-child(5) {
+        display: none;
+      }
+      .badge {
+        display: inline-flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 7px;
-        padding-top: 12px;
-        border-top: 1px solid var(--muted-border);
+        padding: 3px 7px;
+        border: 1px solid var(--badge-border);
+        border-radius: 5px;
+        color: var(--cyan);
+        font-size: 10.5px;
+        font-weight: 600;
+        background: var(--selected-nav);
+        line-height: 1.25;
+        white-space: nowrap;
       }
-      .detail-item .actions:first-child {
-        padding-top: 0;
-        border-top: 0;
+      .badge.worker {
+        color: var(--violet);
+        border-color: color-mix(in srgb, var(--violet) 32%, var(--border));
+        background: color-mix(in srgb, var(--violet) 8%, var(--surface));
       }
       .status {
         display: inline-flex;
         align-items: center;
-        font-size: 12px;
+        gap: 5px;
         line-height: 1.3;
-        font-weight: 600;
-        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 550;
+        color: var(--muted);
+        white-space: nowrap;
       }
-      .status::before {
+      .status:before {
         content: "";
-        width: 7px;
-        height: 7px;
-        background: currentColor;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
+        background: currentColor;
         flex-shrink: 0;
       }
-      .status.idle,
-      .status.stopped,
-      .status.unknown,
-      .status.disabled {
-        color: var(--muted);
-      }
+      .status.running,
+      .status.online,
+      .status.success,
       .status.healthy,
       .status.enabled {
         color: var(--green);
       }
+      .status.failed,
+      .status.unhealthy {
+        color: var(--error);
+      }
+      .status.building,
+      .status.queued,
       .status.deploying,
       .status.cloning,
       .status.scheduled,
@@ -854,66 +659,366 @@
       .status.degraded {
         color: var(--warning);
       }
-      .status.unhealthy {
-        color: var(--error);
-      }
-      .table-wrap {
-        background: var(--surface);
-        border-radius: 12px;
-      }
-      th,
-      td {
-        padding: 13px 14px;
-      }
-      tr.selected td:first-child {
-        box-shadow: inset 3px 0 var(--cyan);
-      }
-      tr.selectable:focus-visible {
-        outline: 2px solid var(--cyan);
-        outline-offset: -2px;
-      }
-      .app-name {
-        font-weight: 650;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .apps-table td:first-child {
-        min-width: 145px;
-        max-width: 240px;
-      }
-      .apps-table td:first-child .muted {
-        margin-top: 2px;
-      }
-      .apps-table td:last-child {
-        white-space: nowrap;
-      }
-      main.with-detail .apps-table th:nth-child(5),
-      main.with-detail .apps-table td:nth-child(5) {
-        display: none;
-      }
-      .detail-empty {
-        border: 1px dashed var(--border);
-        border-radius: 10px;
-        padding: 24px 16px;
+      .empty {
+        padding: 30px 16px;
         text-align: center;
         color: var(--muted);
-        font-size: 13px;
-        background: var(--surface);
+        font-size: 12px;
       }
-      .detail-body .loading {
-        padding: 24px;
+      #detail {
+        min-width: 0;
+        position: sticky;
+        top: var(--header-height);
+        max-height: calc(100dvh - var(--header-height));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        background: var(--rail);
+        border-left: 1px solid var(--border);
+      }
+      .detail-head {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 18px 18px 0;
+      }
+      .detail-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .detail-identity {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .detail-identity h2 {
+        font-size: 17px;
+        letter-spacing: -0.025em;
+        margin: 0 0 4px;
+        overflow-wrap: anywhere;
+      }
+      .identity-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .header-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .header-actions .primary {
+        flex: 0 1 auto;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        align-items: stretch;
+        min-width: 0;
+      }
+      .tabs button {
+        flex: 0 0 auto;
+        background: transparent;
+        color: var(--muted);
+        padding: 8px 8px 10px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        font-size: 11.5px;
+        font-weight: 550;
+        min-height: 30px;
+      }
+      .tabs button:hover {
+        background: transparent;
+        color: var(--text);
+        border-bottom-color: var(--border);
+      }
+      .tabs button.active {
+        border-bottom-color: var(--cyan);
+        color: var(--cyan);
+      }
+      .detail-body {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+        padding: 18px;
+        min-width: 0;
+      }
+      .detail-body > .panel {
+        margin: 0;
+        padding: 14px;
+        gap: 12px;
+      }
+      .detail-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .detail-section-heading h3 {
+        font-size: 12.5px;
+      }
+      .detail-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .detail-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .item-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+      }
+      .item-heading strong {
+        font-size: 12.5px;
+        overflow-wrap: anywhere;
+        font-weight: 650;
+      }
+      .item-subtitle {
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      .detail-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .detail-metric {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 4px;
+        padding: 9px;
+        background: var(--bg);
+        border: 1px solid var(--muted-border);
+        border-radius: 6px;
+      }
+      .metric-label {
+        font-size: 10.5px;
+        color: var(--muted);
+        font-weight: 550;
+      }
+      .metric-value {
+        font-size: 12px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .detail-item .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding-top: 9px;
+        border-top: 1px solid var(--muted-border);
+      }
+      .detail-item .actions button:not(.primary):not(.danger) {
+        border-color: transparent;
+        background: transparent;
+        color: var(--muted);
+      }
+      .detail-item .actions button:not(.primary):not(.danger):hover {
+        color: var(--text);
+        background: var(--button-hover);
+      }
+      .action-menu {
+        margin-left: auto;
+        position: relative;
+      }
+      .menu-trigger {
+        display: grid;
+        place-items: center;
+        width: 29px;
+        height: 27px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--muted);
+        cursor: pointer;
+        list-style: none;
+      }
+      .menu-trigger::-webkit-details-marker {
+        display: none;
+      }
+      .menu-trigger:hover,
+      .action-menu[open] .menu-trigger {
+        background: var(--button-hover);
+        color: var(--text);
+      }
+      .menu-trigger:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      .menu-list {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        z-index: 9;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 10px 25px var(--shadow);
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 150px;
+      }
+      .detail-item .actions .menu-list button {
+        justify-content: flex-start;
+        width: 100%;
+        border-color: transparent;
+        background: transparent;
+        padding: 7px 9px;
+        color: var(--text);
+      }
+      .detail-item .actions .menu-list button:hover {
+        background: var(--button-hover);
+      }
+      .detail-item .actions .menu-list button.danger {
+        color: var(--danger);
+      }
+      .detail-empty {
+        padding: 22px 12px;
+        color: var(--muted);
+        text-align: center;
+        font-size: 12px;
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+      }
+      .rail-backdrop {
+        display: none;
+      }
+      .logs {
+        margin-top: 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .logs .row {
+        padding: 8px 12px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+      .logs pre {
+        padding: 14px;
+        min-height: 115px;
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      /* Every dialog shares the same compact frame, scrollable body and footer. */
+      dialog {
+        width: min(520px, calc(100vw - 24px));
+        max-height: min(84dvh, 760px);
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text);
+        background: var(--surface);
+        box-shadow: 0 24px 70px var(--shadow);
+        margin: auto;
+        overflow: hidden;
+      }
+      dialog[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      dialog.dialog-wide {
+        width: min(680px, calc(100vw - 24px));
+      }
+      dialog::backdrop {
+        background: #03091199;
+        backdrop-filter: blur(3px);
+      }
+      :root[data-theme="light"] dialog::backdrop {
+        background: #23324666;
+      }
+      .dialog-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex: 0 0 auto;
+        gap: 12px;
+        padding: 16px 18px 13px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dialog-heading h2 {
+        font-size: 16px;
+        font-weight: 680;
+        letter-spacing: -0.025em;
+        margin-top: 2px;
+      }
+      .dialog-form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .dialog-scroll {
+        padding: 17px 18px;
+        overflow: auto;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        scrollbar-width: thin;
+      }
+      .dialog-scroll > .panel {
+        margin: 0;
+      }
+      .dialog-scroll > p {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .dialog-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .dialog-section + .dialog-section {
+        border-top: 1px solid var(--muted-border);
+        padding-top: 15px;
+      }
+      .dialog-section h3 {
+        font-size: 11.5px;
+        color: var(--muted);
+        font-weight: 650;
       }
       .modal-fields {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 15px 16px;
+        gap: 12px 14px;
       }
       .modal-fields > label {
         margin: 0;
-        font-size: 12px;
-        font-weight: 600;
-        gap: 7px;
-        min-width: 0;
       }
       .modal-fields > label[data-field="name"],
       .modal-fields > label[data-field="git_url"],
@@ -922,81 +1027,267 @@
       .modal-fields > label[data-field="command"],
       .modal-fields > label:has(textarea),
       .modal-fields > label:only-child {
-        grid-column: 1 / -1;
+        grid-column: 1/-1;
       }
-      dialog.form-dialog {
-        width: min(650px, 94vw);
-        padding: 24px;
-        border-radius: 15px;
-        background: var(--surface);
-        box-shadow: 0 24px 64px var(--shadow);
+      .modal-fields label[data-field="command"] textarea {
+        font-family: ui-monospace, monospace;
+        min-height: 60px;
       }
-      dialog.form-dialog h2 {
-        margin: 0 0 22px;
-        letter-spacing: -0.025em;
-      }
-      .modal-actions {
+      .dialog-footer {
         display: flex;
-        justify-content: flex-end;
         align-items: center;
-        gap: 10px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 7px;
+        flex: 0 0 auto;
+        padding: 12px 18px;
         border-top: 1px solid var(--border);
-        margin-top: 24px;
-        padding-top: 18px;
+        background: var(--rail);
       }
-      .modal-actions .primary {
-        min-width: 100px;
+      .dialog-footer > .primary {
+        min-width: 84px;
       }
-      .logs {
+      .dialog-feedback {
+        margin: 12px 18px 0;
+        padding: 9px 11px;
+        border: 1px solid color-mix(in srgb, var(--error) 35%, var(--border));
+        color: var(--error);
+        background: color-mix(in srgb, var(--error) 7%, var(--surface));
+        font-size: 12px;
+        border-radius: 6px;
+        overflow-wrap: anywhere;
+      }
+      .dialog-feedback.success {
+        border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+        color: var(--green);
+        background: color-mix(in srgb, var(--green) 7%, var(--surface));
+      }
+      .dialog-scroll .table-wrap {
+        border-radius: 7px;
+      }
+      .dialog-scroll .table-wrap table {
+        white-space: normal;
+      }
+      .dialog-scroll .table-wrap td {
+        overflow-wrap: anywhere;
+      }
+      .dialog-scroll .secret-block {
+        padding: 10px;
+        border: 1px solid var(--muted-border);
+        border-radius: 6px;
+        background: var(--bg);
+      }
+      .dialog-scroll .terminal-output {
+        background: var(--bg);
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        min-height: 160px;
+        max-height: 360px;
+      }
+      .upload-area {
+        background: var(--bg);
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .upload-area input {
+        min-height: auto;
+        padding: 0;
+        border: none;
+        background: transparent;
+      }
+      #notice {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 30;
+        max-width: min(420px, calc(100vw - 40px));
+        color: var(--text);
+        background: var(--notice);
+        border: 1px solid var(--border);
+        padding: 11px 14px;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px var(--shadow);
+        font-size: 12px;
+      }
+      #notice.error {
+        border-color: var(--error);
+      }
+      #login {
+        margin: 14vh auto 0;
+        width: min(390px, calc(100% - 32px));
+        padding: 24px;
         background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        box-shadow: 0 20px 45px var(--shadow);
       }
-      .logs .row {
-        background: var(--panel);
-        border-radius: 12px 12px 0 0;
+      #login .brand {
+        font-size: 18px;
       }
-      .logs pre {
-        padding: 16px;
+      #login h1 {
+        font-size: 20px;
       }
-      .rail-backdrop {
+      #login p:empty {
         display: none;
       }
-      @media (max-width: 1250px) {
+      #login-form {
+        display: grid;
+        gap: 14px;
+      }
+      #login-form input {
+        min-height: 36px;
+      }
+      .empty-state {
+        padding: 28px;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+      }
+      .empty-state h2 {
+        font-size: 15px;
+      }
+      .empty-state .app-icon {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+      }
+      .empty-state > button {
+        align-self: center;
+      }
+      .metric-cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .metric-cards .panel {
+        margin: 0;
+        padding: 14px;
+        gap: 8px;
+      }
+      .metric-cards h3 {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .metric-cards h2 {
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      .report-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .report-grid > .panel {
+        margin: 0;
+      }
+      .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        align-items: start;
+      }
+      .settings-grid > .panel {
+        margin: 0;
+      }
+
+      .settings-grid > .credentials-card {
+        grid-column: 1/-1;
+      }
+      .panel > button {
+        align-self: flex-start;
+      }
+      @media (max-width: 1350px) {
         main.with-detail .apps-table th:nth-child(4),
-        main.with-detail .apps-table td:nth-child(4),
-        main.with-detail .apps-table th:nth-child(5),
-        main.with-detail .apps-table td:nth-child(5) {
+        main.with-detail .apps-table td:nth-child(4) {
           display: none;
         }
       }
-      @media (max-width: 1050px) {
+      @media (max-width: 1100px) {
         main.with-detail {
           grid-template-columns: minmax(0, 1fr);
         }
         #detail {
           position: fixed;
-          inset: 64px 0 0 auto;
-          width: min(560px, 100vw);
+          inset: var(--header-height) 0 0 auto;
+          width: min(500px, 100vw);
           max-height: none;
-          z-index: 20;
-          border-top: 0;
-          box-shadow: -12px 0 35px #0004;
+          z-index: 21;
+          box-shadow: -12px 0 30px var(--shadow);
         }
         .rail-backdrop:not([hidden]) {
           display: block;
           position: fixed;
-          inset: 64px 0 0;
-          background: #0005;
-          z-index: 19;
+          inset: var(--header-height) 0 0;
+          background: #03091155;
+          z-index: 20;
         }
         #content {
-          padding: 20px;
+          padding: 22px;
+        }
+        main.with-detail .apps-table th:nth-child(4),
+        main.with-detail .apps-table td:nth-child(4),
+        main.with-detail .apps-table th:nth-child(5),
+        main.with-detail .apps-table td:nth-child(5) {
+          display: table-cell;
         }
       }
-      @media (max-width: 650px) {
+      @media (max-width: 760px) {
+        :root {
+          --sidebar-width: 0px;
+        }
+        #workspace > header {
+          height: auto;
+          min-height: var(--header-height);
+          flex-wrap: wrap;
+          padding: 10px 14px;
+          gap: 9px;
+        }
+        #workspace > header .brand {
+          width: auto;
+        }
+        .search-box {
+          order: 3;
+          flex: 1 0 100%;
+          max-width: none;
+        }
+        .account-label {
+          display: none;
+        }
+        #shell {
+          grid-template-columns: 1fr;
+        }
         nav {
           position: static;
           height: auto;
+          flex-direction: row;
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+          padding: 5px 10px;
+          overflow: auto;
+        }
+        nav button {
+          white-space: nowrap;
+          min-height: 32px;
+          padding: 6px 10px;
+        }
+        nav button.active::before {
+          display: none;
+        }
+        nav footer {
+          display: none;
+        }
+        #content {
+          padding: 18px 14px 30px;
         }
         #detail {
           inset: 0 0 0 auto;
@@ -1006,19 +1297,49 @@
           inset: 0;
         }
         .detail-head {
-          padding: 20px 18px 0;
+          padding: 15px 14px 0;
         }
         .detail-body {
-          padding: 18px;
+          padding: 14px;
+        }
+        .metric-cards {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .report-grid,
+        .settings-grid {
+          grid-template-columns: 1fr;
+        }
+        .settings-grid > .panel {
+          grid-column: 1/-1;
         }
         .modal-fields {
           grid-template-columns: 1fr;
         }
-        dialog.form-dialog {
-          padding: 20px;
+        .dialog-scroll {
+          padding: 14px;
         }
-        #content {
-          padding: 16px;
+        .dialog-heading {
+          padding: 14px;
+        }
+        .dialog-footer {
+          padding: 12px 14px;
+        }
+        .field-grid {
+          grid-template-columns: 1fr;
+        }
+        .apps-table th:nth-child(4),
+        .apps-table td:nth-child(4),
+        .apps-table th:nth-child(5),
+        .apps-table td:nth-child(5) {
+          display: none !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: none;
+        }
+        button:active {
+          transform: none;
         }
       }
     </style>
@@ -1027,9 +1348,12 @@
     <section id="login" class="panel" hidden>
       <div class="row between login-brand">
         <div class="brand"><span>◇</span> AppRun</div>
-        <button type="button" class="theme-toggle" data-theme-toggle>
-          Light theme
-        </button>
+        <button
+          type="button"
+          class="theme-toggle icon"
+          data-theme-toggle
+          aria-label="Switch theme"
+        ></button>
       </div>
       <h1 id="login-title">Sign in</h1>
       <p id="login-message" class="muted"></p>
@@ -1046,28 +1370,42 @@
     </section>
     <div id="workspace" hidden>
       <header>
-        <div class="brand"><span>◇</span> AppRun</div>
-        <input
-          id="search"
-          aria-label="Search applications"
-          placeholder="Search applications, servers, templates…"
-        />
-        <div class="spacer"></div>
-        <button type="button" class="theme-toggle" data-theme-toggle>
-          Light theme
-        </button>
-        <button id="logout">Administrator · Sign out</button>
+        <div class="brand"><span aria-hidden="true">◇</span> AppRun</div>
+        <div class="search-box">
+          <span id="search-icon" class="search-icon" aria-hidden="true"></span
+          ><input
+            id="search"
+            aria-label="Search applications"
+            placeholder="Search applications…"
+          />
+        </div>
+        <div class="header-tools">
+          <button
+            type="button"
+            class="theme-toggle icon"
+            data-theme-toggle
+            aria-label="Switch theme"
+          ></button>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="account-label">Administrator</span>
+          <button
+            id="logout"
+            class="icon"
+            type="button"
+            aria-label="Sign out"
+            title="Sign out"
+          ></button>
+        </div>
       </header>
       <div id="shell">
-        <nav id="nav">
-          <button data-page="Applications">◇ &nbsp; Applications</button
-          ><button data-page="Servers">▤ &nbsp; Servers</button
-          ><button data-page="Templates">▱ &nbsp; Templates</button
-          ><button data-page="Reports">▥ &nbsp; Reports</button
-          ><button data-page="Settings">⚙ &nbsp; Settings</button>
-          <footer>
-            <span class="running">●</span> AppRun<br />Self-hosted
-          </footer>
+        <nav id="nav" aria-label="Main navigation">
+          <button data-page="Applications" data-icon="apps">
+            Applications
+          </button>
+          <button data-page="Servers" data-icon="server">Servers</button>
+          <button data-page="Reports" data-icon="chart">Reports</button>
+          <button data-page="Settings" data-icon="settings">Settings</button>
+          <footer><span class="status running">Self-hosted</span></footer>
         </nav>
         <main id="main">
           <section id="content"></section>
@@ -1096,6 +1434,59 @@
         liveLogText = "",
         detailRequest = 0,
         noticeTimer;
+      const icons = {
+        apps: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10",
+        server:
+          "M4 5h16v6H4z M4 13h16v6H4z M7 8h.01 M7 16h.01 M10 8h7 M10 16h7",
+        chart: "M4 19V5 M4 19h16 M8 15v-4 M12 15V7 M16 15v-6 M20 15V5",
+        settings:
+          "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1",
+        search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M16 16l4 4",
+        sun: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5",
+        moon: "M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z",
+        logout: "M10 4H5v16h5 M9 12h11 M16 8l4 4-4 4",
+        close: "M6 6l12 12 M18 6L6 18",
+        plus: "M12 5v14 M5 12h14",
+        deploy: "M12 16V4 M7 9l5-5 5 5 M5 16v4h14v-4",
+        edit: "M5 19l4-1 10-10-4-4-10 10z M13 6l4 4",
+        logs: "M6 3h9l3 3v15H6z M9 10h6 M9 14h6 M9 18h4",
+        chevron: "M9 18l6-6-6-6",
+        download: "M12 4v12 M7 11l5 5 5-5 M5 17v3h14v-3",
+        more: "M5 12h.1 M12 12h.1 M19 12h.1",
+      };
+      function icon(name, size = 16) {
+        const svg = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "svg",
+        );
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("width", size);
+        svg.setAttribute("height", size);
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "1.7");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        const path = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "path",
+        );
+        path.setAttribute("d", icons[name] || icons.apps);
+        svg.append(path);
+        return svg;
+      }
+      function iconButton(name, label, action, cls = "icon") {
+        const b = button("", action, cls);
+        b.append(icon(name));
+        b.setAttribute("aria-label", label);
+        b.title = label;
+        return b;
+      }
+      for (const b of document.querySelectorAll("#nav button[data-icon]"))
+        b.prepend(icon(b.dataset.icon));
+      $("search-icon").append(icon("search", 15));
+      $("logout").append(icon("logout", 16));
       function applyTheme(theme, persist = true) {
         document.documentElement.dataset.theme = theme;
         if (persist) {
@@ -1105,8 +1496,9 @@
         }
         for (const toggle of document.querySelectorAll("[data-theme-toggle]")) {
           const label = theme === "light" ? "Dark theme" : "Light theme";
-          toggle.textContent = label;
-          toggle.setAttribute("aria-label", `Switch to ${label.toLowerCase()}`);
+          toggle.replaceChildren(icon(theme === "light" ? "moon" : "sun", 16));
+          toggle.title = `Switch to ${label.toLowerCase()}`;
+          toggle.setAttribute("aria-label", toggle.title);
         }
       }
       applyTheme(
@@ -1137,16 +1529,24 @@
         return parent;
       }
       function button(text, action, cls = "") {
-        const b = el("button", text, cls);
+        const b = el("button", "", cls);
+        if (text.startsWith("+ "))
+          b.append(icon("plus", 14), document.createTextNode(text.slice(2)));
+        else if (text.startsWith("↑ "))
+          b.append(icon("deploy", 14), document.createTextNode(text.slice(2)));
+        else b.textContent = text;
         b.type = "button";
         b.onclick = async () => {
           b.disabled = true;
+          b.setAttribute("aria-busy", "true");
+          clearDialogFeedback();
           try {
             await action();
           } catch (e) {
             notify(e.message, true);
           } finally {
             b.disabled = false;
+            b.removeAttribute("aria-busy");
           }
         };
         return b;
@@ -1157,7 +1557,23 @@
       function panel(title, ...children) {
         return add(el("section", "", "panel"), el("h3", title), ...children);
       }
+      function clearDialogFeedback() {
+        const feedback = $("dialog").querySelector(".dialog-feedback");
+        if (feedback) {
+          feedback.hidden = true;
+          feedback.textContent = "";
+        }
+      }
       function notify(text, error = false) {
+        const d = $("dialog");
+        if (d.open) {
+          const feedback = d.querySelector(".dialog-feedback");
+          if (feedback) {
+            feedback.textContent = text;
+            feedback.classList.toggle("success", !error);
+            feedback.hidden = false;
+          }
+        }
         const n = $("notice");
         n.textContent = text;
         n.className = error ? "error" : "";
@@ -1186,7 +1602,8 @@
         return value;
       }
       function field(name, label, value = "", type = "text", options) {
-        const l = el("label", label);
+        const l = el("label");
+        l.append(el("span", label, "field-label"));
         l.dataset.field = name;
         const i = el(
           options ? "select" : type === "textarea" ? "textarea" : "input",
@@ -1209,37 +1626,125 @@
       function numeric(value) {
         return value === "" || value == null ? null : Number(value);
       }
-      function modal(title, fields, submit, action = "Save") {
+      function dialogHeader(title) {
+        const heading = el("h2", title);
+        heading.id = "dialog-title";
+        return add(
+          el("div", "", "dialog-heading"),
+          heading,
+          iconButton("close", "Close dialog", () => $("dialog").close()),
+        );
+      }
+      function prepareDialog(title, wide = false) {
         const d = $("dialog");
-        d.classList.add("form-dialog");
-        d.addEventListener("close", () => d.classList.remove("form-dialog"), {
-          once: true,
+        d.className = wide ? "dialog-wide" : "";
+        d.setAttribute("aria-labelledby", "dialog-title");
+        const feedback = el("div", "", "dialog-feedback");
+        feedback.hidden = true;
+        feedback.setAttribute("role", "status");
+        d.replaceChildren(dialogHeader(title), feedback);
+        return d;
+      }
+      function presentDialog(title, children, actions = [], wide = false) {
+        const d = prepareDialog(title, wide);
+        const body = add(el("div", "", "dialog-scroll"), ...children);
+        d.append(body);
+        if (actions.length)
+          d.append(add(el("div", "", "dialog-footer"), ...actions));
+        if (!d.open) d.showModal();
+        return { dialog: d, body };
+      }
+      function confirmAction(title, description, actionLabel = "Delete") {
+        return new Promise((resolve) => {
+          let confirmed = false;
+          const d = $("dialog");
+          if (d.open) d.close();
+          const { dialog } = presentDialog(
+            title,
+            [el("p", description)],
+            [
+              button("Cancel", () => d.close()),
+              button(
+                actionLabel,
+                () => {
+                  confirmed = true;
+                  d.close();
+                },
+                "danger",
+              ),
+            ],
+          );
+          dialog.addEventListener("close", () => resolve(confirmed), {
+            once: true,
+          });
         });
-        d.replaceChildren(el("h2", title));
-        const f = el("form");
-        f.append(add(el("div", "", "modal-fields"), ...fields));
+      }
+      function syncModalSections(form) {
+        for (const section of form.querySelectorAll(".dialog-section"))
+          section.hidden =
+            section.querySelector("label:not([hidden])") === null;
+      }
+      function modal(title, fields, submit, action = "Save", groups = []) {
+        const d = prepareDialog(title, groups.length > 0);
+        const f = el("form", "", "dialog-form");
+        const body = el("div", "", "dialog-scroll");
+        const included = new Set();
+        for (const [group, names] of groups) {
+          const items = fields.filter((label) =>
+            names.includes(label.dataset.field),
+          );
+          if (!items.length) continue;
+          items.forEach((item) => included.add(item));
+          body.append(
+            add(
+              el("section", "", "dialog-section"),
+              el("h3", group),
+              add(el("div", "", "modal-fields"), ...items),
+            ),
+          );
+        }
+        const remaining = fields.filter((label) => !included.has(label));
+        if (remaining.length)
+          body.append(add(el("div", "", "modal-fields"), ...remaining));
+        const submitButton = el("button", action, "primary");
+        submitButton.type = "submit";
         f.append(
+          body,
           add(
-            el("div", "", "modal-actions"),
+            el("div", "", "dialog-footer"),
             button("Cancel", () => d.close()),
-            el("button", action, "primary"),
+            submitButton,
           ),
         );
         f.onsubmit = async (e) => {
           e.preventDefault();
-          const submitButton = f.querySelector("button.primary");
+          clearDialogFeedback();
           submitButton.disabled = true;
+          submitButton.setAttribute("aria-busy", "true");
+          const original = submitButton.textContent;
+          submitButton.textContent = "Saving…";
           try {
             await submit(values(f));
             d.close();
           } catch (e) {
             notify(e.message, true);
           } finally {
+            submitButton.textContent = original;
+            submitButton.removeAttribute("aria-busy");
             submitButton.disabled = false;
           }
         };
         d.append(f);
-        d.showModal();
+        if (!d.open) d.showModal();
+        requestAnimationFrame(() => {
+          const input = [...f.elements].find(
+            (el) =>
+              el.matches("input,select,textarea") &&
+              !el.disabled &&
+              !el.closest("[hidden]"),
+          );
+          input?.focus();
+        });
         return f;
       }
       function table(head, rows) {
@@ -1359,7 +1864,16 @@
         if (e.key === "Escape" && !$("dialog").open && selected) closeDetail();
       });
       async function navigate(next) {
+        if (next !== page) $("search").value = "";
         page = next;
+        const search = $("search");
+        search.closest(".search-box").hidden = ![
+          "Applications",
+          "Servers",
+        ].includes(page);
+        search.placeholder =
+          page === "Servers" ? "Search servers…" : "Search applications…";
+        search.setAttribute("aria-label", search.placeholder.replace("…", ""));
         closeDetail();
         for (const b of $("nav").querySelectorAll("button"))
           b.classList.toggle("active", b.dataset.page === page);
@@ -1367,7 +1881,6 @@
         try {
           if (page === "Applications") await applications();
           if (page === "Servers") await serverPage();
-          if (page === "Templates") await templates();
           if (page === "Reports") await reports();
           if (page === "Settings") await settings();
         } catch (e) {
@@ -1380,7 +1893,8 @@
       };
       $("search").oninput = () => {
         if (page === "Applications") renderApps();
-        else navigate(page);
+        else if (page === "Servers")
+          serverPage().catch((e) => notify(e.message, true));
       };
       async function applications() {
         [apps, servers] = await Promise.all([
@@ -1420,6 +1934,7 @@
             ["failed", "Failed"],
           ]),
         );
+        filters.classList.add("filter-bar");
         filters.onchange = (e) => {
           if (e.target.name === "type") appType = e.target.value;
           else appStatus = e.target.value;
@@ -1445,14 +1960,22 @@
             (appStatus && a.status !== appStatus)
           )
             continue;
+          const appGlyph = add(
+            el("span", "", "app-icon app-icon-sm"),
+            icon("apps", 15),
+          );
           const name = add(
-            el("div", a.name, "app-name"),
-            el(
-              "span",
-              kinds.includes("http") && kinds.includes("worker")
-                ? "HTTP + workers"
-                : type,
-              "muted",
+            el("div", "", "app-name-cell"),
+            appGlyph,
+            add(
+              el("div"),
+              el("div", a.name, "app-name"),
+              el(
+                "span",
+                servers.find((server) => server.id === a.server_id)?.name ||
+                  type,
+                "muted",
+              ),
             ),
           );
           const desired = entries.reduce(
@@ -1488,7 +2011,37 @@
           rows,
         );
         appTable.classList.add("apps-table");
-        content.append(appTable);
+        if (rows.length) content.append(appTable);
+        else if (!apps.length)
+          content.append(
+            add(
+              el("section", "", "panel empty-state"),
+              add(el("div", "", "app-icon"), icon("apps", 18)),
+              el("h2", "No applications yet"),
+              el(
+                "p",
+                "Deploy a Git repository, Docker image or Compose application.",
+              ),
+              button("+ New application", createApp, "primary"),
+            ),
+          );
+        else
+          content.append(
+            add(
+              el("section", "", "panel empty-state"),
+              el("h2", "No matching applications"),
+              button(
+                "Clear filters",
+                () => {
+                  $("search").value = "";
+                  appType = "";
+                  appStatus = "";
+                  renderApps();
+                },
+                "ghost",
+              ),
+            ),
+          );
         if (activeLog) showLogPanel();
       }
       async function applicationModal(a = {}) {
@@ -1573,7 +2126,7 @@
             field("replicas", "Replicas", 1, "number"),
             field("domain", "Domain"),
             field("health_path", "Health path", "/"),
-            field("command", "Command (JSON argument array)", "[]"),
+            field("command", "Command (JSON argument array)", "[]", "textarea"),
             field("mode", "Worker mode", "continuous", "text", [
               ["continuous", "Continuous"],
               ["scheduled", "Scheduled"],
@@ -1646,10 +2199,59 @@
             await applications();
             await openApp(id, a.id ? "Settings" : "Processes");
           },
-          a.id ? "Save" : "Create & deploy",
+          a.id ? "Save changes" : "Create & deploy",
+          [
+            ["Application", ["name", "process_kind", "server_id"]],
+            [
+              "Source",
+              [
+                "source",
+                "credential_id",
+                "image",
+                "git_url",
+                "git_branch",
+                "build_context",
+                "dockerfile_path",
+                "compose_path",
+                "compose_content",
+              ],
+            ],
+            [
+              "Process settings",
+              [
+                "port",
+                "stable_port",
+                "replicas",
+                "domain",
+                "health_path",
+                "command",
+                "mode",
+                "schedule",
+                "timezone",
+                "timeout_seconds",
+              ],
+            ],
+            ["Resources", ["cpu_limit", "memory_limit"]],
+          ],
         );
         const update = () => {
           const v = values(f);
+          const credential = f.elements.credential_id;
+          const choices = credentials.filter((c) =>
+            v.source === "image"
+              ? c.kind === "registry"
+              : c.kind === "git_token" || c.kind === "ssh_key",
+          );
+          const previous = credential.value;
+          credential.replaceChildren(
+            new Option("None", ""),
+            ...choices.map((c) => new Option(c.name, c.id)),
+          );
+          if (choices.some((c) => c.id === previous))
+            credential.value = previous;
+          f.elements.name.required = true;
+          f.elements.git_url.required = v.source === "git";
+          f.elements.image.required = v.source === "image";
           for (const input of f.elements) {
             if (!input.name) continue;
             const label = input.closest("label");
@@ -1658,6 +2260,7 @@
               image: v.source === "image",
               git_url: v.source !== "image",
               git_branch: v.source !== "image",
+              credential_id: v.source !== "compose" || !!v.git_url,
               build_context: v.source === "git",
               dockerfile_path: v.source === "git",
               compose_path: v.source === "compose" && !!v.git_url,
@@ -1687,8 +2290,12 @@
             if (input.name in rules) label.hidden = !rules[input.name];
           }
         };
-        f.onchange = update;
+        f.onchange = () => {
+          update();
+          syncModalSections(f);
+        };
         update();
+        syncModalSections(f);
       }
       function createApp() {
         return applicationModal();
@@ -1708,6 +2315,26 @@
       function detailActions(...children) {
         return add(el("div", "", "actions"), ...children);
       }
+      function actionMenu(items, label = "More actions") {
+        const menu = el("details", "", "action-menu");
+        const trigger = add(
+          el("summary", "", "menu-trigger"),
+          icon("more", 18),
+        );
+        trigger.title = label;
+        trigger.setAttribute("aria-label", label);
+        const list = add(el("div", "", "menu-list"), ...items);
+        list.addEventListener("click", (e) => {
+          if (e.target.closest("button")) menu.open = false;
+        });
+        menu.append(trigger, list);
+        return menu;
+      }
+      document.addEventListener("click", (e) => {
+        for (const menu of document.querySelectorAll(".action-menu[open]")) {
+          if (!menu.contains(e.target)) menu.open = false;
+        }
+      });
       function detailList(items, empty) {
         return items.length
           ? add(el("div", "", "detail-list"), ...items)
@@ -1791,8 +2418,8 @@
             p.enabled ? "small" : "primary small",
           ),
           button("Edit process", () => processModal(id, p), "small"),
-          button("Environment", () => processEnv(p), "small"),
         ];
+        const more = [button("Environment", () => processEnv(p), "small")];
         if (p.mode === "continuous")
           actions.push(
             button(
@@ -1819,7 +2446,7 @@
             ),
           );
         if (p.kind === "http")
-          actions.push(
+          more.push(
             button(
               "Gateway port",
               () =>
@@ -1846,11 +2473,14 @@
               },
               "primary small",
             ),
-            button("History", () => workerHistory(p), "small"),
+          );
+        if (p.kind === "worker" && p.mode !== "continuous")
+          more.push(
+            button("Execution history", () => workerHistory(p), "small"),
           );
         if (!p.enabled) {
           if (p.kind === "http" && upstream)
-            actions.push(
+            more.push(
               button(
                 "Release port",
                 async () => {
@@ -1860,11 +2490,16 @@
                 "small",
               ),
             );
-          actions.push(
+          more.push(
             button(
               "Delete process",
               async () => {
-                if (confirm("Delete " + p.name + "?")) {
+                if (
+                  await confirmAction(
+                    "Delete process",
+                    `Delete ${p.name} and its managed configuration?`,
+                  )
+                ) {
                   await api(base, "DELETE");
                   await refresh();
                 }
@@ -1873,7 +2508,9 @@
             ),
           );
         }
-        card.append(detailActions(...actions));
+        card.append(
+          detailActions(...actions, actionMenu(more, "More process actions")),
+        );
         return card;
       }
       function deploymentCard(d) {
@@ -1957,8 +2594,11 @@
             apps = apps.map((app) => (app.id === id ? a : app));
           processData.set(id, processes);
           renderApps();
-          const close = button("×", closeDetail, "ghost icon");
-          close.setAttribute("aria-label", "Close application details");
+          const close = iconButton(
+            "close",
+            "Close application details",
+            closeDetail,
+          );
           const kind =
             a.build_strategy === "docker_compose"
               ? "Compose application"
@@ -1969,7 +2609,7 @@
                 : "Worker application";
           const identity = add(
             el("div", "", "detail-identity"),
-            el("div", "◇", "app-icon"),
+            add(el("div", "", "app-icon"), icon("apps", 18)),
             add(
               el("div"),
               el("h2", a.name),
@@ -2018,8 +2658,8 @@
             add(
               el("div", "", "header-actions"),
               deploy,
-              button("Logs", () => openApp(id, "Logs")),
-              button("Edit", () => applicationModal(a)),
+              iconButton("logs", "View logs", () => openApp(id, "Logs")),
+              iconButton("edit", "Edit application", () => applicationModal(a)),
             ),
             tabs,
           );
@@ -2284,7 +2924,12 @@
                   button(
                     "Delete application",
                     async () => {
-                      if (confirm("Delete " + a.name + "?")) {
+                      if (
+                        await confirmAction(
+                          "Delete application",
+                          `Delete ${a.name} and its managed processes?`,
+                        )
+                      ) {
                         await api(base, "DELETE");
                         await navigate("Applications");
                       }
@@ -2327,6 +2972,7 @@
               "command",
               "Command (JSON argument array)",
               p.command || "[]",
+              "textarea",
             ),
             field(
               "container_port",
@@ -2394,6 +3040,24 @@
             );
             await openApp(id, "Processes");
           },
+          p.id ? "Save changes" : "Add process",
+          [
+            ["Process", ["name", "kind", "mode", "command"]],
+            [
+              "Execution",
+              [
+                "container_port",
+                "desired_replicas",
+                "health_path",
+                "schedule",
+                "timezone",
+                "timeout_seconds",
+                "restart_policy",
+                "stop_grace_seconds",
+              ],
+            ],
+            ["Resources", ["cpu_limit", "memory_limit"]],
+          ],
         );
         const toggle = () => {
           const v = { kind: p.kind, ...values(f) };
@@ -2414,135 +3078,186 @@
           }
         };
         if (p.id) f.elements.kind.disabled = true;
-        f.onchange = toggle;
+        f.onchange = () => {
+          toggle();
+          syncModalSections(f);
+        };
         toggle();
+        syncModalSections(f);
       }
       async function processEnv(p) {
         const { keys } = await api("/processes/" + p.id + "/envs");
         const d = $("dialog");
-        d.replaceChildren(
-          el("h2", p.name + " environment"),
-          table(
-            ["Variable", ""],
-            keys.map((k) =>
-              tr([
-                k,
-                button(
-                  "Delete",
-                  async () => {
-                    await api(
-                      "/processes/" + p.id + "/envs/" + encodeURIComponent(k),
-                      "DELETE",
-                    );
-                    d.close();
-                    await processEnv(p);
-                  },
-                  "danger",
-                ),
-              ]),
+        presentDialog(
+          p.name + " environment",
+          [
+            table(
+              ["Variable", ""],
+              keys.map((key) =>
+                tr([
+                  key,
+                  button(
+                    "Remove",
+                    async () => {
+                      await api(
+                        "/processes/" +
+                          p.id +
+                          "/envs/" +
+                          encodeURIComponent(key),
+                        "DELETE",
+                      );
+                      await processEnv(p);
+                    },
+                    "danger small",
+                  ),
+                ]),
+              ),
             ),
-          ),
-          button("Add override", () => {
-            d.close();
-            modal(
-              "Process override",
-              [field("key", "Key"), field("value", "Value", "", "password")],
-              async (v) => {
-                await api("/processes/" + p.id + "/envs", "POST", v);
-              },
-            );
-          }),
-          button("Close", () => d.close()),
+          ],
+          [
+            button("Close", () => d.close()),
+            button(
+              "+ Add override",
+              () =>
+                modal(
+                  "Process override",
+                  [
+                    field("key", "Key"),
+                    field("value", "Value", "", "password"),
+                  ],
+                  async (v) => {
+                    await api("/processes/" + p.id + "/envs", "POST", v);
+                  },
+                  "Save override",
+                ),
+              "primary",
+            ),
+          ],
         );
-        d.showModal();
       }
       async function workerHistory(p) {
         const { executions } = await api("/workers/" + p.id + "/executions");
         const d = $("dialog");
-        d.replaceChildren(
-          el("h2", p.name + " executions"),
-          table(
-            ["Status", "Started", "Exit", ""],
-            executions.map((e) =>
-              tr([
-                status(e.status),
-                e.started_at
-                  ? new Date(e.started_at * 1000).toLocaleString()
-                  : "—",
-                e.exit_code,
-                row(
-                  button("Logs", () => {
-                    d.append(panel("Execution logs", el("pre", e.logs)));
-                  }),
-                  ...(["queued", "running"].includes(e.status)
-                    ? [
-                        button("Cancel", async () => {
+        const logs = el("div");
+        logs.hidden = true;
+        const list = table(
+          ["Status", "Started", "Exit", ""],
+          executions.map((e) =>
+            tr([
+              status(e.status),
+              e.started_at
+                ? new Date(e.started_at * 1000).toLocaleString()
+                : "—",
+              e.exit_code,
+              row(
+                button(
+                  "Logs",
+                  () => {
+                    logs.replaceChildren(
+                      panel(
+                        "Execution logs",
+                        el("pre", e.logs || "No logs recorded."),
+                      ),
+                    );
+                    logs.hidden = false;
+                    logs.scrollIntoView({ block: "nearest" });
+                  },
+                  "small",
+                ),
+                ...(["queued", "running"].includes(e.status)
+                  ? [
+                      button(
+                        "Cancel",
+                        async () => {
                           await api(
                             "/executions/" + e.id + "/cancel",
                             "POST",
                             {},
                           );
-                          d.close();
                           await workerHistory(p);
-                        }),
-                      ]
-                    : []),
-                ),
-              ]),
-            ),
+                        },
+                        "danger small",
+                      ),
+                    ]
+                  : []),
+              ),
+            ]),
           ),
-          button("Close", () => d.close()),
         );
-        d.showModal();
+        presentDialog(
+          p.name + " executions",
+          [list, logs],
+          [button("Close", () => d.close())],
+          true,
+        );
       }
       async function webhook(id) {
-        const base = "/applications/" + id + "/webhooks";
-        const d = $("dialog");
+        const base = "/applications/" + id + "/webhooks",
+          d = $("dialog");
         let w;
         try {
           w = await api(base);
         } catch {}
-        d.replaceChildren(
-          el("h2", "Deployment webhook"),
-          el(
-            "p",
-            "Configure authenticated push delivery for this application.",
-            "muted",
-          ),
-        );
-        if (w) {
-          d.append(
-            el("pre", w.webhook_url || ""),
-            el("pre", w.secret || ""),
-            button("Remove", async () => {
-              await api(base, "DELETE");
-              d.close();
-            }),
+        const details = el("div", "", "detail-list");
+        function populate(webhook) {
+          details.replaceChildren();
+          if (!webhook) return;
+          details.append(
+            add(
+              el("section", "", "secret-block"),
+              el("h3", "Webhook URL"),
+              el("pre", webhook.webhook_url || ""),
+            ),
+            add(
+              el("section", "", "secret-block"),
+              el("h3", "Webhook secret"),
+              el("pre", webhook.secret || ""),
+            ),
+            button(
+              "Remove webhook",
+              async () => {
+                await api(base, "DELETE");
+                populate(null);
+                notify("Webhook removed");
+              },
+              "danger small",
+            ),
           );
         }
-        d.append(
-          button("Generate GitHub webhook", async () => {
-            const r = await api(base, "POST", { provider: "github" });
-            d.append(
-              panel("Webhook URL", el("pre", r.webhook_url)),
-              panel("Secret", el("pre", r.secret)),
-            );
-          }),
-          button("Close", () => d.close()),
+        populate(w);
+        presentDialog(
+          "Deployment webhook",
+          [
+            el(
+              "p",
+              "Configure authenticated push delivery for this application.",
+            ),
+            details,
+          ],
+          [
+            button("Close", () => d.close()),
+            button(
+              "Generate GitHub webhook",
+              async () => {
+                const r = await api(base, "POST", { provider: "github" });
+                populate(r);
+              },
+              "primary",
+            ),
+          ],
         );
-        d.showModal();
       }
       function terminal(id) {
-        const d = $("dialog");
-        const pre = el("pre");
-        const input = el("input");
-        input.placeholder = "Type shell command and press Enter";
-        input.className = "wide";
-        d.replaceChildren(
-          el("h2", "Terminal"),
-          pre,
-          input,
-          button("Close", () => d.close()),
+        const d = $("dialog"),
+          pre = el("pre", "", "terminal-output"),
+          input = el("input");
+        input.placeholder = "Enter a shell command";
+        input.setAttribute("aria-label", "Shell command");
+        presentDialog(
+          "Terminal",
+          [pre, input],
+          [button("Close", () => d.close())],
+          true,
         );
         const ws = new WebSocket(
           `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/v1/applications/${id}/terminal`,
@@ -2565,7 +3280,6 @@
           }
         };
         d.addEventListener("close", () => ws.close(), { once: true });
-        d.showModal();
         input.focus();
       }
       function showLogPanel(initial) {
@@ -2639,7 +3353,13 @@
                           button(
                             "Remove",
                             async () => {
-                              if (confirm("Remove server?")) {
+                              if (
+                                await confirmAction(
+                                  "Remove server",
+                                  "Remove this server from AppRun?",
+                                  "Remove",
+                                )
+                              ) {
                                 await api("/servers/" + s.id, "DELETE");
                                 await serverPage();
                               }
@@ -2708,7 +3428,7 @@
         );
       }
       function credentialModal(c = {}) {
-        modal(
+        const form = modal(
           c.id ? "Replace credential" : "New credential",
           [
             field("name", "Name", c.name),
@@ -2719,7 +3439,12 @@
             ]),
             field("username", "Username", c.username),
             field("server", "Registry server", c.server),
-            field("secret", "Secret (blank keeps existing)", "", "textarea"),
+            field(
+              "secret",
+              c.id ? "Replacement secret (optional)" : "Secret",
+              "",
+              "textarea",
+            ),
           ],
           async (v) => {
             await api(
@@ -2729,78 +3454,117 @@
             );
             await settings();
           },
+          c.id ? "Save changes" : "Add credential",
         );
+        const update = () => {
+          const registry = form.elements.kind.value === "registry";
+          for (const name of ["username", "server"]) {
+            const input = form.elements[name];
+            input.closest("label").hidden = !registry;
+            input.required = registry;
+          }
+          form.elements.name.required = true;
+          form.elements.secret.required = !c.id;
+        };
+        form.onchange = update;
+        update();
       }
       async function settings() {
         const [s, { credentials }] = await Promise.all([
           api("/settings"),
           api("/credentials"),
         ]);
+        const general = panel(
+          "General",
+          detailMetric("Dashboard", s.dashboard_domain || "localhost"),
+          button("Edit server address", () =>
+            modal(
+              "Server address",
+              [field("server_ip", "Public server IP", s.server_ip)],
+              async (v) => {
+                await api("/settings", "PUT", v);
+                await settings();
+              },
+            ),
+          ),
+        );
+        const network = panel(
+          "Networking & proxy",
+          add(
+            el("div", "", "detail-metrics"),
+            detailMetric("Proxy mode", s.proxy_mode),
+            detailMetric("Gateway host", s.gateway_host),
+          ),
+        );
+        const credentialTable = table(
+          ["Name", "Type", ""],
+          credentials.map((c) =>
+            tr([
+              c.name,
+              c.kind.replaceAll("_", " "),
+              row(
+                button("Replace", () => credentialModal(c), "small"),
+                button(
+                  "Revoke",
+                  async () => {
+                    if (
+                      await confirmAction(
+                        "Revoke credential",
+                        `Revoke ${c.name}? Applications using this credential may require a replacement.`,
+                        "Revoke",
+                      )
+                    ) {
+                      await api("/credentials/" + c.id, "DELETE");
+                      await settings();
+                    }
+                  },
+                  "danger small",
+                ),
+              ),
+            ]),
+          ),
+        );
+        const credentialPanel = add(
+          el("section", "", "panel credentials-card"),
+          detailSection(
+            "Credentials",
+            button(
+              "+ Add credential",
+              () => credentialModal(),
+              "primary small",
+            ),
+          ),
+          credentialTable,
+        );
+        const security = panel(
+          "Security",
+          el(
+            "p",
+            "The administrator password is configured using APPRUN_ADMIN_PASSWORD. Restart AppRun after changing it.",
+            "muted",
+          ),
+        );
+        const database = panel(
+          "Database",
+          el(
+            "p",
+            "Download a SQLite backup or restore an AppRun database file. Keep the instance encryption secret to access restored credentials.",
+            "muted",
+          ),
+          row(
+            button("Export database", downloadDatabase),
+            button("Import database", importDatabase),
+          ),
+        );
         content.replaceChildren(
           heading("Settings"),
-          panel(
-            "General",
-            el("p", `Dashboard: ${s.dashboard_domain}`),
-            button("Server address", () =>
-              modal(
-                "Server address",
-                [field("server_ip", "Public server IP", s.server_ip)],
-                async (v) => {
-                  await api("/settings", "PUT", v);
-                  await settings();
-                },
-              ),
-            ),
-          ),
-          panel(
-            "Credentials",
-            button("+ Add credential", () => credentialModal(), "primary"),
-            table(
-              ["Name", "Type", ""],
-              credentials.map((c) =>
-                tr([
-                  c.name,
-                  c.kind,
-                  row(
-                    button("Replace", () => credentialModal(c)),
-                    button(
-                      "Revoke",
-                      async () => {
-                        if (confirm("Revoke " + c.name + "?")) {
-                          await api("/credentials/" + c.id, "DELETE");
-                          await settings();
-                        }
-                      },
-                      "danger",
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-          panel(
-            "Networking & Proxy",
-            el("p", `Mode: ${s.proxy_mode} · Gateway: ${s.gateway_host}`),
-          ),
-          panel(
-            "Security",
-            el(
-              "p",
-              "The administrator password is configured using APPRUN_ADMIN_PASSWORD. Restart AppRun after changing it.",
-              "muted",
-            ),
-          ),
-          panel(
-            "Database",
-            el(
-              "p",
-              "Download a consistent SQLite backup or restore an AppRun database file. Keep the original instance encryption secret to access stored credentials.",
-              "muted",
-            ),
-            row(
-              button("Export database", downloadDatabase, "primary"),
-              button("Import database", importDatabase),
-            ),
+          add(
+            el("div", "", "settings-grid"),
+            general,
+            network,
+            credentialPanel,
+            security,
+            database,
           ),
         );
       }
@@ -2813,30 +3577,31 @@
         link.remove();
       }
       function importDatabase() {
-        const d = $("dialog");
-        const input = el("input");
+        const d = $("dialog"),
+          input = el("input");
         input.type = "file";
         input.accept = ".sqlite,.sqlite3,.db,application/vnd.sqlite3";
+        input.setAttribute("aria-label", "SQLite database backup");
+        const area = add(
+          el("div", "", "upload-area"),
+          el("strong", "SQLite backup"),
+          el("p", "Select a previously exported AppRun database."),
+          input,
+        );
         const note = el(
           "p",
-          "Import replaces the live database and restarts AppRun. The previous database is saved before the replacement. Stop active workloads before restoring an older database.",
-          "muted",
+          "Import replaces the live database and restarts AppRun. The existing database is backed up first. Stop active workloads before restoring an older snapshot.",
         );
-        d.replaceChildren(
-          el("h2", "Import database"),
-          note,
-          input,
-          row(
+        presentDialog(
+          "Import database",
+          [note, area],
+          [
             button("Cancel", () => d.close()),
             button(
               "Import and restart",
               async () => {
                 const file = input.files[0];
                 if (!file) throw new Error("Select a SQLite backup file");
-                if (
-                  !confirm("Replace the current database and restart AppRun?")
-                )
-                  return;
                 const res = await fetch("/api/v1/database/import", {
                   method: "POST",
                   headers: { "Content-Type": "application/vnd.sqlite3" },
@@ -2872,14 +3637,13 @@
                   form.hidden = false;
                   $("login-title").textContent = "Sign in";
                   $("login-message").textContent =
-                    "The database import is pending. If AppRun did not restart automatically, restart its container and reload this page.";
+                    "The import is pending. Restart the AppRun container and reload if the restart did not occur.";
                 }, 4000);
               },
               "danger",
             ),
-          ),
+          ],
         );
-        d.showModal();
       }
       let reportHours = 24,
         reportServer = "",
@@ -2986,6 +3750,7 @@
             field("from", "From", reportFrom, "datetime-local"),
             field("to", "To", reportTo, "datetime-local"),
           );
+        filters.classList.add("filter-bar");
         filters.onchange = (e) => {
           const target = e.target;
           if (target.name === "hours") reportHours = Number(target.value);
@@ -3017,7 +3782,8 @@
         content.replaceChildren(
           heading("Reports"),
           filters,
-          row(
+          add(
+            el("div", "", "metric-cards"),
             panel("Total requests", el("h2", String(t.requests))),
             panel(
               "Error rate",
@@ -3038,61 +3804,64 @@
             ),
           ),
           el("p", h.coverage + " · Dropped samples: " + h.dropped, "muted"),
-          panel(
-            "HTTP requests over time",
-            h.series.length
-              ? graph(h.series)
-              : el("p", "No traffic observed in this period", "empty"),
-          ),
-          panel(
-            "Top sites",
-            table(
-              ["Domain", "Application", "Requests", "Errors", "Avg latency"],
-              h.sites.map((s) =>
-                tr([
-                  s.domain || "Direct endpoint",
-                  s.application,
-                  s.requests,
-                  s.errors,
-                  Math.round(s.duration_ms / s.requests) + " ms",
-                ]),
+          add(
+            el("div", "", "report-grid"),
+            panel(
+              "HTTP requests over time",
+              h.series.length
+                ? graph(h.series)
+                : el("p", "No traffic observed in this period", "empty"),
+            ),
+            panel(
+              "Top sites",
+              table(
+                ["Domain", "Application", "Requests", "Errors", "Avg latency"],
+                h.sites.map((s) =>
+                  tr([
+                    s.domain || "Direct endpoint",
+                    s.application,
+                    s.requests,
+                    s.errors,
+                    Math.round(s.duration_ms / s.requests) + " ms",
+                  ]),
+                ),
               ),
             ),
-          ),
-          panel(
-            "Worker execution runtime over time (seconds)",
-            w.series.length
-              ? graph(
-                  w.series.map((v) => ({
-                    application: v.outcome,
-                    bucket: v.bucket,
-                    requests: v.runtime,
-                  })),
-                )
-              : el("p", "No executions in this period", "empty"),
-          ),
-          panel(
-            "Worker activity",
-            table(
-              [
-                "Worker",
-                "Mode",
-                "Executions",
-                "Success",
-                "Failure",
-                "Runtime (s)",
-                "Restarts",
-              ],
-              w.workers.map((p) =>
-                tr([
-                  p.name,
-                  p.mode,
-                  p.executions,
-                  p.successes,
-                  p.failures,
-                  p.runtime,
-                  p.restarts,
-                ]),
+            panel(
+              "Worker execution runtime over time (seconds)",
+              w.series.length
+                ? graph(
+                    w.series.map((v) => ({
+                      application: v.outcome,
+                      bucket: v.bucket,
+                      requests: v.runtime,
+                    })),
+                  )
+                : el("p", "No executions in this period", "empty"),
+            ),
+            panel(
+              "Worker activity",
+              table(
+                [
+                  "Worker",
+                  "Mode",
+                  "Executions",
+                  "Success",
+                  "Failure",
+                  "Runtime (s)",
+                  "Restarts",
+                ],
+                w.workers.map((p) =>
+                  tr([
+                    p.name,
+                    p.mode,
+                    p.executions,
+                    p.successes,
+                    p.failures,
+                    p.runtime,
+                    p.restarts,
+                  ]),
+                ),
               ),
             ),
           ),
