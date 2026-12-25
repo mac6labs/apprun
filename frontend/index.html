@@ -460,6 +460,567 @@
           grid-template-columns: 1fr;
         }
       }
+
+      /* Management workspace and site detail rail */
+      :root {
+        --button-hover: #182a3a;
+        --muted-border: #263648;
+        --rail: #0e1a28;
+        --shadow: #0003;
+      }
+      :root[data-theme="light"] {
+        --button-hover: #edf3f8;
+        --muted-border: #dce5ee;
+        --rail: #f9fbfd;
+        --shadow: #1a2c4014;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        border-radius: 8px;
+      }
+      input,
+      textarea,
+      select {
+        min-height: 39px;
+        padding: 10px 12px;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 8px 13px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        white-space: normal;
+        line-height: 1.35;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      button:hover {
+        outline: none;
+        background: var(--button-hover);
+        border-color: var(--muted);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      button.primary {
+        font-weight: 650;
+        background: var(--cyan);
+        border-color: var(--cyan);
+      }
+      button.primary:hover {
+        filter: brightness(0.92);
+        background: var(--cyan);
+        border-color: var(--cyan);
+      }
+      button.danger {
+        color: var(--danger);
+        background: color-mix(in srgb, var(--danger) 5%, var(--surface));
+        border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+      }
+      button.danger:hover {
+        background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+        border-color: var(--danger);
+      }
+      button.ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      button.ghost:hover {
+        color: var(--text);
+        background: var(--button-hover);
+      }
+      button.small {
+        min-height: 32px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      button.icon {
+        width: 36px;
+        padding: 0;
+        min-height: 36px;
+        font-size: 22px;
+        line-height: 1;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+        filter: none;
+      }
+      #workspace > header {
+        position: sticky;
+        z-index: 10;
+        top: 0;
+        background: var(--bg);
+        box-shadow: 0 1px 6px var(--shadow);
+      }
+      nav {
+        position: sticky;
+        top: 64px;
+        height: calc(100dvh - 64px);
+      }
+      nav button {
+        justify-content: flex-start;
+        font-size: 14px;
+        min-height: 44px;
+        padding: 10px 13px;
+      }
+      nav button:hover {
+        border-color: transparent;
+        background: var(--button-hover);
+      }
+      nav button.active {
+        border-color: transparent;
+        background: var(--selected-nav);
+      }
+      main.with-detail {
+        grid-template-columns: minmax(0, 1fr) minmax(420px, min(45%, 620px));
+        align-items: start;
+      }
+      #content {
+        padding: 28px;
+      }
+      .page-heading {
+        min-height: 42px;
+        margin-bottom: 18px;
+        align-items: center;
+      }
+      .page-heading h1 {
+        margin: 0;
+        font-size: 25px;
+        letter-spacing: -0.035em;
+        font-weight: 700;
+      }
+      #detail {
+        position: sticky;
+        top: 64px;
+        max-height: calc(100dvh - 64px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+        padding: 0;
+        background: var(--rail);
+        box-shadow: -6px 0 18px var(--shadow);
+        border-left: 1px solid var(--border);
+      }
+      .detail-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 24px 24px 0;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .detail-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .detail-identity {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+      }
+      .app-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        border: 1px solid var(--badge-border);
+        background: var(--selected-nav);
+        color: var(--cyan);
+        border-radius: 12px;
+        font-size: 23px;
+        font-weight: 600;
+      }
+      .detail-identity h2 {
+        font-size: 22px;
+        font-weight: 750;
+        line-height: 1.2;
+        letter-spacing: -0.035em;
+        overflow-wrap: anywhere;
+        margin: 0 0 6px;
+      }
+      .identity-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .detail-head .header-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .header-actions .primary {
+        flex: 1;
+      }
+      .detail-head .tabs {
+        margin: 0;
+        gap: 2px;
+        border-bottom: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      .detail-head .tabs button {
+        flex: 0 0 auto;
+        padding: 9px 10px 12px;
+        min-height: 36px;
+        color: var(--muted);
+        border: 0;
+        border-bottom: 2px solid transparent;
+        font-size: 12px;
+        border-radius: 0;
+      }
+      .detail-head .tabs button.active {
+        border-bottom-color: var(--cyan);
+        color: var(--cyan);
+      }
+      .detail-head .tabs button:hover {
+        background: var(--button-hover);
+        color: var(--text);
+      }
+      .detail-body {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 24px;
+        min-width: 0;
+      }
+      .detail-body > .panel {
+        margin: 0;
+        padding: 18px;
+        border-radius: 12px;
+      }
+      .detail-body h3 {
+        margin: 0 0 14px;
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+      }
+      .detail-body p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .detail-body .panel > * + * {
+        margin-top: 14px;
+      }
+      .detail-body > .row.between h3 {
+        margin: 0;
+      }
+      .detail-body .table-wrap {
+        margin-top: 12px;
+      }
+      .detail-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .detail-section-heading h3 {
+        margin: 0;
+      }
+      .detail-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .detail-item {
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .item-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+      }
+      .item-heading strong {
+        font-weight: 650;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .item-heading .badge {
+        flex-shrink: 0;
+      }
+      .item-subtitle {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .detail-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .detail-metric {
+        min-width: 0;
+        background: var(--bg);
+        border: 1px solid var(--muted-border);
+        border-radius: 8px;
+        padding: 10px 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .metric-label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .metric-value {
+        overflow-wrap: anywhere;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .metric-value code {
+        font-size: 12px;
+      }
+      .detail-item .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding-top: 12px;
+        border-top: 1px solid var(--muted-border);
+      }
+      .detail-item .actions:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        font-size: 12px;
+        line-height: 1.3;
+        font-weight: 600;
+        gap: 6px;
+      }
+      .status::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        background: currentColor;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .status.idle,
+      .status.stopped,
+      .status.unknown,
+      .status.disabled {
+        color: var(--muted);
+      }
+      .status.healthy,
+      .status.enabled {
+        color: var(--green);
+      }
+      .status.deploying,
+      .status.cloning,
+      .status.scheduled,
+      .status.starting,
+      .status.degraded {
+        color: var(--warning);
+      }
+      .status.unhealthy {
+        color: var(--error);
+      }
+      .table-wrap {
+        background: var(--surface);
+        border-radius: 12px;
+      }
+      th,
+      td {
+        padding: 13px 14px;
+      }
+      tr.selected td:first-child {
+        box-shadow: inset 3px 0 var(--cyan);
+      }
+      tr.selectable:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: -2px;
+      }
+      .app-name {
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .apps-table td:first-child {
+        min-width: 145px;
+        max-width: 240px;
+      }
+      .apps-table td:first-child .muted {
+        margin-top: 2px;
+      }
+      .apps-table td:last-child {
+        white-space: nowrap;
+      }
+      main.with-detail .apps-table th:nth-child(5),
+      main.with-detail .apps-table td:nth-child(5) {
+        display: none;
+      }
+      .detail-empty {
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        padding: 24px 16px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+        background: var(--surface);
+      }
+      .detail-body .loading {
+        padding: 24px;
+      }
+      .modal-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px 16px;
+      }
+      .modal-fields > label {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        gap: 7px;
+        min-width: 0;
+      }
+      .modal-fields > label[data-field="name"],
+      .modal-fields > label[data-field="git_url"],
+      .modal-fields > label[data-field="compose_content"],
+      .modal-fields > label[data-field="image"],
+      .modal-fields > label[data-field="command"],
+      .modal-fields > label:has(textarea),
+      .modal-fields > label:only-child {
+        grid-column: 1 / -1;
+      }
+      dialog.form-dialog {
+        width: min(650px, 94vw);
+        padding: 24px;
+        border-radius: 15px;
+        background: var(--surface);
+        box-shadow: 0 24px 64px var(--shadow);
+      }
+      dialog.form-dialog h2 {
+        margin: 0 0 22px;
+        letter-spacing: -0.025em;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        margin-top: 24px;
+        padding-top: 18px;
+      }
+      .modal-actions .primary {
+        min-width: 100px;
+      }
+      .logs {
+        background: var(--surface);
+        border-radius: 12px;
+      }
+      .logs .row {
+        background: var(--panel);
+        border-radius: 12px 12px 0 0;
+      }
+      .logs pre {
+        padding: 16px;
+      }
+      .rail-backdrop {
+        display: none;
+      }
+      @media (max-width: 1250px) {
+        main.with-detail .apps-table th:nth-child(4),
+        main.with-detail .apps-table td:nth-child(4),
+        main.with-detail .apps-table th:nth-child(5),
+        main.with-detail .apps-table td:nth-child(5) {
+          display: none;
+        }
+      }
+      @media (max-width: 1050px) {
+        main.with-detail {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #detail {
+          position: fixed;
+          inset: 64px 0 0 auto;
+          width: min(560px, 100vw);
+          max-height: none;
+          z-index: 20;
+          border-top: 0;
+          box-shadow: -12px 0 35px #0004;
+        }
+        .rail-backdrop:not([hidden]) {
+          display: block;
+          position: fixed;
+          inset: 64px 0 0;
+          background: #0005;
+          z-index: 19;
+        }
+        #content {
+          padding: 20px;
+        }
+      }
+      @media (max-width: 650px) {
+        nav {
+          position: static;
+          height: auto;
+        }
+        #detail {
+          inset: 0 0 0 auto;
+          width: 100%;
+        }
+        .rail-backdrop:not([hidden]) {
+          inset: 0;
+        }
+        .detail-head {
+          padding: 20px 18px 0;
+        }
+        .detail-body {
+          padding: 18px;
+        }
+        .modal-fields {
+          grid-template-columns: 1fr;
+        }
+        dialog.form-dialog {
+          padding: 20px;
+        }
+        #content {
+          padding: 16px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -514,6 +1075,7 @@
         </main>
       </div>
     </div>
+    <div id="rail-backdrop" class="rail-backdrop" hidden></div>
     <dialog id="dialog"></dialog>
     <div id="notice" role="status" hidden></div>
     <script>
@@ -531,6 +1093,8 @@
         appStatus = "",
         socket,
         activeLog = null,
+        liveLogText = "",
+        detailRequest = 0,
         noticeTimer;
       function applyTheme(theme, persist = true) {
         document.documentElement.dataset.theme = theme;
@@ -623,6 +1187,7 @@
       }
       function field(name, label, value = "", type = "text", options) {
         const l = el("label", label);
+        l.dataset.field = name;
         const i = el(
           options ? "select" : type === "textarea" ? "textarea" : "input",
         );
@@ -632,6 +1197,7 @@
           i.value = value;
         } else {
           if (type !== "textarea") i.type = type;
+          if (name === "cpu_limit") i.step = "any";
           i.value = value ?? "";
         }
         l.append(i);
@@ -645,13 +1211,18 @@
       }
       function modal(title, fields, submit, action = "Save") {
         const d = $("dialog");
+        d.classList.add("form-dialog");
+        d.addEventListener("close", () => d.classList.remove("form-dialog"), {
+          once: true,
+        });
         d.replaceChildren(el("h2", title));
         const f = el("form");
-        f.append(...fields);
+        f.append(add(el("div", "", "modal-fields"), ...fields));
         f.append(
-          row(
+          add(
+            el("div", "", "modal-actions"),
             button("Cancel", () => d.close()),
-            add(el("button", action, "primary")),
+            el("button", action, "primary"),
           ),
         );
         f.onsubmit = async (e) => {
@@ -698,11 +1269,16 @@
         );
       }
       function status(s) {
-        return el("span", "● " + (s || "unknown"), "status " + s);
+        const value = s || "unknown";
+        const label =
+          value === "rolledback"
+            ? "Rolled back"
+            : value.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+        return el("span", label, "status " + value);
       }
       function heading(title, action) {
         return add(
-          el("div", "", "row between"),
+          el("div", "", "row between page-heading"),
           el("h1", title),
           ...(action ? [action] : []),
         );
@@ -718,17 +1294,14 @@
           $("workspace").hidden = true;
           $("login").hidden = false;
           $("login-title").textContent = "Sign in";
-          $("login-message").textContent = "Use the administrator password configured in the environment.";
+          $("login-message").textContent =
+            "Use the administrator password configured in the environment.";
         }
       }
       $("login-form").onsubmit = async (e) => {
         e.preventDefault();
         try {
-          await api(
-            "/auth/login",
-            "POST",
-            values(e.target),
-          );
+          await api("/auth/login", "POST", values(e.target));
           e.target.reset();
           await load();
         } catch (e) {
@@ -752,9 +1325,10 @@
             msg.deployment_id === activeLog &&
             msg.type === "deployment_logs"
           ) {
+            liveLogText = (liveLogText + msg.line + "\n").slice(-250000);
             const pre = $("live-log");
             if (pre) {
-              pre.textContent += msg.line + "\n";
+              pre.textContent = liveLogText;
               pre.scrollTop = pre.scrollHeight;
             }
           }
@@ -764,6 +1338,7 @@
         };
       }
       function subscribe(id) {
+        if (activeLog !== id) liveLogText = "";
         activeLog = id;
         if (socket?.readyState === 1)
           socket.send(
@@ -771,11 +1346,18 @@
           );
       }
       function closeDetail() {
+        detailRequest++;
         selected = null;
+        $("rail-backdrop").hidden = true;
         detail.hidden = true;
         $("main").classList.remove("with-detail");
         detail.replaceChildren();
+        if (page === "Applications" && !$("workspace").hidden) renderApps();
       }
+      $("rail-backdrop").onclick = closeDetail;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !$("dialog").open && selected) closeDetail();
+      });
       async function navigate(next) {
         page = next;
         closeDetail();
@@ -838,11 +1420,6 @@
             ["failed", "Failed"],
           ]),
         );
-        if (reportHours === 0)
-          filters.append(
-            field("from", "From", reportFrom, "datetime-local"),
-            field("to", "To", reportTo, "datetime-local"),
-          );
         filters.onchange = (e) => {
           if (e.target.name === "type") appType = e.target.value;
           else appStatus = e.target.value;
@@ -869,7 +1446,7 @@
           )
             continue;
           const name = add(
-            el("div", a.name),
+            el("div", a.name, "app-name"),
             el(
               "span",
               kinds.includes("http") && kinds.includes("worker")
@@ -906,19 +1483,12 @@
           };
           rows.push(r);
         }
-        content.append(
-          table(
-            [
-              "Name",
-              "Type",
-              "Replicas",
-              "Stable endpoint",
-              "Updated",
-              "Status",
-            ],
-            rows,
-          ),
+        const appTable = table(
+          ["Name", "Type", "Replicas", "Stable endpoint", "Updated", "Status"],
+          rows,
         );
+        appTable.classList.add("apps-table");
+        content.append(appTable);
         if (activeLog) showLogPanel();
       }
       async function applicationModal(a = {}) {
@@ -934,10 +1504,21 @@
         const f = modal(
           a.id ? "Application settings" : "New application",
           [
-            field("process_kind", "Application type", "http", "text", [
-              ["http", "HTTP"],
-              ["worker", "Worker"],
-            ]),
+            field(
+              "process_kind",
+              "Application type",
+              a.id &&
+                (processData.get(a.id) || []).every(
+                  (x) => x.process.kind === "worker",
+                )
+                ? "worker"
+                : "http",
+              "text",
+              [
+                ["http", "HTTP"],
+                ["worker", "Worker"],
+              ],
+            ),
             field("name", "Application name", a.name),
             field(
               "server_id",
@@ -1112,46 +1693,295 @@
       function createApp() {
         return applicationModal();
       }
+      function detailMetric(label, value) {
+        return add(
+          el("div", "", "detail-metric"),
+          el("span", label, "metric-label"),
+          add(
+            el("span", "", "metric-value"),
+            value instanceof Node
+              ? value
+              : document.createTextNode(value == null ? "—" : String(value)),
+          ),
+        );
+      }
+      function detailActions(...children) {
+        return add(el("div", "", "actions"), ...children);
+      }
+      function detailList(items, empty) {
+        return items.length
+          ? add(el("div", "", "detail-list"), ...items)
+          : el("div", empty, "detail-empty");
+      }
+      function detailSection(title, action) {
+        return add(
+          el("div", "", "detail-section-heading"),
+          el("h3", title),
+          ...(action ? [action] : []),
+        );
+      }
+      function processCard(id, entry, controls = true) {
+        const { process: p, replicas, upstream } = entry;
+        const base = "/processes/" + p.id;
+        const healthy = replicas.filter((r) => r.status === "healthy").length;
+        const card = add(
+          el("article", "", "detail-item"),
+          add(
+            el("div", "", "item-heading"),
+            add(
+              el("div"),
+              el("strong", p.name),
+              el(
+                "div",
+                p.kind === "worker"
+                  ? p.mode.replaceAll("_", " ")
+                  : "HTTP process",
+                "item-subtitle",
+              ),
+            ),
+            el("span", p.kind === "worker" ? "Worker" : "HTTP", "badge"),
+          ),
+          row(
+            status(
+              !p.enabled
+                ? "stopped"
+                : !p.active_release_id
+                  ? "idle"
+                  : p.mode !== "continuous"
+                    ? "enabled"
+                    : healthy === p.desired_replicas
+                      ? "healthy"
+                      : healthy > 0
+                        ? "degraded"
+                        : replicas.some((r) => r.status === "unhealthy")
+                          ? "unhealthy"
+                          : "starting",
+            ),
+          ),
+          add(
+            el("div", "", "detail-metrics"),
+            detailMetric(
+              p.mode === "continuous" ? "Healthy replicas" : "Execution mode",
+              p.mode === "continuous"
+                ? `${healthy} / ${p.desired_replicas}`
+                : p.mode.replaceAll("_", " "),
+            ),
+            detailMetric(
+              p.kind === "http" ? "Stable endpoint" : "Release",
+              p.kind === "http"
+                ? upstream
+                  ? el("code", upstream)
+                  : "Unassigned"
+                : p.active_release_id
+                  ? "Deployed"
+                  : "Pending",
+            ),
+          ),
+        );
+        if (p.command) card.append(el("div", p.command, "item-subtitle"));
+        if (!controls) return card;
+        const refresh = () => openApp(id, "Processes");
+        const actions = [
+          button(
+            p.enabled ? "Stop" : "Start",
+            async () => {
+              await api(base + (p.enabled ? "/stop" : "/start"), "POST", {});
+              await refresh();
+            },
+            p.enabled ? "small" : "primary small",
+          ),
+          button("Edit process", () => processModal(id, p), "small"),
+          button("Environment", () => processEnv(p), "small"),
+        ];
+        if (p.mode === "continuous")
+          actions.push(
+            button(
+              "Scale",
+              () =>
+                modal(
+                  "Scale " + p.name,
+                  [
+                    field(
+                      "replicas",
+                      "Desired replicas",
+                      p.desired_replicas,
+                      "number",
+                    ),
+                  ],
+                  async (v) => {
+                    await api(base + "/scale", "POST", {
+                      replicas: Number(v.replicas),
+                    });
+                    await refresh();
+                  },
+                ),
+              "small",
+            ),
+          );
+        if (p.kind === "http")
+          actions.push(
+            button(
+              "Gateway port",
+              () =>
+                modal(
+                  "Stable gateway port",
+                  [field("port", "Port (blank = auto)", "", "number")],
+                  async (v) => {
+                    await api(base + "/port", "POST", {
+                      port: numeric(v.port),
+                    });
+                    await refresh();
+                  },
+                ),
+              "small",
+            ),
+          );
+        if (p.kind === "worker" && p.mode !== "continuous")
+          actions.push(
+            button(
+              "Run now",
+              async () => {
+                const r = await api("/workers/" + p.id + "/run", "POST", {});
+                notify("Execution " + r.execution_id);
+              },
+              "primary small",
+            ),
+            button("History", () => workerHistory(p), "small"),
+          );
+        if (!p.enabled) {
+          if (p.kind === "http" && upstream)
+            actions.push(
+              button(
+                "Release port",
+                async () => {
+                  await api(base + "/port", "DELETE");
+                  await refresh();
+                },
+                "small",
+              ),
+            );
+          actions.push(
+            button(
+              "Delete process",
+              async () => {
+                if (confirm("Delete " + p.name + "?")) {
+                  await api(base, "DELETE");
+                  await refresh();
+                }
+              },
+              "danger small",
+            ),
+          );
+        }
+        card.append(detailActions(...actions));
+        return card;
+      }
+      function deploymentCard(d) {
+        const image = el(
+          "div",
+          d.image_tag || "Release image unavailable",
+          "item-subtitle",
+        );
+        image.title = d.image_tag || "";
+        const card = add(
+          el("article", "", "detail-item"),
+          add(
+            el("div", "", "item-heading"),
+            el("strong", "Deployment"),
+            status(d.status),
+          ),
+          image,
+          el("span", new Date(d.started_at).toLocaleString(), "item-subtitle"),
+        );
+        const actions = [
+          button(
+            "View logs",
+            () => {
+              subscribe(d.id);
+              showLogPanel(d.build_log || "");
+            },
+            "small",
+          ),
+        ];
+        if (["rolledback", "rolled_back"].includes(d.status))
+          actions.push(
+            button(
+              "Rollback",
+              async () => {
+                await api("/deployments/" + d.id + "/rollback", "POST", {});
+                notify("Rollback queued");
+              },
+              "small",
+            ),
+          );
+        card.append(detailActions(...actions));
+        return card;
+      }
       async function openApp(id, next = "Overview") {
+        const request = ++detailRequest;
+        const sameSite = selected === id && !detail.hidden;
         selected = id;
         tab = next;
-        try {
-          processData.set(
-            id,
-            (await api("/applications/" + id + "/processes")).processes,
-          );
-        } catch {}
-        renderApps();
         detail.hidden = false;
+        $("rail-backdrop").hidden = false;
         $("main").classList.add("with-detail");
-        detail.replaceChildren(el("p", "Loading…", "muted"));
+        const loading = el("p", "Loading…", "muted");
+        const bodyBefore = detail.querySelector(".detail-body");
+        if (sameSite && bodyBefore) {
+          bodyBefore.replaceChildren(loading);
+          for (const b of detail.querySelectorAll(".tabs button")) {
+            b.classList.toggle("active", b.textContent === next);
+            b.setAttribute("aria-selected", String(b.textContent === next));
+          }
+        } else
+          detail.replaceChildren(add(el("div", "", "detail-body"), loading));
+        detail.scrollTop = 0;
+        const base = "/applications/" + id;
         try {
-          const { application: a } = await api("/applications/" + id);
-          detail.replaceChildren(
+          const [{ application: a }, { processes }] = await Promise.all([
+            api(base),
+            api(base + "/processes"),
+          ]);
+          const source =
+            next === "Settings" ? await api(base + "/source") : null;
+          const deployments =
+            next === "Deployments" || next === "Logs" || next === "Overview"
+              ? (await api("/deployments?application_id=" + id)).deployments
+              : [];
+          const env =
+            next === "Environment" ? (await api(base + "/envs")).env_vars : [];
+          const domains =
+            next === "Domains" ? (await api(base + "/domains")).domains : [];
+          if (request !== detailRequest) return;
+          if (apps.some((app) => app.id === id))
+            apps = apps.map((app) => (app.id === id ? a : app));
+          processData.set(id, processes);
+          renderApps();
+          const close = button("×", closeDetail, "ghost icon");
+          close.setAttribute("aria-label", "Close application details");
+          const kind =
+            a.build_strategy === "docker_compose"
+              ? "Compose application"
+              : processes.some((x) => x.process.kind === "http")
+                ? processes.some((x) => x.process.kind === "worker")
+                  ? "HTTP + workers"
+                  : "HTTP application"
+                : "Worker application";
+          const identity = add(
+            el("div", "", "detail-identity"),
+            el("div", "◇", "app-icon"),
             add(
-              el("div", "", "row between"),
+              el("div"),
               el("h2", a.name),
-              button("×", closeDetail),
+              add(
+                el("div", "", "identity-meta"),
+                status(a.status),
+                el("span", kind),
+              ),
             ),
-            status(a.status),
           );
-          const tabs = el("div", "", "tabs");
-          for (const t of [
-            "Overview",
-            "Processes",
-            "Deployments",
-            "Environment",
-            "Domains",
-            "Logs",
-            "Settings",
-          ])
-            tabs.append(
-              button(t, () => openApp(id, t), tab === t ? "active" : ""),
-            );
-          detail.append(tabs);
-          const base = "/applications/" + id;
           const deploy = button(
-            "Deploy",
+            "↑ Deploy",
             async () => {
               const r = await api(base + "/deploy", "POST", {});
               subscribe(r.deployment.id);
@@ -1161,315 +1991,322 @@
             },
             "primary",
           );
-          if (tab === "Overview") {
-            const { processes } = await api(base + "/processes");
-            detail.append(
+          const tabs = el("div", "", "tabs");
+          tabs.setAttribute("role", "tablist");
+          tabs.setAttribute("aria-label", "Application details");
+          for (const t of [
+            "Overview",
+            "Processes",
+            "Deployments",
+            "Environment",
+            "Domains",
+            "Logs",
+            "Settings",
+          ]) {
+            const b = button(
+              t,
+              () => openApp(id, t),
+              next === t ? "active" : "",
+            );
+            b.setAttribute("role", "tab");
+            b.setAttribute("aria-selected", String(next === t));
+            tabs.append(b);
+          }
+          const head = add(
+            el("div", "", "detail-head"),
+            add(el("div", "", "detail-heading"), identity, close),
+            add(
+              el("div", "", "header-actions"),
+              deploy,
+              button("Logs", () => openApp(id, "Logs")),
+              button("Edit", () => applicationModal(a)),
+            ),
+            tabs,
+          );
+          const body = el("div", "", "detail-body");
+          body.setAttribute("role", "tabpanel");
+          detail.replaceChildren(head, body);
+          const current =
+            deployments.find((d) => d.status === "running") || deployments[0];
+          if (next === "Overview") {
+            body.append(
               panel(
-                "Application",
-                el("p", a.git_url || a.build_strategy, "muted"),
-                row(
-                  deploy,
-                  button("Logs", () => openApp(id, "Logs")),
-                ),
-              ),
-              panel(
-                "Processes",
-                table(
-                  ["Name", "Type", "Healthy", "Endpoint"],
-                  processes.map(({ process: p, replicas, upstream }) =>
-                    tr([
-                      p.name,
-                      el("span", p.kind, "badge"),
-                      `${replicas.filter((r) => r.status === "healthy").length} / ${p.desired_replicas}`,
-                      upstream || "—",
-                    ]),
+                "Release",
+                add(
+                  el("div", "", "detail-metrics"),
+                  detailMetric(
+                    "Current status",
+                    current ? status(current.status) : "Not deployed",
+                  ),
+                  detailMetric(
+                    "Last deployed",
+                    current
+                      ? new Date(current.started_at).toLocaleString()
+                      : "—",
                   ),
                 ),
-                button("Manage processes", () => openApp(id, "Processes")),
+                el("p", a.git_url || a.build_strategy, "item-subtitle"),
+              ),
+              detailSection(
+                "Processes",
+                button("Manage", () => openApp(id, "Processes"), "small"),
+              ),
+              detailList(
+                processes.map((entry) => processCard(id, entry, false)),
+                "No process definitions.",
               ),
             );
-          }
-          if (tab === "Processes") {
-            const { processes } = await api(base + "/processes");
-            detail.append(
-              ...(a.build_strategy === "docker_compose"
-                ? [
-                    el(
-                      "p",
-                      "Compose services are configured in the application settings.",
-                      "muted",
-                    ),
-                  ]
-                : [button("+ Add process", () => processModal(id), "primary")]),
-              table(
-                ["Name", "Type", "Replicas", "Endpoint", ""],
-                processes.map(({ process: p, replicas, upstream }) =>
-                  tr([
-                    p.name,
-                    el("span", p.kind, "badge"),
-                    `${replicas.filter((r) => r.status === "healthy").length} / ${p.desired_replicas}`,
-                    upstream || "—",
-                    row(
-                      button("Edit", () => processModal(id, p)),
-                      button("Environment", () => processEnv(p)),
-                      ...(!p.enabled
-                        ? [
-                            button(
-                              "Delete",
-                              async () => {
-                                if (confirm("Delete " + p.name + "?")) {
-                                  await api("/processes/" + p.id, "DELETE");
-                                  await openApp(id, "Processes");
-                                }
-                              },
-                              "danger",
-                            ),
-                            ...(p.kind === "http"
-                              ? [
-                                  button("Release port", async () => {
-                                    await api(
-                                      "/processes/" + p.id + "/port",
-                                      "DELETE",
-                                    );
-                                    await openApp(id, "Processes");
-                                  }),
-                                ]
-                              : []),
-                          ]
-                        : []),
-                      ...(p.kind === "http"
-                        ? [
-                            button("Port", () =>
-                              modal(
-                                "Stable gateway port",
-                                [
-                                  field(
-                                    "port",
-                                    "Port (blank = auto)",
-                                    "",
-                                    "number",
-                                  ),
-                                ],
-                                async (v) => {
-                                  await api(
-                                    "/processes/" + p.id + "/port",
-                                    "POST",
-                                    { port: numeric(v.port) },
-                                  );
-                                  await openApp(id, "Processes");
-                                },
-                              ),
-                            ),
-                          ]
-                        : []),
-                      button(p.enabled ? "Stop" : "Start", async () => {
-                        await api(
-                          "/processes/" +
-                            p.id +
-                            "/" +
-                            (p.enabled ? "stop" : "start"),
-                          "POST",
-                          {},
-                        );
-                        await openApp(id, "Processes");
-                      }),
-                      ...(p.kind === "worker" && p.mode !== "continuous"
-                        ? [
-                            button("Run", async () => {
-                              const r = await api(
-                                "/workers/" + p.id + "/run",
-                                "POST",
-                                {},
-                              );
-                              notify("Execution " + r.execution_id);
-                            }),
-                            button("History", () => workerHistory(p)),
-                          ]
-                        : []),
-                      ...(p.mode === "continuous"
-                        ? [
-                            button("Scale", () =>
-                              modal(
-                                "Scale " + p.name,
-                                [
-                                  field(
-                                    "replicas",
-                                    "Desired replicas",
-                                    p.desired_replicas,
-                                    "number",
-                                  ),
-                                ],
-                                async (v) => {
-                                  await api(
-                                    "/processes/" + p.id + "/scale",
-                                    "POST",
-                                    { replicas: Number(v.replicas) },
-                                  );
-                                  await openApp(id, "Processes");
-                                },
-                              ),
-                            ),
-                          ]
-                        : []),
-                    ),
-                  ]),
-                ),
+          } else if (next === "Processes") {
+            body.append(
+              detailSection(
+                "Processes",
+                a.build_strategy !== "docker_compose"
+                  ? button(
+                      "+ Add process",
+                      () => processModal(id),
+                      "primary small",
+                    )
+                  : null,
+              ),
+              detailList(
+                processes.map((entry) => processCard(id, entry)),
+                a.build_strategy === "docker_compose"
+                  ? "Compose services are configured in application settings."
+                  : "No process definitions.",
               ),
             );
-          }
-          if (tab === "Deployments" || tab === "Logs") {
-            const { deployments } = await api(
-              "/deployments?application_id=" + id,
-            );
-            detail.append(
-              deploy,
-              table(
-                ["Status", "Image", "Started", ""],
-                deployments.map((d) =>
-                  tr([
-                    status(d.status),
-                    d.image_tag,
-                    new Date(d.started_at).toLocaleString(),
-                    row(
-                      button("Logs", () => {
-                        subscribe(d.id);
-                        showLogPanel(d.build_log || "");
-                      }),
-                      ...(d.status === "rolledback" ||
-                      d.status === "rolled_back"
-                        ? [
-                            button("Rollback", async () => {
-                              await api(
-                                "/deployments/" + d.id + "/rollback",
-                                "POST",
-                                {},
-                              );
-                              notify("Rollback queued");
-                            }),
-                          ]
-                        : []),
-                    ),
-                  ]),
-                ),
-              ),
-            );
-            if (tab === "Logs" && deployments.length) {
+          } else if (next === "Deployments" || next === "Logs") {
+            if (next === "Logs" && deployments.length) {
               subscribe(deployments[0].id);
               showLogPanel(deployments[0].build_log || "");
-              detail.append(button("Terminal", () => terminal(id)));
+              const tools = [
+                button("Open terminal", () => terminal(id), "small"),
+              ];
               if (deployments[0].container_id)
-                detail.append(
-                  button("Container logs", async () => {
-                    const r = await api(
-                      "/containers/" + deployments[0].container_id + "/logs",
-                    );
-                    showLogPanel(
-                      Array.isArray(r.logs)
-                        ? r.logs.join("\n")
-                        : String(r.logs || ""),
-                    );
-                  }),
-                );
-            }
-          }
-          if (tab === "Environment") {
-            const r = await api(base + "/envs");
-            detail.append(
-              button(
-                "+ Add variable",
-                () =>
-                  modal(
-                    "Environment variable",
-                    [
-                      field("key", "Key"),
-                      field("value", "Value", "", "password"),
-                    ],
-                    async (v) => {
-                      await api(base + "/envs", "POST", v);
-                      await openApp(id, tab);
+                tools.push(
+                  button(
+                    "Container logs",
+                    async () => {
+                      const r = await api(
+                        "/containers/" + deployments[0].container_id + "/logs",
+                      );
+                      showLogPanel(
+                        Array.isArray(r.logs)
+                          ? r.logs.join("\n")
+                          : String(r.logs || ""),
+                      );
                     },
+                    "small",
                   ),
-                "primary",
-              ),
-              table(
-                ["Key", "Value", ""],
-                r.env_vars.map((v) =>
-                  tr([
-                    v.key,
-                    "••••••••",
-                    button(
-                      "Delete",
-                      async () => {
-                        await api(
-                          base + "/envs/" + encodeURIComponent(v.key),
-                          "DELETE",
-                        );
-                        await openApp(id, tab);
-                      },
-                      "danger",
-                    ),
-                  ]),
-                ),
+                );
+              body.append(panel("Log tools", row(...tools)));
+            }
+            body.append(
+              detailSection("Deployment history"),
+              detailList(
+                deployments.map(deploymentCard),
+                "No deployments yet.",
               ),
             );
-          }
-          if (tab === "Domains") {
-            const r = await api(base + "/domains");
-            detail.append(
-              button(
-                "+ Add domain",
-                () =>
-                  modal("Domain", [field("domain", "Domain")], async (v) => {
+          } else if (next === "Environment") {
+            const addVariable = button(
+              "+ Add variable",
+              () =>
+                modal(
+                  "Environment variable",
+                  [
+                    field("key", "Key"),
+                    field("value", "Value", "", "password"),
+                  ],
+                  async (v) => {
+                    await api(base + "/envs", "POST", v);
+                    await openApp(id, next);
+                  },
+                ),
+              "primary small",
+            );
+            body.append(
+              detailSection("Environment variables", addVariable),
+              detailList(
+                env.map((v) =>
+                  add(
+                    el("div", "", "detail-item"),
+                    add(
+                      el("div", "", "item-heading"),
+                      add(
+                        el("div"),
+                        el("strong", v.key),
+                        el("div", "••••••••", "item-subtitle"),
+                      ),
+                      button(
+                        "Remove",
+                        async () => {
+                          await api(
+                            base + "/envs/" + encodeURIComponent(v.key),
+                            "DELETE",
+                          );
+                          await openApp(id, next);
+                        },
+                        "danger small",
+                      ),
+                    ),
+                  ),
+                ),
+                "No environment variables.",
+              ),
+            );
+          } else if (next === "Domains") {
+            const http = processes.filter((x) => x.process.kind === "http");
+            const addDomain = button(
+              "+ Add domain",
+              () =>
+                modal(
+                  "Domain",
+                  [
+                    field("domain", "Domain"),
+                    ...(http.length
+                      ? [
+                          field(
+                            "process_id",
+                            "HTTP process",
+                            http[0].process.id,
+                            "text",
+                            http.map((x) => [x.process.id, x.process.name]),
+                          ),
+                        ]
+                      : []),
+                  ],
+                  async (v) => {
                     await api(base + "/domains", "POST", v);
-                    await openApp(id, tab);
-                  }),
-                "primary",
-              ),
-              table(
-                ["Domain", ""],
-                r.domains.map((d) =>
-                  tr([
-                    d.domain,
-                    button(
-                      "Remove",
-                      async () => {
-                        await api(
-                          base + "/domains/" + encodeURIComponent(d.domain),
-                          "DELETE",
-                        );
-                        await openApp(id, tab);
-                      },
-                      "danger",
-                    ),
-                  ]),
+                    await openApp(id, next);
+                  },
                 ),
+              "primary small",
+            );
+            body.append(
+              detailSection(
+                "Domains",
+                http.length || a.build_strategy === "docker_compose"
+                  ? addDomain
+                  : null,
+              ),
+              detailList(
+                domains.map((d) =>
+                  add(
+                    el("div", "", "detail-item"),
+                    add(
+                      el("div", "", "item-heading"),
+                      add(
+                        el("div"),
+                        el("strong", d.domain),
+                        el(
+                          "div",
+                          d.is_primary ? "Primary domain" : "Domain",
+                          "item-subtitle",
+                        ),
+                      ),
+                      button(
+                        "Remove",
+                        async () => {
+                          await api(
+                            base + "/domains/" + encodeURIComponent(d.domain),
+                            "DELETE",
+                          );
+                          await openApp(id, next);
+                        },
+                        "danger small",
+                      ),
+                    ),
+                  ),
+                ),
+                "No domains configured.",
               ),
             );
-          }
-          if (tab === "Settings") {
-            detail.append(
-              row(
-                button("Edit application", () => applicationModal(a)),
-                button("Deploy key", async () => {
-                  const r = await api(base + "/deploy-key", "POST", {});
-                  detail.append(panel("Deploy key", el("pre", r.public_key)));
-                }),
-                button("Webhook", () => webhook(id)),
+          } else if (next === "Settings") {
+            body.append(
+              panel(
+                "Deployment source",
+                add(
+                  el("div", "", "detail-metrics"),
+                  detailMetric(
+                    "Source",
+                    source?.image
+                      ? "Docker image"
+                      : a.build_strategy === "docker_compose"
+                        ? "Compose"
+                        : "Git repository",
+                  ),
+                  detailMetric(
+                    "Server",
+                    servers.find((s) => s.id === a.server_id)?.name || "Server",
+                  ),
+                  detailMetric(
+                    "Repository / image",
+                    source?.image || a.git_url || "Compose configuration",
+                  ),
+                  detailMetric("Branch", a.git_branch || "—"),
+                ),
+                row(
+                  button(
+                    "Edit application",
+                    () => applicationModal(a),
+                    "primary small",
+                  ),
+                ),
               ),
-              button(
+              panel(
+                "Deployment credentials",
+                el(
+                  "p",
+                  "Manage the application's deploy key and webhook.",
+                  "item-subtitle",
+                ),
+                row(
+                  button(
+                    "Deploy key",
+                    async () => {
+                      const r = await api(base + "/deploy-key", "POST", {});
+                      body.append(panel("Deploy key", el("pre", r.public_key)));
+                    },
+                    "small",
+                  ),
+                  button("Webhook", () => webhook(id), "small"),
+                ),
+              ),
+              panel(
                 "Delete application",
-                async () => {
-                  if (confirm("Delete " + a.name + "?")) {
-                    await api(base, "DELETE");
-                    await navigate("Applications");
-                  }
-                },
-                "danger",
+                el(
+                  "p",
+                  "Remove this application and its managed processes.",
+                  "item-subtitle",
+                ),
+                row(
+                  button(
+                    "Delete application",
+                    async () => {
+                      if (confirm("Delete " + a.name + "?")) {
+                        await api(base, "DELETE");
+                        await navigate("Applications");
+                      }
+                    },
+                    "danger",
+                  ),
+                ),
               ),
             );
           }
         } catch (e) {
-          detail.append(el("p", e.message, "muted"));
+          if (request === detailRequest)
+            detail.replaceChildren(
+              add(
+                el("div", "", "detail-body"),
+                detailSection(
+                  "Application details",
+                  button("Close", closeDetail, "small"),
+                ),
+                el("p", e.message, "muted"),
+              ),
+            );
         }
       }
       function processModal(id, p = {}) {
@@ -1740,6 +2577,7 @@
             el("strong", "● Live deployment logs"),
             button("Close", () => {
               activeLog = null;
+              liveLogText = "";
               box.remove();
             }),
           );
@@ -1749,7 +2587,8 @@
           box.append(head, pre);
           content.append(box);
         }
-        if (initial !== undefined) $("live-log").textContent = initial;
+        if (initial !== undefined) liveLogText = initial;
+        $("live-log").textContent = liveLogText;
       }
       async function serverPage() {
         const { servers: list } = await api("/servers");
@@ -1945,12 +2784,23 @@
           ),
           panel(
             "Security",
-            el("p", "The administrator password is configured using APPRUN_ADMIN_PASSWORD. Restart AppRun after changing it.", "muted"),
+            el(
+              "p",
+              "The administrator password is configured using APPRUN_ADMIN_PASSWORD. Restart AppRun after changing it.",
+              "muted",
+            ),
           ),
           panel(
             "Database",
-            el("p", "Download a consistent SQLite backup or restore an AppRun database file. Keep the original instance encryption secret to access stored credentials.", "muted"),
-            row(button("Export database", downloadDatabase, "primary"), button("Import database", importDatabase)),
+            el(
+              "p",
+              "Download a consistent SQLite backup or restore an AppRun database file. Keep the original instance encryption secret to access stored credentials.",
+              "muted",
+            ),
+            row(
+              button("Export database", downloadDatabase, "primary"),
+              button("Import database", importDatabase),
+            ),
           ),
         );
       }
@@ -1967,34 +2817,68 @@
         const input = el("input");
         input.type = "file";
         input.accept = ".sqlite,.sqlite3,.db,application/vnd.sqlite3";
-        const note = el("p", "Import replaces the live database and restarts AppRun. The previous database is saved before the replacement. Stop active workloads before restoring an older database.", "muted");
-        d.replaceChildren(el("h2", "Import database"), note, input, row(button("Cancel", () => d.close()), button("Import and restart", async () => {
-          const file = input.files[0];
-          if (!file) throw new Error("Select a SQLite backup file");
-          if (!confirm("Replace the current database and restart AppRun?")) return;
-          const res = await fetch("/api/v1/database/import", {method: "POST",headers: {"Content-Type":"application/vnd.sqlite3"},body:file});
-          if (!res.ok) throw new Error(await res.text() || "Database import failed");
-          d.close();
-          socket?.close();
-          notify("Database import accepted. AppRun is restarting.");
-          $("workspace").hidden=true;
-          $("login").hidden=false;
-          $("login-title").textContent="Restarting AppRun";
-          $("login-message").textContent="Waiting for the restored database…";
-          const form=$("login-form");form.hidden=true;
-          setTimeout(async () => {
-            for(let attempt=0;attempt<40;attempt++) {
-              try {
-                const health=await fetch("/api/v1/health",{cache:"no-store"});
-                if(health.ok){location.reload();return;}
-              } catch {}
-              await new Promise(resolve=>setTimeout(resolve,1500));
-            }
-            form.hidden=false;
-            $("login-title").textContent="Sign in";
-            $("login-message").textContent="The database import is pending. If AppRun did not restart automatically, restart its container and reload this page.";
-          },4000);
-        }, "danger")));
+        const note = el(
+          "p",
+          "Import replaces the live database and restarts AppRun. The previous database is saved before the replacement. Stop active workloads before restoring an older database.",
+          "muted",
+        );
+        d.replaceChildren(
+          el("h2", "Import database"),
+          note,
+          input,
+          row(
+            button("Cancel", () => d.close()),
+            button(
+              "Import and restart",
+              async () => {
+                const file = input.files[0];
+                if (!file) throw new Error("Select a SQLite backup file");
+                if (
+                  !confirm("Replace the current database and restart AppRun?")
+                )
+                  return;
+                const res = await fetch("/api/v1/database/import", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/vnd.sqlite3" },
+                  body: file,
+                });
+                if (!res.ok)
+                  throw new Error(
+                    (await res.text()) || "Database import failed",
+                  );
+                d.close();
+                socket?.close();
+                notify("Database import accepted. AppRun is restarting.");
+                $("workspace").hidden = true;
+                $("login").hidden = false;
+                $("login-title").textContent = "Restarting AppRun";
+                $("login-message").textContent =
+                  "Waiting for the restored database…";
+                const form = $("login-form");
+                form.hidden = true;
+                setTimeout(async () => {
+                  for (let attempt = 0; attempt < 40; attempt++) {
+                    try {
+                      const health = await fetch("/api/v1/health", {
+                        cache: "no-store",
+                      });
+                      if (health.ok) {
+                        location.reload();
+                        return;
+                      }
+                    } catch {}
+                    await new Promise((resolve) => setTimeout(resolve, 1500));
+                  }
+                  form.hidden = false;
+                  $("login-title").textContent = "Sign in";
+                  $("login-message").textContent =
+                    "The database import is pending. If AppRun did not restart automatically, restart its container and reload this page.";
+                }, 4000);
+              },
+              "danger",
+            ),
+          ),
+        );
         d.showModal();
       }
       let reportHours = 24,
@@ -2097,6 +2981,11 @@
             ...aa.map((a) => [a.id, a.name]),
           ]),
         );
+        if (reportHours === 0)
+          filters.append(
+            field("from", "From", reportFrom, "datetime-local"),
+            field("to", "To", reportTo, "datetime-local"),
+          );
         filters.onchange = (e) => {
           const target = e.target;
           if (target.name === "hours") reportHours = Number(target.value);
