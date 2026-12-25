@@ -9,6 +9,8 @@ pub struct AppConfig {
     pub docker: DockerConfig,
     pub caddy: CaddyConfig,
     #[serde(default)]
+    pub gateway: GatewayConfig,
+    #[serde(default)]
     pub templates: TemplatesConfig,
 }
 
@@ -82,6 +84,21 @@ pub struct CaddyConfig {
     pub cf_api_token: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GatewayConfig {
+    pub proxy_mode: String,
+    pub bind: String,
+    pub advertised_host: String,
+    pub range_start: u16,
+    pub range_end: u16,
+    pub network: String,
+}
+impl Default for GatewayConfig {
+    fn default() -> Self {
+        Self { proxy_mode: "external".into(), bind: "127.0.0.1".into(), advertised_host: "localhost".into(), range_start: 20000, range_end: 29999, network: "apprun".into() }
+    }
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -108,6 +125,7 @@ impl Default for AppConfig {
                 cf_api_token: None,
             },
             templates: TemplatesConfig::default(),
+            gateway: GatewayConfig::default(),
         }
     }
 }
@@ -142,6 +160,12 @@ impl AppConfig {
         if let Ok(v) = env("TEMPLATES_CACHE_DIR") { cfg.templates.cache_dir = v; }
         if let Ok(v) = env("TEMPLATES_INDEX_TTL_SECONDS") { if let Ok(s) = v.parse() { cfg.templates.index_ttl_seconds = s; } }
 
+        if let Ok(v) = env("PROXY_MODE") { cfg.gateway.proxy_mode = v; }
+        if let Ok(v) = env("GATEWAY_BIND") { cfg.gateway.bind = v; }
+        if let Ok(v) = env("GATEWAY_HOST") { cfg.gateway.advertised_host = v; }
+        if let Ok(v) = env("PORT_RANGE_START") { if let Ok(p) = v.parse() { cfg.gateway.range_start = p; } }
+        if let Ok(v) = env("PORT_RANGE_END") { if let Ok(p) = v.parse() { cfg.gateway.range_end = p; } }
+        if let Ok(v) = env("APP_NETWORK") { cfg.gateway.network = v; }
         cfg
     }
 }

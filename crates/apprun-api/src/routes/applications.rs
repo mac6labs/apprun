@@ -241,6 +241,8 @@ async fn delete_application(
 ) -> Result<StatusCode, (StatusCode, String)> {
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
+    let processes = apprun_db::repositories::ProcessRepository::new(state.db.clone()).list(&id).await.map_err(super::processes::internal)?;
+    for p in processes { state.gateway.release(&p.id).await.map_err(super::processes::internal)?; }
     let repo = ApplicationRepository::new(state.db.clone());
     repo.delete(&id)
         .await
@@ -250,11 +252,13 @@ async fn delete_application(
     let settings = SettingsRepository::new(state.db.clone());
     if settings.default_app_id().await.ok().flatten().as_deref() == Some(id.as_str()) {
         let _ = settings.set_default_app_id("").await;
+        if state.config.gateway.proxy_mode == "managed_caddy" {
         if let Err(e) = state.caddy.remove_default_route() {
             tracing::warn!("Failed to remove default-app Caddy route: {}", e);
         }
     }
 
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -488,7 +492,7 @@ async fn update_expose(
     let deployment_service = DeploymentService::new(
         state.db.clone(),
         docker,
-        Some(Arc::new(state.caddy.clone())),
+        (state.config.gateway.proxy_mode == "managed_caddy").then(|| Arc::new(state.caddy.clone())),
         state.config.server.base_domain.clone(),
         state.config.get_secret_key(),
         state.ws_broadcast.clone(),

@@ -57,6 +57,7 @@ struct VerifyDomainResponse {
 /// Write `domain`'s Caddy route for a running app. Best effort: a stopped app
 /// (or no Docker) leaves it to the next deploy, which always rewrites routes.
 async fn refresh_route(state: &SharedState, app_id: &str, domain: &str, wildcard: bool) {
+    if state.config.gateway.proxy_mode != "managed_caddy" { return; }
     let app = match ApplicationRepository::new(state.db.clone()).find_by_id(app_id).await {
         Ok(Some(app)) => app,
         _ => return,
@@ -174,10 +175,12 @@ async fn remove_domain(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    if state.config.gateway.proxy_mode == "managed_caddy" {
     if let Err(e) = state.caddy.remove_route(&domain) {
         tracing::warn!("Failed to remove Caddy route for {}: {}", domain, e);
     }
 
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

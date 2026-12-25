@@ -11,6 +11,7 @@ use tokio::sync::broadcast;
 
 pub struct AppState {
     pub db: SqlitePool,
+    pub gateway: crate::services::gateway::Gateway,
     pub login_limiter: crate::middleware::rate_limit::SharedRateLimiter,
     pub docker: Option<Arc<DockerClient>>,
     pub caddy: CaddyClient,
@@ -34,7 +35,9 @@ impl AppState {
             cache_dir: PathBuf::from(&config.templates.cache_dir),
             cache_ttl: Duration::from_secs(config.templates.index_ttl_seconds),
         }));
+        let gateway = crate::services::gateway::Gateway::new(db.clone(), config.gateway.clone(), config.server.port);
         Arc::new(Self {
+            gateway,
             db,
             login_limiter: crate::middleware::rate_limit::new_rate_limiter(5),
             docker: docker.map(Arc::new),

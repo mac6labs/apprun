@@ -218,6 +218,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
     // new ephemeral host ports while apps.caddy still points at the old port —
     // every request 502s. Re-point each app's routes at its live port so
     // routing survives reboots/restarts (INC-2026-08-20-slw-homes-502).
+    if config.gateway.proxy_mode == "managed_caddy" {
     if let Some(ref docker_client) = docker {
         match services::caddy_reconcile::reconcile_caddy_upstreams(
             &pool,
@@ -235,6 +236,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
         }
     }
 
+    }
     // Detect this server's public IP once, in the background, so the settings
     // UI can show what a custom dashboard domain's A record must point at (and
     // so Ployer can write that record itself via Cloudflare). A user-supplied
@@ -249,6 +251,8 @@ async fn start_server(config: AppConfig) -> Result<()> {
 
     // Build shared state
     let state = app_state::AppState::new(pool.clone(), docker, caddy, config);
+
+    state.gateway.restore().await?;
 
     // Start health monitors
     services::health_monitor::spawn_health_monitor(pool.clone(), state.ws_broadcast.clone());

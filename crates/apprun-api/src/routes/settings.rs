@@ -107,12 +107,12 @@ async fn current_settings(state: &SharedState) -> Result<SettingsResponse, (Stat
     Ok(SettingsResponse {
         allow_registration,
         cf_api_token_set: state.caddy.cf_token_is_set(),
-        cloudflare_plugin_available: state.caddy.cloudflare_plugin_available(),
+        cloudflare_plugin_available: state.config.gateway.proxy_mode == "managed_caddy" && state.caddy.cloudflare_plugin_available(),
         dashboard_domain_custom: !is_shared_ip_dns(&dashboard_domain),
         dashboard_domain,
         dashboard_hosts: hosts,
         server_ip,
-        default_app_routed: state.caddy.current_upstream(DEFAULT_ROUTE_KEY).is_some(),
+        default_app_routed: state.config.gateway.proxy_mode == "managed_caddy" && state.caddy.current_upstream(DEFAULT_ROUTE_KEY).is_some(),
         default_app_id,
     })
 }
@@ -134,6 +134,7 @@ async fn update_settings(
 
     let repo = SettingsRepository::new(state.db.clone());
 
+    if req.allow_registration == Some(true) { return Err((StatusCode::FORBIDDEN, "Additional administrators are disabled".into())); }
     if let Some(allow) = req.allow_registration {
         let value = if allow { "true" } else { "false" };
         repo.set("allow_registration", value)
@@ -354,6 +355,7 @@ async fn set_dashboard_domain(
     headers: HeaderMap,
     Json(req): Json<SetDashboardDomainRequest>,
 ) -> Result<Json<DashboardDomainResponse>, (StatusCode, String)> {
+    if state.config.gateway.proxy_mode != "managed_caddy" { return Err((StatusCode::BAD_REQUEST, "Managed Caddy is disabled".into())); }
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
     let domain = normalize_domain(&req.domain);
@@ -416,6 +418,7 @@ async fn clear_dashboard_domain(
     State(state): State<SharedState>,
     headers: HeaderMap,
 ) -> Result<Json<DashboardDomainResponse>, (StatusCode, String)> {
+    if state.config.gateway.proxy_mode != "managed_caddy" { return Err((StatusCode::BAD_REQUEST, "Managed Caddy is disabled".into())); }
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
     let repo = SettingsRepository::new(state.db.clone());

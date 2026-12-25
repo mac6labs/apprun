@@ -2271,6 +2271,8 @@ dependencies = [
  "futures-util",
  "governor",
  "hex",
+ "hyper",
+ "hyper-util",
  "hmac",
  "jsonwebtoken",
  "apprun-core",

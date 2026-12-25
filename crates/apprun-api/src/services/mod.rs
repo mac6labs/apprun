@@ -6,3 +6,5 @@ pub mod caddy_reconcile;
 pub mod webhook;
 
 pub use deployment::DeploymentService;
+
+pub mod gateway;
