@@ -15,11 +15,8 @@ use sha2::{Digest, Sha256};
 
 pub fn router() -> Router<SharedState> {
     Router::new()
-        .route("/registration-status", get(status))
-        .route("/register", post(setup))
         .route("/login", post(login))
         .route("/logout", post(logout))
-        .route("/password", post(change_password))
         .route("/me", get(me))
 }
 
@@ -45,56 +42,63 @@ async fn administrator(state: &SharedState) -> Result<Option<String>, Error> {
         .map_err(internal)
 }
 
-async fn status(State(state): State<SharedState>) -> Result<Json<Value>, Error> {
-    let count = UserRepository::new(state.db.clone())
-        .count()
-        .await
-        .map_err(internal)?;
-    Ok(Json(
-        json!({"allow_registration": count == 0, "recovery_required": count > 0 && administrator(&state).await?.is_none()}),
-    ))
-}
-
 #[derive(Deserialize)]
 struct Password {
     password: String,
 }
 
-async fn setup(
-    State(state): State<SharedState>,
-    Json(req): Json<Password>,
-) -> Result<(HeaderMap, Json<Value>), Error> {
-    if UserRepository::new(state.db.clone())
-        .count()
-        .await
-        .map_err(internal)?
-        != 0
-    {
-        return Err((
-            StatusCode::FORBIDDEN,
-            "Administrator already initialized".into(),
-        ));
+/// The configured environment password is the only administrator password.
+/// Preserve the selected administrator ID and avoid rehashing or revoking sessions
+/// on ordinary restarts when the password has not changed.
+pub async fn initialize(
+    pool: &sqlx::SqlitePool,
+    password: &str,
+    restored: bool,
+) -> anyhow::Result<()> {
+    let mut tx = pool.begin().await?;
+    let selected: Option<(String, String)> = sqlx::query_as("SELECT u.id, u.password_hash FROM administrator a JOIN users u ON u.id = a.user_id WHERE a.singleton=1")
+        .fetch_optional(&mut *tx).await?;
+    match selected {
+        Some((id, hash)) => {
+            if !verify_password(password, &hash).unwrap_or(false) {
+                let hash = hash_password(password)?;
+                sqlx::query("UPDATE users SET password_hash=?,updated_at=? WHERE id=?")
+                    .bind(hash)
+                    .bind(chrono::Utc::now().to_rfc3339())
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query("DELETE FROM sessions")
+                    .execute(&mut *tx)
+                    .await?;
+            }
+        }
+        None => {
+            let hash = hash_password(password)?;
+            let id = uuid::Uuid::new_v4().to_string();
+            let now = chrono::Utc::now().to_rfc3339();
+            sqlx::query("INSERT INTO users (id,email,password_hash,name,role,created_at,updated_at) VALUES(?,'admin@apprun.local',?,'Administrator','admin',?,?) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash, name=excluded.name,role='admin',updated_at=excluded.updated_at")
+                .bind(id).bind(hash).bind(&now).bind(&now).execute(&mut *tx).await?;
+            let id: String =
+                sqlx::query_scalar("SELECT id FROM users WHERE email='admin@apprun.local'")
+                    .fetch_one(&mut *tx)
+                    .await?;
+            sqlx::query("INSERT INTO administrator (singleton,user_id) VALUES(1,?)")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            sqlx::query("DELETE FROM sessions")
+                .execute(&mut *tx)
+                .await?;
+        }
     }
-    crate::middleware::validation::password(&req.password)?;
-    let hash = hash_password(&req.password).map_err(internal)?;
-    let id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().to_rfc3339();
-    let mut tx = state.db.begin().await.map_err(internal)?;
-    let result = sqlx::query("INSERT INTO users (id, email, password_hash, name, role, created_at, updated_at) SELECT ?, 'admin@apprun.local', ?, 'Administrator', 'admin', ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)")
-        .bind(&id).bind(hash).bind(&now).bind(&now).execute(&mut *tx).await.map_err(internal)?;
-    if result.rows_affected() != 1 {
-        return Err((
-            StatusCode::FORBIDDEN,
-            "Administrator already initialized".into(),
-        ));
+    if restored {
+        sqlx::query("DELETE FROM sessions")
+            .execute(&mut *tx)
+            .await?;
     }
-    sqlx::query("INSERT INTO administrator (singleton, user_id) VALUES (1, ?)")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(internal)?;
-    tx.commit().await.map_err(internal)?;
-    session(&state).await
+    tx.commit().await?;
+    Ok(())
 }
 
 async fn login(
@@ -212,46 +216,4 @@ async fn logout(State(state): State<SharedState>, headers: HeaderMap) -> Result<
         cookie(&state, "", 0).parse().map_err(internal)?,
     );
     Ok(headers)
-}
-#[derive(Deserialize)]
-struct ChangePassword {
-    current_password: String,
-    password: String,
-}
-async fn change_password(
-    State(state): State<SharedState>,
-    headers: HeaderMap,
-    Json(req): Json<ChangePassword>,
-) -> Result<(HeaderMap, Json<Value>), Error> {
-    let id = authorize(&state, session_token(&headers).ok_or_else(denied)?).await?;
-    let user = UserRepository::new(state.db.clone())
-        .find_by_id(&id)
-        .await
-        .map_err(internal)?
-        .ok_or_else(denied)?;
-    if !verify_password(&req.current_password, &user.password_hash).map_err(internal)? {
-        return Err(denied());
-    }
-    crate::middleware::validation::password(&req.password)?;
-    let hash = hash_password(&req.password).map_err(internal)?;
-    let mut tx = state.db.begin().await.map_err(internal)?;
-    let updated = sqlx::query(
-        "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ? AND password_hash = ?",
-    )
-    .bind(hash)
-    .bind(chrono::Utc::now().to_rfc3339())
-    .bind(id)
-    .bind(user.password_hash)
-    .execute(&mut *tx)
-    .await
-    .map_err(internal)?;
-    if updated.rows_affected() != 1 {
-        return Err(denied());
-    }
-    sqlx::query("DELETE FROM sessions")
-        .execute(&mut *tx)
-        .await
-        .map_err(internal)?;
-    tx.commit().await.map_err(internal)?;
-    session(&state).await
 }

@@ -530,7 +530,6 @@
         appType = "",
         appStatus = "",
         socket,
-        loginMode = false,
         activeLog = null,
         noticeTimer;
       function applyTheme(theme, persist = true) {
@@ -718,23 +717,15 @@
         } catch (e) {
           $("workspace").hidden = true;
           $("login").hidden = false;
-          const s = await api("/auth/registration-status");
-          loginMode = s.allow_registration;
-          $("login-title").textContent = loginMode
-            ? "Set administrator password"
-            : "Sign in";
-          $("login-message").textContent = s.recovery_required
-            ? "Select a legacy administrator using the reset-password CLI."
-            : loginMode
-              ? "Choose a password of at least 8 characters."
-              : "";
+          $("login-title").textContent = "Sign in";
+          $("login-message").textContent = "Use the administrator password configured in the environment.";
         }
       }
       $("login-form").onsubmit = async (e) => {
         e.preventDefault();
         try {
           await api(
-            loginMode ? "/auth/register" : "/auth/login",
+            "/auth/login",
             "POST",
             values(e.target),
           );
@@ -1954,21 +1945,57 @@
           ),
           panel(
             "Security",
-            button("Change administrator password", () =>
-              modal(
-                "Change password",
-                [
-                  field("current_password", "Current password", "", "password"),
-                  field("password", "New password", "", "password"),
-                ],
-                async (v) => {
-                  await api("/auth/password", "POST", v);
-                  notify("Password changed");
-                },
-              ),
-            ),
+            el("p", "The administrator password is configured using APPRUN_ADMIN_PASSWORD. Restart AppRun after changing it.", "muted"),
+          ),
+          panel(
+            "Database",
+            el("p", "Download a consistent SQLite backup or restore an AppRun database file. Keep the original instance encryption secret to access stored credentials.", "muted"),
+            row(button("Export database", downloadDatabase, "primary"), button("Import database", importDatabase)),
           ),
         );
+      }
+      function downloadDatabase() {
+        const link = el("a");
+        link.href = "/api/v1/database/export";
+        link.download = "apprun.sqlite";
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }
+      function importDatabase() {
+        const d = $("dialog");
+        const input = el("input");
+        input.type = "file";
+        input.accept = ".sqlite,.sqlite3,.db,application/vnd.sqlite3";
+        const note = el("p", "Import replaces the live database and restarts AppRun. The previous database is saved before the replacement. Stop active workloads before restoring an older database.", "muted");
+        d.replaceChildren(el("h2", "Import database"), note, input, row(button("Cancel", () => d.close()), button("Import and restart", async () => {
+          const file = input.files[0];
+          if (!file) throw new Error("Select a SQLite backup file");
+          if (!confirm("Replace the current database and restart AppRun?")) return;
+          const res = await fetch("/api/v1/database/import", {method: "POST",headers: {"Content-Type":"application/vnd.sqlite3"},body:file});
+          if (!res.ok) throw new Error(await res.text() || "Database import failed");
+          d.close();
+          socket?.close();
+          notify("Database import accepted. AppRun is restarting.");
+          $("workspace").hidden=true;
+          $("login").hidden=false;
+          $("login-title").textContent="Restarting AppRun";
+          $("login-message").textContent="Waiting for the restored database…";
+          const form=$("login-form");form.hidden=true;
+          setTimeout(async () => {
+            for(let attempt=0;attempt<40;attempt++) {
+              try {
+                const health=await fetch("/api/v1/health",{cache:"no-store"});
+                if(health.ok){location.reload();return;}
+              } catch {}
+              await new Promise(resolve=>setTimeout(resolve,1500));
+            }
+            form.hidden=false;
+            $("login-title").textContent="Sign in";
+            $("login-message").textContent="The database import is pending. If AppRun did not restart automatically, restart its container and reload this page.";
+          },4000);
+        }, "danger")));
+        d.showModal();
       }
       let reportHours = 24,
         reportServer = "",

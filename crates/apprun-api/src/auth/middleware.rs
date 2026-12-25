@@ -21,8 +21,6 @@ pub async fn auth_middleware(
             "/api/v1/health"
                 | "/api/v1/health/"
                 | "/api/v1/auth/login"
-                | "/api/v1/auth/register"
-                | "/api/v1/auth/registration-status"
                 | "/api/v1/webhooks/github"
                 | "/api/v1/webhooks/gitlab"
                 | "/api/v1/internal/tls-ask"

@@ -17,19 +17,24 @@ From this repository on a Docker host with the Compose plugin:
 ./local-run.sh
 ```
 
-The script preserves any existing `.env`, generates a persistent secret for a fresh local instance, and builds and starts the AppRun container. Browse to `http://localhost:3001` and set the administrator password. The management port is bound to loopback by default. For remote access, use an SSH tunnel or a TLS reverse proxy and set `APPRUN_PUBLIC_URL` accordingly.
+The script preserves any existing `.env`, generates a persistent secret for a fresh local instance, and builds and starts the AppRun container. Browse to `http://localhost:3001` and sign in with `APPRUN_ADMIN_PASSWORD` in `.env`. The launcher generates it if missing. The management port is bound to loopback by default. For remote access, use an SSH tunnel or a TLS reverse proxy and set `APPRUN_PUBLIC_URL` accordingly.
 
-For deployment using the image published by GitHub Actions, configure a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mardix/apprun:latest` by default. `APPRUN_IMAGE` can select another tag.
+For deployment using the image published by GitHub Actions, configure `APPRUN_ADMIN_PASSWORD` and a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mardix/apprun:latest` by default. `APPRUN_IMAGE` can select another tag.
 
 ## Standalone binary
 
 ```sh
 export APPRUN_JWT_SECRET="$(openssl rand -hex 32)"
+export APPRUN_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 SQLX_OFFLINE=true cargo build --release --locked --bin apprun
 ./target/release/apprun start
 ```
 
 Keep the secret stable across restarts because it protects stored credentials and environment values. The executable includes the console and migrations. A Docker socket accessible to the executable is required for application deployment.
+
+## Database backup
+
+Use Settings → Database to export a consistent SQLite snapshot or import a backup. An import restarts AppRun and saves the previous database alongside the active file. Keep the original `APPRUN_JWT_SECRET` to decrypt restored credentials.
 
 ## Networking
 

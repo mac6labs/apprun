@@ -30,15 +30,7 @@ enum Commands {
     Start,
     /// Run database migrations
     Migrate,
-    /// Reset the administrator password
-    ResetPassword {
-        /// User email address
-        #[arg(long)]
-        email: Option<String>,
-        /// New password (min 8 chars)
-        #[arg(long)]
-        password: String,
-    },
+
 }
 
 #[tokio::main]
@@ -69,9 +61,7 @@ async fn main() -> Result<()> {
     match cli.command.unwrap_or(Commands::Start) {
         Commands::Start => start_server(config).await,
         Commands::Migrate => run_migrations(config).await,
-        Commands::ResetPassword { email, password } => {
-            reset_password(config, email.as_deref(), &password).await
-        }
+
     }
 }
 
@@ -79,30 +69,6 @@ async fn run_migrations(config: AppConfig) -> Result<()> {
     let pool = apprun_db::create_pool(&config.database.url).await?;
     apprun_db::run_migrations(&pool).await?;
     info!("Migrations complete");
-    Ok(())
-}
-
-async fn reset_password(config: AppConfig, email: Option<&str>, password: &str) -> Result<()> {
-    if password.len() < 8 {
-        anyhow::bail!("Password must be at least 8 characters");
-    }
-
-    let pool = apprun_db::create_pool(&config.database.url).await?;
-    apprun_db::run_migrations(&pool).await?;
-    let id: String = match email {
-        Some(email) => sqlx::query_scalar("SELECT id FROM users WHERE email = ? AND role = 'admin'")
-            .bind(email).fetch_optional(&pool).await?,
-        None => sqlx::query_scalar("SELECT user_id FROM administrator WHERE singleton = 1")
-            .fetch_optional(&pool).await?,
-    }.ok_or_else(|| anyhow::anyhow!("Administrator not selected. Use --email for legacy administrator recovery."))?;
-    let hash = auth::password::hash_password(password)?;
-    let mut tx = pool.begin().await?;
-    sqlx::query("INSERT INTO administrator (singleton, user_id) VALUES (1, ?) ON CONFLICT(singleton) DO UPDATE SET user_id = excluded.user_id").bind(&id).execute(&mut *tx).await?;
-    sqlx::query("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
-        .bind(hash).bind(chrono::Utc::now().to_rfc3339()).bind(id).execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM sessions").execute(&mut *tx).await?;
-    tx.commit().await?;
-    info!("Administrator password reset");
     Ok(())
 }
 
@@ -177,9 +143,14 @@ async fn start_server(config: AppConfig) -> Result<()> {
         anyhow::bail!("Set APPRUN_JWT_SECRET to a persistent random secret (or the existing legacy encryption secret)");
     }
     if !matches!(config.gateway.proxy_mode.as_str(),"external"|"none"|"managed_caddy") || config.gateway.range_start>config.gateway.range_end || config.gateway.range_start==0 {anyhow::bail!("Invalid gateway configuration");}
+    let administrator_password = std::env::var("APPRUN_ADMIN_PASSWORD").map_err(|_| anyhow::anyhow!("Set APPRUN_ADMIN_PASSWORD in the environment"))?;
+    middleware::validation::password(&administrator_password).map_err(|(_,message)| anyhow::anyhow!("APPRUN_ADMIN_PASSWORD: {message}"))?;
+    let restored = apprun_db::backup::apply_pending(&config.database.url).await?;
     // Database
     let pool = apprun_db::create_pool(&config.database.url).await?;
     apprun_db::run_migrations(&pool).await?;
+    routes::auth::initialize(&pool, &administrator_password, restored).await?;
+    drop(administrator_password);
 
     // Auto-register local server if not exists
     register_local_server(&pool).await?;
@@ -260,16 +231,19 @@ async fn start_server(config: AppConfig) -> Result<()> {
         .layer(Extension(rate_limiter))
         .layer(TraceLayer::new_for_http())
         .layer(cors)
-        .with_state(state);
+        .with_state(state.clone());
 
     info!("AppRun server starting on {}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
 
     // Graceful shutdown on SIGTERM or Ctrl-C
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    tokio::select! {
+        result = async { axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await } => result?,
+        _ = state.restart_requested.notified() => {
+            info!("Restarting to apply database import");
+        }
+    }
 
     info!("Server shut down gracefully");
     Ok(())

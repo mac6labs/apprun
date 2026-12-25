@@ -1,4 +1,5 @@
 pub mod repositories;
+pub mod backup;
 
 use anyhow::Result;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};

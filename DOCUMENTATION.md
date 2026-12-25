@@ -11,6 +11,7 @@ The management console defaults to port 3001, published only to loopback by the 
 | Variable | Default / purpose |
 |---|---|
 | `APPRUN_JWT_SECRET` | Required persistent secret; generate with `openssl rand -hex 32` |
+| `APPRUN_ADMIN_PASSWORD` | Required administrator password (8–128 characters), applied on startup |
 | `APPRUN_DATABASE_URL` | `/data/apprun.db` in the container, `apprun.db` on a standalone installation; legacy database is detected when present |
 | `APPRUN_HOST`, `APPRUN_PORT` | Management listener, `0.0.0.0:3001` |
 | `APPRUN_PUBLIC_URL` | `http://localhost:3001` |
@@ -35,16 +36,13 @@ For supported legacy variables, the `APPRUN_` name takes precedence over the `PL
 
 Before upgrading, retain a backup of the SQLite database and its original encryption secret. Stop the previous controller, preserve its database volume and use that volume with the AppRun container. The Compose file retains the `ployer-data` volume key. If the old project used a different Compose project name or manually named volume, explicitly mount the existing volume using Compose's `external` and `name` options. AppRun does not delete the old data directory or previous images.
 
-The migrations retain existing application, server, deployment, domain and environment IDs and add process definitions, replicas, reservations, sessions, workers and report tables. A legacy non-Compose app gets a default HTTP process. Existing reservations were ephemeral and cannot automatically become gateway listeners; deploy each migrating application, inspect its assigned endpoint and update the external proxy. The previous container is removed after new readiness succeeds. Existing user records are preserved for recovery; a sole legacy administrator is selected by migration. In an ambiguous legacy database, setup is unavailable until an operator explicitly selects an existing administrator.
+The migrations retain existing application, server, deployment, domain and environment IDs and add process definitions, replicas, reservations, sessions, workers and report tables. A legacy non-Compose app gets a default HTTP process. Existing reservations were ephemeral and cannot automatically become gateway listeners; deploy each migrating application, inspect its assigned endpoint and update the external proxy. The previous container is removed after new readiness succeeds. Existing user records are retained. The configured environment password is applied to the administrator on startup; other legacy users have no access. To change the administrator password, edit `APPRUN_ADMIN_PASSWORD` in `.env` and recreate the container (`docker compose up -d`, or `./local-run.sh` for the local image). Existing sessions are revoked when the password changes. The local launcher generates an initial random password if the setting is absent.
 
-Administrator recovery from the privileged host:
+## Database export and import
 
-```sh
-docker compose exec apprun ./apprun reset-password --password 'new-password'
-# For an ambiguous legacy database also pass --email existing-admin@example.com.
-```
+Open Settings → Database while signed in to export the complete SQLite snapshot. The export is consistent even when WAL mode is enabled. Store exported files securely because they contain application and credential records. Retain the original `APPRUN_JWT_SECRET` separately so restored credentials and environment variables can be decrypted.
 
-Use password change in Settings for normal rotation. Sessions expire and are revoked on password change or recovery.
+To restore, select a previously exported AppRun SQLite file (up to 1 GiB). Confirm the import. AppRun validates the uploaded database, stages a consistent snapshot, and exits so Docker's restart policy can restart it. On startup it saves the current database as `*.before-restore-*.sqlite` beside the active database, then atomically replaces the database with the imported snapshot. Sessions are revoked and the current environment administrator password is applied. Stop active workloads before importing an older database whose runtime state differs from the current one. The import changes database records; it does not restore Docker images or volumes.
 
 ## Deployment sources
 

@@ -1,4 +1,5 @@
 pub mod credentials;
+pub mod database;
 pub mod reports;
 pub mod workers;
 pub mod gateway;
@@ -34,6 +35,7 @@ pub fn api_router() -> Router<SharedState> {
         .merge(reports::router())
         .merge(gateway::router())
         .merge(credentials::router())
+        .merge(database::router())
         .merge(deployments::app_deploy_router())
         .merge(domains::router())
         .merge(webhooks::router())
