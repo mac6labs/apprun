@@ -14,12 +14,12 @@ AppRun is a lightweight, self-hosted application runtime built with Rust, Axum, 
 From this repository on a Docker host with the Compose plugin:
 
 ```sh
-./install.sh
+./local-run.sh
 ```
 
-The installer preserves any existing `.env`, generates a persistent secret for a fresh installation and builds the AppRun image. Browse to `http://localhost:3001` and set the administrator password. The management port is bound to loopback by default. For remote access, use an SSH tunnel or a TLS reverse proxy and set `APPRUN_PUBLIC_URL` accordingly.
+The script preserves any existing `.env`, generates a persistent secret for a fresh local instance, and builds and starts the AppRun container. Browse to `http://localhost:3001` and set the administrator password. The management port is bound to loopback by default. For remote access, use an SSH tunnel or a TLS reverse proxy and set `APPRUN_PUBLIC_URL` accordingly.
 
-You can also configure `.env` manually and run `docker compose up -d --build`.
+For deployment using the image published by GitHub Actions, configure a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mardix/apprun:latest` by default. `APPRUN_IMAGE` can select another tag.
 
 ## Standalone binary
 

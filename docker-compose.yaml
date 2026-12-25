@@ -1,8 +1,6 @@
 services:
   apprun:
-    build:
-      context: .
-      network: host
+    image: "${APPRUN_IMAGE:-ghcr.io/mardix/apprun:latest}"
     restart: unless-stopped
     ports:
       - "127.0.0.1:3001:3001"
@@ -10,7 +8,7 @@ services:
       - ployer-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      APPRUN_JWT_SECRET: "${APPRUN_JWT_SECRET:-${PLOYER_JWT_SECRET:?Set APPRUN_JWT_SECRET}}"
+      APPRUN_JWT_SECRET: "${APPRUN_JWT_SECRET:-${PLOYER_JWT_SECRET:-}}"
       APPRUN_ROUTE_TOKEN: "${APPRUN_ROUTE_TOKEN:-}"
       APPRUN_PROXY_MODE: "${APPRUN_PROXY_MODE:-external}"
       APPRUN_CADDY_URL: "${APPRUN_CADDY_URL:-http://localhost:2019}"
