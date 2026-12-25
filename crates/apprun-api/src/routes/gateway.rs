@@ -15,6 +15,7 @@ pub fn router() -> Router<SharedState> {
         .route("/ports", get(ports))
         .route("/processes/:id/port", post(reserve).delete(release))
         .route("/routes", get(routes))
+        .route("/route-inventory", get(route_inventory))
 }
 #[derive(Deserialize)]
 struct Reservation {
@@ -79,4 +80,41 @@ async fn routes(State(state): State<SharedState>) -> Result<(HeaderMap, Json<Val
     let mut headers = HeaderMap::new();
     headers.insert("etag", format!("\"{revision}\"").parse().map_err(internal)?);
     Ok((headers, Json(json!({"revision":revision,"routes":routes}))))
+}
+
+
+/// Administrator inventory includes domains that have no reserved upstream yet.
+/// The machine-facing discovery snapshot remains limited to published routes.
+#[derive(sqlx::FromRow)]
+struct InventoryRoute {
+    application: String,
+    process: Option<String>,
+    domain: String,
+    port: Option<i64>,
+    enabled: Option<bool>,
+    wildcard: bool,
+}
+
+async fn route_inventory(State(state): State<SharedState>) -> Result<Json<Value>, Error> {
+    let rows: Vec<InventoryRoute> = sqlx::query_as(
+        "SELECT a.name application,p.name process,d.domain,r.port,p.enabled,d.wildcard
+         FROM domains d
+         JOIN applications a ON a.id=d.application_id
+         LEFT JOIN processes p ON p.id=COALESCE(d.process_id,d.application_id)
+         LEFT JOIN port_reservations r ON r.process_id=p.id
+         ORDER BY d.domain",
+    )
+    .fetch_all(&state.db)
+    .await
+    .map_err(internal)?;
+    let routes: Vec<Value> = rows.into_iter().map(|route| json!({
+        "application": route.application,
+        "process": route.process,
+        "domain": route.domain,
+        "port": route.port,
+        "upstream": route.port.map(|port| format!("{}:{port}", state.config.gateway.advertised_host)),
+        "enabled": route.enabled.unwrap_or(false),
+        "wildcard": route.wildcard,
+    })).collect();
+    Ok(Json(json!({"routes": routes})))
 }
