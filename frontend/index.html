@@ -865,6 +865,45 @@
       .rail-backdrop {
         display: none;
       }
+      .runtime-log-panel {
+        gap: 14px;
+      }
+      .runtime-log-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+      }
+      .runtime-log-controls > label:first-child {
+        flex: 1 1 220px;
+        min-width: 0;
+      }
+      .runtime-log-controls > label:nth-child(2) {
+        width: 90px;
+      }
+      .runtime-log-controls > .row {
+        align-self: flex-end;
+      }
+      .runtime-log-output {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 13px;
+        min-height: 200px;
+        max-height: 420px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        line-height: 1.65;
+        overflow: auto;
+      }
+      .runtime-log-info {
+        font-size: 12px;
+      }
+      .runtime-log-warning {
+        color: var(--warning) !important;
+        font-size: 12px;
+      }
       .logs {
         margin-top: 16px;
         border: 1px solid var(--border);
@@ -4208,32 +4247,34 @@
                   : "No process definitions.",
               ),
             );
-          } else if (next === "Deployments" || next === "Logs") {
-            if (next === "Logs" && deployments.length) {
-              subscribe(deployments[0].id);
-              showLogPanel(deployments[0].build_log || "");
-              const tools = [
-                button("Open terminal", () => terminal(id), "small"),
-              ];
-              if (deployments[0].container_id)
-                tools.push(
-                  button(
-                    "Container logs",
-                    async () => {
-                      const r = await api(
-                        "/containers/" + deployments[0].container_id + "/logs",
-                      );
-                      showLogPanel(
-                        Array.isArray(r.logs)
-                          ? r.logs.join("\n")
-                          : String(r.logs || ""),
-                      );
-                    },
-                    "small",
-                  ),
-                );
-              body.append(panel("Log tools", row(...tools)));
-            }
+          } else if (next === "Logs") {
+            body.append(runtimeLogsView(id));
+            const latest = deployments[0];
+            body.append(
+              panel(
+                "Build & deployment logs",
+                el(
+                  "p",
+                  "Build output is available separately from container runtime logs.",
+                ),
+                row(
+                  ...(latest
+                    ? [
+                        button(
+                          "View build logs",
+                          () => {
+                            subscribe(latest.id);
+                            showLogPanel(latest.build_log || "");
+                          },
+                          "small",
+                        ),
+                      ]
+                    : []),
+                  button("Open terminal", () => terminal(id), "small"),
+                ),
+              ),
+            );
+          } else if (next === "Deployments") {
             body.append(
               detailSection("Deployment history"),
               detailList(
@@ -4761,11 +4802,16 @@
               row(
                 button(
                   "Logs",
-                  () => {
+                  async () => {
+                    const lines = await api("/executions/" + e.id + "/logs");
                     logs.replaceChildren(
                       panel(
                         "Execution logs",
-                        el("pre", e.logs || "No logs recorded."),
+                        el(
+                          "pre",
+                          runtimeLogText(lines) || "No recent logs recorded.",
+                          "runtime-log-output",
+                        ),
                       ),
                     );
                     logs.hidden = false;
@@ -4891,13 +4937,148 @@
         d.addEventListener("close", () => ws.close(), { once: true });
         input.focus();
       }
+      function runtimeLogText(lines) {
+        return lines
+          .map((line) =>
+            [
+              line.timestamp,
+              line.stream ? "[" + line.stream + "]" : "",
+              line.message,
+            ]
+              .filter(Boolean)
+              .join(" "),
+          )
+          .join("\n");
+      }
+      function runtimeLogsView(applicationId) {
+        const sourceField = field(
+          "runtime_source",
+          "Container",
+          "",
+          "text",
+          [],
+        );
+        const source = sourceField.querySelector("select");
+        const tailField = field("runtime_tail", "Lines", "250", "text", [
+          ["100", "100"],
+          ["250", "250"],
+          ["500", "500"],
+          ["1000", "1,000"],
+        ]);
+        const tail = tailField.querySelector("select");
+        const output = el("pre", "Loading runtime logs…", "runtime-log-output");
+        output.tabIndex = 0;
+        output.setAttribute("aria-label", "Application stdout and stderr");
+        const summary = el(
+          "p",
+          "Loading log sources…",
+          "muted runtime-log-info",
+        );
+        const error = el("p", "", "runtime-log-warning");
+        error.hidden = true;
+        let live = true;
+        let sequence = 0;
+        let pending = false;
+        const toggle = button(
+          "Pause live tail",
+          () => {
+            live = !live;
+            toggle.textContent = live ? "Pause live tail" : "Resume live tail";
+            toggle.setAttribute("aria-pressed", String(!live));
+            if (live) return refresh();
+          },
+          "small",
+        );
+        toggle.setAttribute("aria-pressed", "false");
+        const controls = add(
+          el("div", "", "runtime-log-controls"),
+          sourceField,
+          tailField,
+          row(
+            button("Refresh", () => refresh(), "small"),
+            toggle,
+          ),
+        );
+        const section = add(
+          el("section", "", "panel runtime-log-panel"),
+          el("h3", "Application logs"),
+          summary,
+          controls,
+          error,
+          output,
+        );
+        async function refresh() {
+          const request = ++sequence;
+          const selected = source.value;
+          pending = true;
+          try {
+            const query = new URLSearchParams({ tail: tail.value });
+            if (selected) query.set("source", selected);
+            const result = await api(
+              "/applications/" + applicationId + "/runtime-logs?" + query,
+            );
+            if (request !== sequence || !section.isConnected) return;
+            const atBottom =
+              output.scrollHeight - output.scrollTop - output.clientHeight < 36;
+            source.replaceChildren();
+            if (!result.sources.length) {
+              source.add(new Option("No containers available", ""));
+              source.disabled = true;
+            } else {
+              for (const container of result.sources) {
+                const label =
+                  container.name +
+                  " · " +
+                  container.id.slice(0, 8) +
+                  (container.status === "archived"
+                    ? " (archived)"
+                    : " · " + container.status);
+                source.add(new Option(label, container.id));
+              }
+              source.disabled = false;
+              source.value = result.selected || "";
+            }
+            summary.textContent =
+              "Temporary stdout/stderr · Live lookback " +
+              result.retention_hours +
+              "h · Archived tails kept for " +
+              result.retention_hours +
+              "h after removal.";
+            error.hidden = !result.warning;
+            error.textContent = result.warning || "";
+            const text = runtimeLogText(result.lines);
+            output.textContent =
+              text ||
+              (result.sources.length
+                ? "No recent output from this container."
+                : "Deploy an application or run a worker to see runtime logs.");
+            if (live && atBottom) output.scrollTop = output.scrollHeight;
+          } catch (e) {
+            if (request !== sequence || !section.isConnected) return;
+            error.hidden = false;
+            error.textContent = e.message;
+            if (output.textContent === "Loading runtime logs…")
+              output.textContent = "Logs are currently unavailable.";
+          } finally {
+            if (request === sequence) pending = false;
+          }
+        }
+        source.onchange = refresh;
+        tail.onchange = refresh;
+        queueMicrotask(refresh);
+        const timer = setInterval(() => {
+          if (!section.isConnected) clearInterval(timer);
+          else if (live && !pending && !document.hidden) refresh();
+        }, 5000);
+        return section;
+      }
       function showLogPanel(initial) {
         let box = $("log-box");
         if (!box) {
           box = el("section", "", "logs");
           box.id = "log-box";
           const head = row(
-            el("strong", "● Live deployment logs"),
+            el("strong", "Build & deployment logs"),
             button("Close", () => {
               activeLog = null;
               liveLogText = "";
