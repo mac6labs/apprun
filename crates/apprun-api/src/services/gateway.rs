@@ -11,12 +11,13 @@ pub struct Gateway {
     db: SqlitePool,
     pub config: GatewayConfig,
     management_port: u16,
+    pub operations: Arc<Mutex<()>>,
     listeners: Arc<Mutex<HashMap<String, JoinHandle<()>>>>,
     client: Client<HttpConnector, Body>,
 }
 impl Gateway {
     pub fn new(db: SqlitePool, config: GatewayConfig, management_port: u16) -> Self {
-        Self { db, config, management_port, listeners: Arc::new(Mutex::new(HashMap::new())), client: Client::builder(TokioExecutor::new()).build_http() }
+        Self { db, config, management_port, operations: Arc::new(Mutex::new(())), listeners: Arc::new(Mutex::new(HashMap::new())), client: Client::builder(TokioExecutor::new()).build_http() }
     }
     pub async fn restore(&self) -> Result<()> {
         let reservations: Vec<(String,i64)> = sqlx::query_as("SELECT process_id, port FROM port_reservations").fetch_all(&self.db).await?;

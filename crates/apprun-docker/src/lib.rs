@@ -286,6 +286,9 @@ impl DockerClient {
 
     // Create a new container
     pub async fn create_container(&self, config: ContainerConfig) -> Result<String> {
+        self.create_labeled_container(config, HashMap::new()).await
+    }
+    pub async fn create_labeled_container(&self, config: ContainerConfig, labels: HashMap<String, String>) -> Result<String> {
         let name = config.name.clone();
 
         info!("Creating container with config: {:?}", config);
@@ -358,6 +361,7 @@ impl DockerClient {
 
         let container_config = Config {
             image: Some(config.image.clone()),
+            labels: Some(labels),
             env: config.env,
             cmd: config.cmd,
             exposed_ports: if exposed_ports.is_empty() { None } else { Some(exposed_ports) },

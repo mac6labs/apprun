@@ -13,6 +13,7 @@ use tracing::{error, warn};
 
 pub struct DeploymentService {
     db: SqlitePool,
+    gateway: super::gateway::Gateway,
     docker: Arc<DockerClient>,
     #[allow(dead_code)]
     git: GitService,
@@ -25,6 +26,7 @@ pub struct DeploymentService {
 impl DeploymentService {
     pub fn new(
         db: SqlitePool,
+        gateway: super::gateway::Gateway,
         docker: Arc<DockerClient>,
         caddy: Option<Arc<CaddyClient>>,
         base_domain: String,
@@ -33,6 +35,7 @@ impl DeploymentService {
     ) -> Self {
         Self {
             db,
+            gateway,
             docker,
             git: GitService::new(),
             caddy,
@@ -66,6 +69,7 @@ impl DeploymentService {
 
         // Spawn deployment task in background
         let db = self.db.clone();
+        let gateway = self.gateway.clone();
         let docker = self.docker.clone();
         let caddy = self.caddy.clone();
         let base_domain = self.base_domain.clone();
@@ -75,6 +79,7 @@ impl DeploymentService {
         tokio::spawn(async move {
             if let Err(e) = Self::execute_deployment(
                 db.clone(),
+                gateway,
                 docker,
                 caddy,
                 base_domain,
@@ -91,8 +96,8 @@ impl DeploymentService {
                 let repo = DeploymentRepository::new(db.clone());
                 let _ = repo.update_status(&deployment_id, DeploymentStatus::Failed).await;
                 let _ = repo.append_log(&deployment_id, &format!("ERROR: {}", e)).await;
-                let _ = ApplicationRepository::new(db)
-                    .update_status(&application.id, AppStatus::Failed).await;
+                let active = repo.get_latest_running(&application.id).await.ok().flatten().is_some();
+                let _ = ApplicationRepository::new(db).update_status(&application.id, if active { AppStatus::Running } else { AppStatus::Failed }).await;
                 let _ = ws_broadcast.send(WsEvent::DeploymentStatus {
                     deployment_id,
                     app_id: application.id,
@@ -112,6 +117,7 @@ impl DeploymentService {
     #[allow(clippy::too_many_arguments)]
     async fn execute_deployment(
         db: SqlitePool,
+        gateway: super::gateway::Gateway,
         docker: Arc<DockerClient>,
         caddy: Option<Arc<CaddyClient>>,
         base_domain: String,
@@ -191,250 +197,20 @@ impl DeploymentService {
 
         send_log("Build completed successfully".to_string()).await;
 
-        // Step 2.5: Auto-detect port from EXPOSE if not set by user
-        let effective_port: Option<u16> = if application.port.is_some() {
-            application.port
-        } else {
-            match docker.get_image_exposed_port(&image_tag).await {
-                Ok(Some(port)) => {
-                    send_log(format!("Auto-detected port {} from Dockerfile EXPOSE", port)).await;
-                    // Persist so the UI shows it and future deploys use it
-                    let _ = ApplicationRepository::new(db.clone())
-                        .update_port(&application.id, port).await;
-                    Some(port)
-                }
-                Ok(None) => {
-                    send_log("Warning: no EXPOSE in Dockerfile and no port configured — subdomain routing will be skipped".to_string()).await;
-                    None
-                }
-                Err(e) => {
-                    send_log(format!("Warning: could not detect port from image: {}", e)).await;
-                    None
-                }
-            }
-        };
-
-        // Step 3: Remove any existing containers for this app (avoids port conflicts)
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Deploying).await?;
-
-        let container_name = format!("ployer-{}", application.slug());
-
-        // Force-remove by DB-tracked container ID (covers any naming scheme)
-        if let Ok(Some(prev)) = deployment_repo.get_latest_running(&application.id).await {
-            if let Some(prev_container_id) = &prev.container_id {
-                send_log(format!("Removing previous container ({})...", &prev_container_id[..12])).await;
-                match docker.remove_container(prev_container_id, true).await {
-                    Ok(_) => send_log("Previous container removed".to_string()).await,
-                    Err(e) => send_log(format!("Warning: could not remove previous container: {}", e)).await,
-                }
-            }
-            let _ = deployment_repo.update_status(&prev.id, DeploymentStatus::RolledBack).await;
-        }
-
-        // Also force-remove by fixed name (catches untracked containers with the same name)
-        // An Err here just means no such container, which is the normal case.
-        if docker.remove_container(&container_name, true).await.is_ok() {
-            send_log(format!("Removed existing container '{}'", container_name)).await;
-        }
-
-        // Note: we no longer kill "containers bound to this port" — app containers
-        // are published on auto-assigned ephemeral host ports, so there is no
-        // fixed host port to free, and matching on the container port (e.g. 80)
-        // would wrongly target the reverse proxy.
-
-        // Step 4: Create and start new container with fixed name
-        send_log("Creating container...".to_string()).await;
-
-        // Load and decrypt environment variables for this app
-        let env_vars = {
-            let env_repo = EnvVarRepository::new(db.clone());
-            match env_repo.list_by_application(&application.id).await {
-                Ok(vars) if !vars.is_empty() => {
-                    let mut kv_pairs = Vec::new();
-                    for var in &vars {
-                        match apprun_core::crypto::decrypt(&var.value_encrypted, &secret_key) {
-                            Ok(val) => kv_pairs.push(format!("{}={}", var.key, val)),
-                            Err(e) => warn!("Failed to decrypt env var {}: {}", var.key, e),
-                        }
-                    }
-                    send_log(format!("Loaded {} environment variable(s)", kv_pairs.len())).await;
-                    Some(kv_pairs)
-                }
-                Ok(_) => None,
-                Err(e) => {
-                    warn!("Failed to load env vars: {}", e);
-                    None
-                }
-            }
-        };
-
-        let container_config = ContainerConfig {
-            image: image_tag.clone(),
-            name: Some(container_name.clone()),
-            env: env_vars,
-            ports: effective_port.map(|p| {
-                let mut ports = HashMap::new();
-                // Empty host port => Docker assigns a free ephemeral port. Never
-                // bind the container's own port (e.g. 80) on the host, or apps
-                // that EXPOSE 80 collide with each other and with the reverse
-                // proxy. Caddy is pointed at the assigned port after start.
-                ports.insert(format!("{}/tcp", p), String::new());
-                ports
-            }),
-            volumes: None,
-            network: Some("bridge".to_string()),
-            cmd: None,
-            cpu_limit: application.cpu_limit,
-            memory_limit: application.memory_limit,
-            restart: None,
-        };
-
-        let container_id = docker.create_container(container_config).await?;
-        deployment_repo.set_container_id(&deployment_id, &container_id).await?;
-        send_log(format!("Container '{}' created", container_name)).await;
-
-        docker.start_container(&container_id).await?;
-        send_log(format!("Container '{}' started", container_name)).await;
-
-        // Step 5: Health check (simple wait)
-        send_log("Waiting for health check...".to_string()).await;
-        tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
-
-        // Step 5.5: Create subdomain and configure Caddy
-        // For MVP, skip actual Caddy configuration (would need Caddy running)
-        // Just create the domain record
-        send_log("Configuring domain...".to_string()).await;
-        let subdomain = format!("{}.{}", application.slug(), base_domain);
-
-        let domain_repo = DomainRepository::new(db.clone());
-
-        // Always (re)write the Caddy route on every deploy — apps.caddy may have been
-        // wiped on reinstall even if the domain record already exists in the DB.
-        if let Some(ref caddy_client) = caddy {
-            if let Some(port) = effective_port {
-                // Resolve the ephemeral host port Docker assigned, then route the
-                // subdomain at it. Caddy runs on the host and reaches the app via
-                // localhost:<host_port>.
-                match docker.get_published_host_port(&container_id, port).await {
-                    Ok(Some(host_port)) => {
-                        let upstream = format!("localhost:{}", host_port);
-
-                        // Persist a route for a single domain, logging outcome.
-                        let persist = |domain: &str, wildcard: bool| {
-                            let spec = RouteSpec {
-                                domain: domain.to_string(),
-                                upstream: upstream.clone(),
-                                wildcard,
-                                tls: caddy_client.tls_mode_for(domain),
-                            };
-                            caddy_client.persist_route_spec(&spec)
-                        };
-
-                        // Auto slug subdomain (non-wildcard).
-                        if let Err(e) = persist(&subdomain, false) {
-                            warn!("Failed to persist Caddy route: {}", e);
-                            send_log(format!("Warning: Caddy route persistence failed: {}", e)).await;
-                        } else {
-                            send_log(format!("Caddy configured: {} -> {}", subdomain, upstream)).await;
-                        }
-
-                        // Re-persist every registered custom domain with the fresh
-                        // upstream port. This refreshes wildcard/HTTPS routes on
-                        // each redeploy so they never point at a dead port.
-                        match domain_repo.list_by_application(&application.id).await {
-                            Ok(domains) => {
-                                for d in domains {
-                                    if d.domain == subdomain {
-                                        continue;
-                                    }
-                                    if let Err(e) = persist(&d.domain, d.wildcard) {
-                                        warn!("Failed to persist Caddy route for {}: {}", d.domain, e);
-                                        send_log(format!("Warning: Caddy route persistence failed for {}: {}", d.domain, e)).await;
-                                    } else {
-                                        let label = if d.wildcard { format!("*.{} + {}", d.domain, d.domain) } else { d.domain.clone() };
-                                        send_log(format!("Caddy configured: {} -> {}", label, upstream)).await;
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                warn!("Failed to list domains for Caddy refresh: {}", e);
-                            }
-                        }
-
-                        // The default app's catch-all follows its new port too.
-                        let is_default = SettingsRepository::new(db.clone())
-                            .default_app_id()
-                            .await
-                            .ok()
-                            .flatten()
-                            .is_some_and(|id| id == application.id);
-                        if is_default {
-                            if let Err(e) = caddy_client.persist_default_route(&upstream) {
-                                warn!("Failed to persist default-app Caddy route: {}", e);
-                                send_log(format!("Warning: default-app route persistence failed: {}", e)).await;
-                            } else {
-                                send_log(format!("Caddy configured: default app (unclaimed HTTPS hosts) -> {}", upstream)).await;
-                            }
-                        }
-                    }
-                    Ok(None) => {
-                        warn!("No published host port found for container port {}", port);
-                        send_log(format!("Warning: could not determine host port for container port {} — skipping Caddy route", port)).await;
-                    }
-                    Err(e) => {
-                        warn!("Failed to inspect container for host port: {}", e);
-                        send_log(format!("Warning: could not read host port: {} — skipping Caddy route", e)).await;
-                    }
-                }
-            }
-        }
-
-        // Create domain record if it doesn't already exist
-        if domain_repo.find_by_domain(&subdomain).await.ok().flatten().is_none() {
-            if let Err(e) = domain_repo.create(&application.id, &subdomain, true, false).await {
-                warn!("Failed to create subdomain record: {}", e);
-            } else {
-                send_log(format!("Subdomain created: {}", subdomain)).await;
-            }
-        }
-
-        // Step 6: Mark deployment as running and update application status
-        let mut tx = db.begin().await?;
-        sqlx::query("DELETE FROM replicas WHERE process_id = ?").bind(&application.id).execute(&mut *tx).await?;
-        sqlx::query("UPDATE processes SET active_release_id = ?, container_port = ? WHERE id = ?").bind(&deployment_id).bind(effective_port.map(i64::from)).bind(&application.id).execute(&mut *tx).await?;
-        sqlx::query("INSERT INTO replicas (id, process_id, release_id, container_id, status) SELECT ?, id, ?, ?, 'running' FROM processes WHERE id = ?")
-            .bind(uuid::Uuid::new_v4().to_string()).bind(&deployment_id).bind(&container_id).bind(&application.id).execute(&mut *tx).await?;
-        tx.commit().await?;
+        super::process_runtime::rollout(&db, &docker, &gateway, &application.id, &deployment_id, &image_tag, &secret_key).await?;
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Running).await?;
-        ApplicationRepository::new(db.clone())
-            .update_status(&application.id, AppStatus::Running).await?;
-        send_log("Deployment completed successfully!".to_string()).await;
-
-        // Broadcast deployment status change
-        let _ = ws_broadcast.send(WsEvent::DeploymentStatus {
-            deployment_id: deployment_id.clone(),
-            app_id: application.id.clone(),
-            status: DeploymentStatus::Running,
-        });
-
-        // Clean up build directory
-        let _ = tokio::fs::remove_dir_all(context_path).await;
-
-        // Prune the now-dangling previous image left by overwriting the fixed
-        // `:latest` tag. Fire-and-forget: a prune failure must never fail an
-        // otherwise-successful deploy.
-        match docker.prune_dangling_images().await {
-            Ok(reclaimed) if reclaimed > 0 => {
-                send_log(format!(
-                    "Reclaimed {} MB from old images",
-                    reclaimed / 1_048_576
-                ))
-                .await;
+        ApplicationRepository::new(db.clone()).update_status(&application.id, AppStatus::Running).await?;
+        if let Some(caddy) = caddy {
+            let routes: Vec<(String, i64, bool)> = sqlx::query_as("SELECT d.domain,r.port,d.wildcard FROM domains d JOIN port_reservations r ON r.process_id=COALESCE(d.process_id,d.application_id) WHERE d.application_id=?").bind(&application.id).fetch_all(&db).await?;
+            for (domain, port, wildcard) in routes {
+                let spec = RouteSpec { tls: caddy.tls_mode_for(&domain), domain, wildcard, upstream: format!("{}:{}", gateway.config.advertised_host, port) };
+                if let Err(e) = caddy.persist_route_spec(&spec) { warn!("Caddy route: {}", e); }
             }
-            Ok(_) => {}
-            Err(e) => warn!("Image prune after deploy failed: {}", e),
         }
-
+        send_log("Deployment completed successfully".into()).await;
+        let _ = ws_broadcast.send(WsEvent::DeploymentStatus { deployment_id: deployment_id.clone(), app_id: application.id.clone(), status: DeploymentStatus::Running });
+        let _ = tokio::fs::remove_dir_all(context_path).await;
         Ok(())
     }
 

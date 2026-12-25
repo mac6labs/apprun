@@ -253,6 +253,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
     let state = app_state::AppState::new(pool.clone(), docker, caddy, config);
 
     state.gateway.restore().await?;
+    services::process_runtime::spawn_reconciler(state.clone());
 
     // Start health monitors
     services::health_monitor::spawn_health_monitor(pool.clone(), state.ws_broadcast.clone());

@@ -19,6 +19,7 @@ pub fn router() -> Router<SharedState> {
         .route("/", get(list_deployments))
         .route("/:id", get(get_deployment))
         .route("/:id/cancel", post(cancel_deployment))
+        .route("/:id/rollback", post(rollback))
 }
 
 /// Add deployment routes to application router
@@ -87,6 +88,7 @@ async fn trigger_deployment(
 
     let deployment_service = DeploymentService::new(
         state.db.clone(),
+        state.gateway.clone(),
         docker,
         (state.config.gateway.proxy_mode == "managed_caddy").then(|| Arc::new(state.caddy.clone())),
         state.config.server.base_domain.clone(),
@@ -149,6 +151,7 @@ async fn cancel_deployment(
 
     let deployment_service = DeploymentService::new(
         state.db.clone(),
+        state.gateway.clone(),
         docker,
         (state.config.gateway.proxy_mode == "managed_caddy").then(|| Arc::new(state.caddy.clone())),
         state.config.server.base_domain.clone(),
@@ -166,4 +169,13 @@ async fn cancel_deployment(
     } else {
         Err((StatusCode::BAD_REQUEST, "Deployment cannot be cancelled".to_string()))
     }
+}
+
+async fn rollback(State(state):State<SharedState>,Path(id):Path<String>)->Result<StatusCode,(StatusCode,String)>{
+    let repo=DeploymentRepository::new(state.db.clone());
+    let d=repo.find_by_id(&id).await.map_err(super::processes::internal)?.ok_or((StatusCode::NOT_FOUND,"Release missing".into()))?;
+    if !matches!(d.status, apprun_core::models::DeploymentStatus::Running|apprun_core::models::DeploymentStatus::RolledBack){return Err((StatusCode::BAD_REQUEST,"Release is not successful".into()));}
+    let docker=state.docker.clone().ok_or((StatusCode::SERVICE_UNAVAILABLE,"Docker unavailable".into()))?;
+    tokio::spawn(async move{match crate::services::process_runtime::rollout(&state.db,&docker,&state.gateway,&d.application_id,&d.id,&d.image_tag,&state.config.get_secret_key()).await{Ok(())=>{let _=repo.update_status(&d.id,apprun_core::models::DeploymentStatus::Running).await;},Err(e)=>tracing::error!("Rollback: {}",e)}});
+    Ok(StatusCode::ACCEPTED)
 }

@@ -1,4 +1,4 @@
-use axum::{extract::{Path, State}, http::StatusCode, routing::{get, patch}, Json, Router};
+use axum::{extract::{Path, State}, http::StatusCode, routing::{get, patch, post}, Json, Router};
 use apprun_core::models::Process;
 use apprun_db::repositories::ProcessRepository;
 use serde::Deserialize;
@@ -8,6 +8,9 @@ use crate::app_state::SharedState;
 pub fn router() -> Router<SharedState> {
     Router::new().route("/applications/:id/processes", get(list).post(create))
         .route("/processes/:id", patch(update))
+        .route("/processes/:id/scale", post(scale))
+        .route("/processes/:id/start", post(start))
+        .route("/processes/:id/stop", post(stop))
 }
 pub type Error = (StatusCode, String);
 pub fn internal(e: impl std::fmt::Display) -> Error { (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()) }
@@ -20,7 +23,8 @@ async fn list(State(state): State<SharedState>, Path(id): Path<String>) -> Resul
     let mut rows = Vec::new();
     for process in repo.list(&id).await.map_err(internal)? {
         let replicas = repo.replicas(&process.id).await.map_err(internal)?;
-        rows.push(json!({"process": process, "replicas": replicas}));
+        let port: Option<i64> = sqlx::query_scalar("SELECT port FROM port_reservations WHERE process_id=?").bind(&process.id).fetch_optional(&state.db).await.map_err(internal)?;
+        rows.push(json!({"process": process, "replicas": replicas,"port":port,"upstream":port.map(|p|format!("{}:{}",state.config.gateway.advertised_host,p))}));
     }
     Ok(Json(json!({"processes": rows})))
 }
@@ -55,11 +59,27 @@ async fn create(State(state): State<SharedState>, Path(id): Path<String>, Json(i
     let mut p = Process { id: uuid::Uuid::new_v4().to_string(), application_id: id, name: String::new(), kind: "http".into(), mode: "continuous".into(), command: None, container_port: None, desired_replicas: 1, enabled: true, health_path: "/".into(), cpu_limit: None, memory_limit: None, schedule: None, timezone: "UTC".into(), timeout_seconds: 1800, active_release_id: None };
     apply(&mut p, input)?;
     ProcessRepository::new(state.db.clone()).save(&p).await.map_err(internal)?;
-    Ok(Json(p))
+    let latest:Option<String>=sqlx::query_scalar("SELECT id FROM deployments WHERE application_id=? AND status='running' ORDER BY started_at DESC LIMIT 1").bind(&p.application_id).fetch_optional(&state.db).await.map_err(internal)?;
+    if let Some(release)=latest { sqlx::query("UPDATE processes SET active_release_id=? WHERE id=?").bind(&release).bind(&p.id).execute(&state.db).await.map_err(internal)?; p.active_release_id=Some(release); }
+    save_and_reconcile(state,p).await
 }
 async fn update(State(state): State<SharedState>, Path(id): Path<String>, Json(input): Json<Input>) -> Result<Json<Process>, Error> {
     let mut p = find(&state, &id).await?;
     apply(&mut p, input)?;
     ProcessRepository::new(state.db.clone()).save(&p).await.map_err(internal)?;
     Ok(Json(p))
+}
+
+#[derive(Deserialize)] struct Scale { replicas:i64 }
+async fn scale(State(state):State<SharedState>,Path(id):Path<String>,Json(req):Json<Scale>)->Result<Json<Process>,Error>{
+    let mut p=find(&state,&id).await?;
+    if !(1..=32).contains(&req.replicas)||p.mode!="continuous"{return Err(invalid("Continuous processes support 1 to 32 replicas"));}
+    p.desired_replicas=req.replicas;
+    save_and_reconcile(state,p).await
+}
+async fn start(State(state):State<SharedState>,Path(id):Path<String>)->Result<Json<Process>,Error>{let mut p=find(&state,&id).await?;p.enabled=true;save_and_reconcile(state,p).await}
+async fn stop(State(state):State<SharedState>,Path(id):Path<String>)->Result<Json<Process>,Error>{let mut p=find(&state,&id).await?;p.enabled=false;save_and_reconcile(state,p).await}
+async fn save_and_reconcile(state:SharedState,p:Process)->Result<Json<Process>,Error>{
+    ProcessRepository::new(state.db.clone()).save(&p).await.map_err(internal)?;
+    let id=p.id.clone();tokio::spawn(async move{if let Err(e)=crate::services::process_runtime::reconcile(&state,&id).await{tracing::warn!("Process lifecycle: {}",e);}});Ok(Json(p))
 }

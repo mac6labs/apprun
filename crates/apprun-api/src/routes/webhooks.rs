@@ -285,6 +285,7 @@ async fn handle_github_webhook(
         // Trigger deployment
         let deploy_service = DeploymentService::new(
             state.db.clone(),
+        state.gateway.clone(),
             docker,
             (state.config.gateway.proxy_mode == "managed_caddy").then(|| Arc::new(state.caddy.clone())),
             state.config.server.base_domain.clone(),
@@ -396,6 +397,7 @@ async fn handle_gitlab_webhook(
         // Trigger deployment
         let deploy_service = DeploymentService::new(
             state.db.clone(),
+        state.gateway.clone(),
             docker,
             (state.config.gateway.proxy_mode == "managed_caddy").then(|| Arc::new(state.caddy.clone())),
             state.config.server.base_domain.clone(),
