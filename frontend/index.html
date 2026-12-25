@@ -1162,6 +1162,131 @@
       .empty-state > button {
         align-self: center;
       }
+      .cockpit-intro,
+      .cockpit-health,
+      .metric-top,
+      .cockpit-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .cockpit-intro {
+        margin-bottom: 20px;
+      }
+      .cockpit-intro h1 {
+        margin: 3px 0;
+      }
+      .eyebrow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+      .cockpit-health {
+        justify-content: flex-start;
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .cockpit-health-icon,
+      .metric-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: var(--selected-nav);
+        color: var(--cyan);
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+      }
+      .cockpit-health h2,
+      .cockpit-section h2 {
+        font-size: 16px;
+      }
+      .service-list {
+        margin-left: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .service-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+      }
+      .cockpit-metrics,
+      .cockpit-columns {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .cockpit-metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .cockpit-metric {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 15px;
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .metric-top {
+        width: 100%;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .metric-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+      }
+      .cockpit-metric strong {
+        font-size: 26px;
+        font-variant-numeric: tabular-nums;
+      }
+      .cockpit-metric p {
+        font-size: 12px;
+      }
+      .cockpit-metric button {
+        margin-top: 4px;
+      }
+      .quick-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .cockpit-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cockpit-section {
+        margin: 0;
+      }
+      .cockpit-list-row {
+        border-top: 1px solid var(--border);
+        padding-top: 9px;
+        font-size: 13px;
+      }
+      .cockpit-list-row > :first-child {
+        margin-right: auto;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 800px) {
+        .cockpit-metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .cockpit-columns {
+          grid-template-columns: 1fr;
+        }
+      }
       .metric-cards {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1399,6 +1524,7 @@
       </header>
       <div id="shell">
         <nav id="nav" aria-label="Main navigation">
+          <button data-page="Cockpit" data-icon="cockpit">Cockpit</button>
           <button data-page="Applications" data-icon="apps">
             Applications
           </button>
@@ -1421,7 +1547,7 @@
       const $ = (id) => document.getElementById(id),
         content = $("content"),
         detail = $("detail");
-      let page = "Applications",
+      let page = "Cockpit",
         selected = null,
         tab = "Overview",
         apps = [],
@@ -1435,6 +1561,8 @@
         detailRequest = 0,
         noticeTimer;
       const icons = {
+        check: "M5 12l4 4L19 6",
+        cockpit: "M3 3h8v8H3z M14 3h7v5h-7z M14 11h7v10h-7z M3 14h8v7H3z",
         apps: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10",
         server:
           "M4 5h16v6H4z M4 13h16v6H4z M7 8h.01 M7 16h.01 M10 8h7 M10 16h7",
@@ -1879,6 +2007,7 @@
           b.classList.toggle("active", b.dataset.page === page);
         content.replaceChildren(el("p", "Loading…", "muted"));
         try {
+          if (page === "Cockpit") await cockpit();
           if (page === "Applications") await applications();
           if (page === "Servers") await serverPage();
           if (page === "Reports") await reports();
@@ -1896,6 +2025,243 @@
         else if (page === "Servers")
           serverPage().catch((e) => notify(e.message, true));
       };
+      async function cockpit() {
+        const [health, inventory, hosts] = await Promise.all([
+          api("/health/"),
+          api("/applications"),
+          api("/servers"),
+        ]);
+        const applicationsList = inventory.applications;
+        const serverList = hosts.servers;
+        const entries = await Promise.all(
+          applicationsList.map(async (app) => {
+            const result = await api("/applications/" + app.id + "/processes");
+            return { app, processes: result.processes };
+          }),
+        );
+        if (page !== "Cockpit") return;
+        apps = applicationsList;
+        servers = serverList;
+        processData = new Map(
+          entries.map(({ app, processes }) => [app.id, processes]),
+        );
+        const processes = entries.flatMap((entry) => entry.processes);
+        const workers = processes.filter(
+          ({ process }) => process.kind === "worker",
+        );
+        const online = serverList.filter(
+          (server) => server.status === "online",
+        ).length;
+        const desired = processes.reduce(
+          (n, { process }) =>
+            n +
+            (process.enabled && process.mode === "continuous"
+              ? process.desired_replicas
+              : 0),
+          0,
+        );
+        const healthy = processes.reduce(
+          (n, { replicas }) =>
+            n +
+            replicas.filter((replica) => replica.status === "healthy").length,
+          0,
+        );
+        const attention = entries.filter(
+          ({ app, processes }) =>
+            app.status === "failed" ||
+            processes.some(
+              ({ process, replicas }) =>
+                process.enabled &&
+                process.mode === "continuous" &&
+                replicas.filter((replica) => replica.status === "healthy")
+                  .length < process.desired_replicas,
+            ),
+        );
+        const services = Object.entries(health.services || {});
+        const systemOk =
+          health.status === "ok" &&
+          services.every(([, ok]) => ok) &&
+          online === serverList.length &&
+          !attention.length;
+        const intro = add(
+          el("div", "", "cockpit-intro"),
+          add(
+            el("div"),
+            el("p", "OPERATIONS", "eyebrow"),
+            el("h1", "Cockpit"),
+            el("p", "Your infrastructure at a glance.", "muted"),
+          ),
+          button("Refresh", cockpit),
+        );
+        const healthBanner = add(
+          el("section", "", "cockpit-health"),
+          add(
+            el("span", "", "cockpit-health-icon"),
+            icon(systemOk ? "check" : "settings", 20),
+          ),
+          add(
+            el("div"),
+            el(
+              "h2",
+              systemOk ? "System operational" : "System needs attention",
+            ),
+            el(
+              "p",
+              systemOk
+                ? "Core services and monitored resources are healthy."
+                : "Review service and resource status below.",
+              "muted",
+            ),
+          ),
+        );
+        const serviceList = add(
+          el("div", "", "service-list"),
+          ...services.map(([name, ok]) =>
+            add(
+              el("div", "", "service-item"),
+              el("span", name.charAt(0).toUpperCase() + name.slice(1)),
+              status(ok ? "healthy" : "unhealthy"),
+            ),
+          ),
+        );
+        healthBanner.append(serviceList);
+        const metrics = add(
+          el("div", "", "cockpit-metrics"),
+          ...[
+            [
+              "Applications",
+              applicationsList.length,
+              "Deployed projects",
+              "apps",
+              "Applications",
+            ],
+            ["Workers", workers.length, "Worker processes", "chart", "Workers"],
+            [
+              "Servers",
+              serverList.length,
+              online + " online",
+              "server",
+              "Servers",
+            ],
+            [
+              "Replicas",
+              healthy + " / " + desired,
+              "Healthy continuous replicas",
+              "cockpit",
+              null,
+            ],
+          ].map(([label, value, description, glyph, destination]) => {
+            const card = add(
+              el("div", "", "cockpit-metric"),
+              add(
+                el("div", "", "metric-top"),
+                el("span", label),
+                add(el("span", "", "metric-icon"), icon(glyph, 17)),
+              ),
+              el("strong", String(value)),
+              el("p", description, "muted"),
+            );
+            if (destination)
+              card.append(
+                button(
+                  "View " + label.toLowerCase(),
+                  () => {
+                    if (destination === "Workers") {
+                      appType = "worker";
+                      appStatus = "";
+                      return navigate("Applications");
+                    }
+                    if (destination === "Applications") {
+                      appType = "";
+                      appStatus = "";
+                    }
+                    return navigate(destination);
+                  },
+                  "small",
+                ),
+              );
+            return card;
+          }),
+        );
+        const quick = add(
+          el("section", "", "panel cockpit-section"),
+          el("h2", "Quick actions"),
+          add(
+            el("div", "", "quick-actions"),
+            button("+ Create application", () => applicationModal(), "primary"),
+            button("+ Create worker", () => applicationModal({}, "worker")),
+            button("+ Add server", addServer),
+          ),
+        );
+        const issues = add(
+          el("section", "", "panel cockpit-section"),
+          el("h2", "Needs attention"),
+        );
+        for (const { app } of attention)
+          issues.append(
+            add(
+              el("div", "", "cockpit-list-row"),
+              el("span", app.name),
+              button(
+                "Inspect",
+                async () => {
+                  await navigate("Applications");
+                  await openApp(app.id);
+                },
+                "small",
+              ),
+            ),
+          );
+        for (const server of serverList.filter((s) => s.status !== "online"))
+          issues.append(
+            add(
+              el("div", "", "cockpit-list-row"),
+              el("span", server.name + " · server"),
+              status(server.status),
+            ),
+          );
+        if (!attention.length && online === serverList.length)
+          issues.append(
+            el("p", "No application or server issues detected.", "muted"),
+          );
+        const recent = add(
+          el("section", "", "panel cockpit-section"),
+          el("h2", "Applications"),
+        );
+        for (const app of [...applicationsList]
+          .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+          .slice(0, 5))
+          recent.append(
+            add(
+              el("div", "", "cockpit-list-row"),
+              el("span", app.name),
+              status(app.status),
+              button(
+                "Open",
+                async () => {
+                  await navigate("Applications");
+                  await openApp(app.id);
+                },
+                "small",
+              ),
+            ),
+          );
+        if (!applicationsList.length)
+          recent.append(
+            el(
+              "p",
+              "No applications yet. Create one using quick actions.",
+              "muted",
+            ),
+          );
+        content.replaceChildren(
+          intro,
+          healthBanner,
+          metrics,
+          quick,
+          add(el("div", "", "cockpit-columns"), issues, recent),
+        );
+      }
       async function applications() {
         [apps, servers] = await Promise.all([
           api("/applications").then((r) => r.applications),
@@ -2044,7 +2410,7 @@
           );
         if (activeLog) showLogPanel();
       }
-      async function applicationModal(a = {}) {
+      async function applicationModal(a = {}, initialKind = "http") {
         const { credentials } = await api("/credentials");
         const source = a.id
           ? await api("/applications/" + a.id + "/source")
@@ -2065,7 +2431,9 @@
                   (x) => x.process.kind === "worker",
                 )
                 ? "worker"
-                : "http",
+                : a.id
+                  ? "http"
+                  : initialKind,
               "text",
               [
                 ["http", "HTTP"],
@@ -2196,7 +2564,8 @@
                 notify("Application saved. " + e.message, true);
               }
             }
-            await applications();
+            if (page === "Cockpit") await navigate("Applications");
+            else await applications();
             await openApp(id, a.id ? "Settings" : "Processes");
           },
           a.id ? "Save changes" : "Create & deploy",
@@ -3304,34 +3673,30 @@
         if (initial !== undefined) liveLogText = initial;
         $("live-log").textContent = liveLogText;
       }
+      function addServer() {
+        return modal(
+          "Add server",
+          [
+            field("name", "Name"),
+            field("host", "Host"),
+            field("port", "SSH port", 22, "number"),
+            field("username", "SSH user", "root"),
+            field("ssh_key", "SSH private key", "", "textarea"),
+          ],
+          async (v) => {
+            await api("/servers", "POST", {
+              ...v,
+              port: Number(v.port),
+            });
+            if (page === "Cockpit") await cockpit();
+            else await serverPage();
+          },
+        );
+      }
       async function serverPage() {
         const { servers: list } = await api("/servers");
         content.replaceChildren(
-          heading(
-            "Servers",
-            button(
-              "+ Add server",
-              () =>
-                modal(
-                  "Add server",
-                  [
-                    field("name", "Name"),
-                    field("host", "Host"),
-                    field("port", "SSH port", 22, "number"),
-                    field("username", "SSH user", "root"),
-                    field("ssh_key", "SSH private key", "", "textarea"),
-                  ],
-                  async (v) => {
-                    await api("/servers", "POST", {
-                      ...v,
-                      port: Number(v.port),
-                    });
-                    await serverPage();
-                  },
-                ),
-              "primary",
-            ),
-          ),
+          heading("Servers", button("+ Add server", addServer, "primary")),
           table(
             ["Name", "Host", "Status", ""],
             list
