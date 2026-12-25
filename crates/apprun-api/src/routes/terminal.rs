@@ -14,6 +14,7 @@ use tracing::warn;
 
 use crate::app_state::SharedState;
 use crate::auth::validate_token;
+use crate::auth::middleware::{AuthenticatedSession,session_revoked};
 use apprun_db::repositories::DeploymentRepository;
 
 #[derive(Deserialize)]
@@ -26,6 +27,7 @@ pub async fn terminal_ws_handler(
     ws: WebSocketUpgrade,
     Path(app_id): Path<String>,
     headers: HeaderMap,
+    axum::Extension(session): axum::Extension<AuthenticatedSession>,
     State(state): State<SharedState>,
 ) -> Response {
     if validate_token(headers.get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or_default(), &state.config.auth.jwt_secret).is_err() {
@@ -39,10 +41,10 @@ pub async fn terminal_ws_handler(
         });
     }
 
-    ws.on_upgrade(move |socket| handle_terminal(socket, app_id, state))
+    ws.on_upgrade(move |socket| handle_terminal(socket, app_id, state, session))
 }
 
-async fn handle_terminal(socket: WebSocket, app_id: String, state: SharedState) {
+async fn handle_terminal(socket: WebSocket, app_id: String, state: SharedState, session: AuthenticatedSession) {
     let docker = match &state.docker {
         Some(d) => d.clone(),
         None => {
@@ -143,6 +145,7 @@ async fn handle_terminal(socket: WebSocket, app_id: String, state: SharedState) 
     tokio::select! {
         _ = &mut output_task => input_task.abort(),
         _ = &mut input_task => output_task.abort(),
+        _ = session_revoked(&state,&session) => { input_task.abort(); output_task.abort(); },
     }
 }
 

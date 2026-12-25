@@ -1,59 +1,2000 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AppRun</title>
-<style>
-:root{color-scheme:dark;--bg:#0b1422;--panel:#111e2d;--border:#34475a;--text:#e7edf6;--muted:#9eb0c3;--cyan:#22d3ee;--green:#22c55e;--violet:#a78bfa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:#0e1b29;border:1px solid var(--border);border-radius:6px;padding:9px 12px}button{cursor:pointer}button:hover,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}button.primary{background:var(--cyan);color:#061522;border-color:var(--cyan);font-weight:700}button.danger{color:#fca5a5}button:disabled{opacity:.55;cursor:wait}header{height:64px;display:flex;align-items:center;gap:24px;padding:12px 22px;border-bottom:1px solid var(--border)}.brand{font-size:24px;font-weight:700;min-width:175px}.brand span{color:var(--cyan)}header input{flex:1;max-width:720px}header .spacer{flex:1}#shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 64px)}nav{padding:18px 12px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:6px}nav button{text-align:left;border:0;background:transparent;font-size:16px}nav button.active{background:#123d4d;color:var(--cyan);font-weight:600}nav footer{margin-top:auto;padding:15px 10px;border-top:1px solid var(--border);color:var(--muted)}main{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}main.with-detail{grid-template-columns:minmax(0,1fr) minmax(340px,38%)}#content,#detail{padding:22px;min-width:0}#detail{border-left:1px solid var(--border)}h1,h2,h3{line-height:1.2;margin:0 0 16px}h1{font-size:25px}h2{font-size:21px}h3{font-size:15px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.muted{color:var(--muted)}.panel{background:#0e1b29;border:1px solid var(--border);border-radius:8px;margin:16px 0;padding:15px}.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:18px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:12px;border-bottom:1px solid var(--border)}th{font-size:12px;color:var(--muted);background:var(--panel)}tr:last-child td{border-bottom:0}tr.selectable{cursor:pointer}tr.selectable:hover,tr.selected{background:#123546}td .muted{display:block;font-size:12px}code,pre{font-family:ui-monospace,monospace}code{background:#1b3040;padding:3px 6px;border-radius:4px}.badge{display:inline-block;padding:2px 7px;border:1px solid #25889c;border-radius:5px;color:var(--cyan)}.status{white-space:nowrap}.running,.online,.success{color:var(--green)}.failed{color:#fb7185}.building,.queued{color:#fbbf24}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--border);overflow:auto;margin:15px 0}.tabs button{border:0;border-radius:0;background:transparent;white-space:nowrap}.tabs button.active{border-bottom:3px solid var(--cyan);color:var(--cyan)}label{display:grid;gap:5px;margin:12px 0;color:var(--muted)}label input,label select,label textarea{width:100%;color:var(--text)}textarea{min-height:80px}label.check{display:flex;align-items:center}label.check input{width:auto}dialog{color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:10px;width:min(600px,94vw);max-height:90vh;padding:22px}dialog::backdrop{background:#0009}pre{margin:0;white-space:pre-wrap;overflow:auto;color:#c7e8ef;max-height:300px;line-height:1.5}#notice{position:fixed;bottom:18px;right:18px;z-index:10;max-width:440px;background:#203348;border:1px solid var(--border);padding:12px;border-radius:7px}#notice.error{border-color:#fb7185}#login{max-width:420px;margin:12vh auto;padding:28px}#login .brand{margin-bottom:28px}[hidden]{display:none!important}.wide{width:100%}.empty{padding:24px;color:var(--muted);text-align:center}.logs{margin-top:18px;border:1px solid var(--border);border-radius:8px}.logs .row{padding:10px 14px;border-bottom:1px solid var(--border)}.logs pre{padding:12px;min-height:130px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:1050px){main.with-detail{grid-template-columns:1fr}#detail{border-left:0;border-top:1px solid var(--border)}}@media(max-width:650px){header{padding:10px;gap:8px}.brand{min-width:auto;font-size:20px}header input{min-width:0}#shell{grid-template-columns:1fr}nav{flex-direction:row;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--border)}nav button{font-size:13px;white-space:nowrap}nav footer{display:none}#content,#detail{padding:14px}.field-grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body><section id="login" class="panel" hidden><div class="brand"><span>◇</span> AppRun</div><h1 id="login-title">Sign in</h1><p id="login-message" class="muted"></p><form id="login-form"><label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><button class="primary wide">Continue</button></form></section>
-<div id="workspace" hidden><header><div class="brand"><span>◇</span> AppRun</div><input id="search" aria-label="Search applications" placeholder="Search applications, servers, templates…"><div class="spacer"></div><button id="logout">Administrator · Sign out</button></header><div id="shell"><nav id="nav"><button data-page="Applications">◇ &nbsp; Applications</button><button data-page="Servers">▤ &nbsp; Servers</button><button data-page="Templates">▱ &nbsp; Templates</button><button data-page="Reports">▥ &nbsp; Reports</button><button data-page="Settings">⚙ &nbsp; Settings</button><footer><span class="running">●</span> AppRun<br>Self-hosted</footer></nav><main id="main"><section id="content"></section><aside id="detail" hidden></aside></main></div></div><dialog id="dialog"></dialog><div id="notice" role="status" hidden></div>
-<script>
-'use strict';
-const $=id=>document.getElementById(id), content=$('content'), detail=$('detail');
-let page='Applications', selected=null, tab='Overview', apps=[], servers=[], socket, loginMode=false, activeLog=null, noticeTimer;
-function el(tag,text='',cls=''){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
-function add(parent,...children){parent.append(...children);return parent}
-function button(text,action,cls=''){const b=el('button',text,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await action()}catch(e){notify(e.message,true)}finally{b.disabled=false}};return b}
-function row(...children){return add(el('div','','row'),...children)}
-function panel(title,...children){return add(el('section','','panel'),el('h3',title),...children)}
-function notify(text,error=false){const n=$('notice');n.textContent=text;n.className=error?'error':'';n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,5000)}
-async function api(path,method='GET',data){const res=await fetch('/api/v1'+path,{method,headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});const raw=await res.text();let value;try{value=JSON.parse(raw)}catch{value=raw}if(!res.ok)throw new Error(value?.error||raw||`Request failed (${res.status})`);return value}
-function field(name,label,value='',type='text',options){const l=el('label',label);const i=el(options?'select':type==='textarea'?'textarea':'input');i.name=name;if(options){for(const [v,t] of options)i.add(new Option(t,v));i.value=value}else{if(type!=='textarea')i.type=type;i.value=value??''}l.append(i);return l}
-function values(form){return Object.fromEntries(new FormData(form))}
-function numeric(value){return value===''||value==null?null:Number(value)}
-function modal(title,fields,submit,action='Save'){const d=$('dialog');d.replaceChildren(el('h2',title));const f=el('form');f.append(...fields);f.append(row(button('Cancel',()=>d.close()),add(el('button',action,'primary'))));f.onsubmit=async e=>{e.preventDefault();const submitButton=f.querySelector('button.primary');submitButton.disabled=true;try{await submit(values(f));d.close()}catch(e){notify(e.message,true)}finally{submitButton.disabled=false}};d.append(f);d.showModal();return f}
-function table(head,rows){const t=el('table');const h=el('thead');h.append(add(el('tr'),...head.map(v=>el('th',v))));t.append(h);const body=el('tbody');for(const r of rows)body.append(r);if(!rows.length){const td=el('td','No records','empty');td.colSpan=head.length;body.append(add(el('tr'),td))}t.append(body);return add(el('div','','table-wrap'),t)}
-function tr(cells){return add(el('tr'),...cells.map(v=>add(el('td'),v instanceof Node?v:document.createTextNode(String(v??'—')))))}
-function status(s){return el('span','● '+(s||'unknown'),'status '+s)}
-function heading(title,action){return add(el('div','','row between'),el('h1',title),...(action?[action]:[]))}
-async function load(){try{await api('/auth/me');$('login').hidden=true;$('workspace').hidden=false;connect();await navigate(page)}catch(e){$('workspace').hidden=true;$('login').hidden=false;const s=await api('/auth/registration-status');loginMode=s.allow_registration;$('login-title').textContent=loginMode?'Set administrator password':'Sign in';$('login-message').textContent=s.recovery_required?'Select a legacy administrator using the reset-password CLI.':loginMode?'Choose a password of at least 8 characters.':''}}
-$('login-form').onsubmit=async e=>{e.preventDefault();try{await api(loginMode?'/auth/register':'/auth/login','POST',values(e.target));e.target.reset();await load()}catch(e){notify(e.message,true)}};
-$('logout').onclick=async()=>{await api('/auth/logout','POST');socket?.close();selected=null;await load()};
-function connect(){if(socket?.readyState===1||socket?.readyState===0)return;socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/v1/ws`);socket.onmessage=e=>{const msg=JSON.parse(e.data);if(msg.deployment_id===activeLog&&msg.type==='deployment_logs'){const pre=$('live-log');if(pre){pre.textContent+=msg.line+'\n';pre.scrollTop=pre.scrollHeight}}};socket.onopen=()=>{if(activeLog)subscribe(activeLog)}}
-function subscribe(id){activeLog=id;if(socket?.readyState===1)socket.send(JSON.stringify({type:'subscribe',channel:'deployment:'+id}))}
-function closeDetail(){selected=null;detail.hidden=true;$('main').classList.remove('with-detail');detail.replaceChildren()}
-async function navigate(next){page=next;closeDetail();for(const b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.page===page);content.replaceChildren(el('p','Loading…','muted'));try{if(page==='Applications')await applications();if(page==='Servers')await serverPage();if(page==='Templates')await templates();if(page==='Reports')await reports();if(page==='Settings')await settings()}catch(e){content.replaceChildren(el('h1',page),el('p',e.message,'muted'))}}
-$('nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b)navigate(b.dataset.page)};$('search').oninput=()=>{if(page==='Applications')renderApps();else navigate(page)};
-async function applications(){[apps,servers]=await Promise.all([api('/applications').then(r=>r.applications),api('/servers').then(r=>r.servers)]);renderApps()}
-function renderApps(){const filter=$('search').value.toLowerCase();content.replaceChildren(heading('Applications',button('+ New application',createApp,'primary')));const list=apps.filter(a=>a.name.toLowerCase().includes(filter));const rows=list.map(a=>{const name=add(el('div',a.name),el('span',a.git_url||a.build_strategy,'muted'));const r=tr([name,el('span',a.build_strategy==='docker_compose'?'Compose':'HTTP','badge'),a.status==='running'?'1 / 1':'0 / 1',a.port?el('code',String(a.port)):'—',new Date(a.updated_at).toLocaleString(),status(a.status)]);r.className='selectable'+(selected===a.id?' selected':'');r.tabIndex=0;r.onclick=()=>openApp(a.id);r.onkeydown=e=>{if(e.key==='Enter')openApp(a.id)};return r});content.append(table(['Name','Type','Replicas','Container port','Updated','Status'],rows));if(activeLog)showLogPanel()}
-async function applicationModal(a={}){const {credentials}=await api('/credentials');const source=a.id?await api('/applications/'+a.id+'/source'):{};const kind=source.image?'image':a.build_strategy==='docker_compose'?'compose':'git';const f=modal(a.id?'Application settings':'New application',[field('process_kind','Application type','http','text',[['http','HTTP'],['worker','Worker']]),field('name','Application name',a.name),field('server_id','Server',a.server_id||servers[0]?.id,'text',servers.map(s=>[s.id,s.name])),field('source','Source',kind,'text',[['git','Git repository'],['image','Docker image'],['compose','Compose']]),field('image','Docker image',source.image),field('git_url','Repository URL',a.git_url),field('credential_id','Credential',source.credential_id||'','text',[['','None'],...credentials.map(c=>[c.id,c.name])]),field('git_branch','Branch / tag',a.git_branch||'main'),field('build_context','Build context',source.build_context||'.'),field('dockerfile_path','Dockerfile',a.dockerfile_path||'Dockerfile'),field('compose_path','Compose file (Git)',source.compose_path||'compose.yml'),field('compose_content','Compose configuration',a.compose_content,'textarea'),field('port','Container port',a.port||8000,'number'),field('cpu_limit','CPU limit',a.cpu_limit,'number'),field('memory_limit','Memory limit (MB)',a.memory_limit,'number')],async v=>{const payload={...v,git_url:v.source==='image'?null:v.git_url||null,image:v.source==='image'?v.image:'',build_strategy:v.source==='compose'?'docker_compose':'dockerfile',port:v.process_kind==='worker'?null:numeric(v.port),cpu_limit:numeric(v.cpu_limit),memory_limit:numeric(v.memory_limit)};if(!a.id&&!payload.name.trim())throw new Error('Application name required');const r=await api(a.id?'/applications/'+a.id:'/applications',a.id?'PUT':'POST',payload);await applications();await openApp(r.application.id,a.id?'Settings':'Processes')},a.id?'Save':'Create application');const update=()=>{const v=values(f);for(const input of f.elements){if(!input.name)continue;const label=input.closest('label');if(!label)continue;const rules={image:v.source==='image',git_url:v.source!=='image',git_branch:v.source!=='image',build_context:v.source==='git',dockerfile_path:v.source==='git',compose_path:v.source==='compose'&&!!v.git_url,compose_content:v.source==='compose'&&!v.git_url,port:v.source!=='compose'&&v.process_kind==='http',process_kind:!a.id&&v.source!=='compose'};if(input.name in rules)label.hidden=!rules[input.name]}};f.onchange=update;update()}
-function createApp(){return applicationModal()}
-async function openApp(id,next='Overview'){selected=id;tab=next;renderApps();detail.hidden=false;$('main').classList.add('with-detail');detail.replaceChildren(el('p','Loading…','muted'));try{const {application:a}=await api('/applications/'+id);detail.replaceChildren(add(el('div','','row between'),el('h2',a.name),button('×',closeDetail)),status(a.status));const tabs=el('div','','tabs');for(const t of ['Overview','Processes','Deployments','Environment','Domains','Logs','Settings'])tabs.append(button(t,()=>openApp(id,t),tab===t?'active':''));detail.append(tabs);const base='/applications/'+id;const deploy=button('Deploy',async()=>{const r=await api(base+'/deploy','POST',{});subscribe(r.deployment.id);showLogPanel();notify('Deployment queued');await openApp(id,'Deployments')},'primary');if(tab==='Overview'){const {processes}=await api(base+'/processes');detail.append(panel('Application',el('p',a.git_url||a.build_strategy,'muted'),row(deploy,button('Logs',()=>openApp(id,'Logs')))),panel('Processes',table(['Name','Type','Healthy','Endpoint'],processes.map(({process:p,replicas,upstream})=>tr([p.name,el('span',p.kind,'badge'),`${replicas.filter(r=>r.status==='healthy').length} / ${p.desired_replicas}`,upstream||'—']))),button('Manage processes',()=>openApp(id,'Processes'))))}if(tab==='Processes'){const {processes}=await api(base+'/processes');detail.append(button('+ Add process',()=>processModal(id), 'primary'),table(['Name','Type','Replicas','Endpoint',''],processes.map(({process:p,replicas,upstream})=>tr([p.name,el('span',p.kind,'badge'),`${replicas.filter(r=>r.status==='healthy').length} / ${p.desired_replicas}`,upstream||'—',row(button('Edit',()=>processModal(id,p)),button('Environment',()=>processEnv(p)),...(p.kind==='http'?[button('Port',()=>modal('Stable gateway port',[field('port','Port (blank = auto)','','number')],async v=>{await api('/processes/'+p.id+'/port','POST',{port:numeric(v.port)});await openApp(id,'Processes')}))]:[]),button(p.enabled?'Stop':'Start',async()=>{await api('/processes/'+p.id+'/'+(p.enabled?'stop':'start'),'POST',{});await openApp(id,'Processes')}),...(p.kind==='worker'&&p.mode!=='continuous'?[button('Run',async()=>{const r=await api('/workers/'+p.id+'/run','POST',{});notify('Execution '+r.execution_id)}),button('History',()=>workerHistory(p))]:[]),...(p.mode==='continuous'?[button('Scale',()=>modal('Scale '+p.name,[field('replicas','Desired replicas',p.desired_replicas,'number')],async v=>{await api('/processes/'+p.id+'/scale','POST',{replicas:Number(v.replicas)});await openApp(id,'Processes')}))]:[]))]))))}if(tab==='Deployments'||tab==='Logs'){const {deployments}=await api('/deployments?application_id='+id);detail.append(deploy,table(['Status','Image','Started',''],deployments.map(d=>tr([status(d.status),d.image_tag,new Date(d.started_at).toLocaleString(),row(button('Logs',()=>{subscribe(d.id);showLogPanel(d.build_log||'')}),...(d.status==='rolledback'||d.status==='rolled_back'?[button('Rollback',async()=>{await api('/deployments/'+d.id+'/rollback','POST',{});notify('Rollback queued')})]:[]))]))));if(tab==='Logs'&&deployments.length){subscribe(deployments[0].id);showLogPanel(deployments[0].build_log||'');detail.append(button('Terminal',()=>terminal(id)));if(deployments[0].container_id)detail.append(button('Container logs',async()=>{const r=await api('/containers/'+deployments[0].container_id+'/logs');showLogPanel(Array.isArray(r.logs)?r.logs.join('\n'):String(r.logs||''))}))}}if(tab==='Environment'){const r=await api(base+'/envs');detail.append(button('+ Add variable',()=>modal('Environment variable',[field('key','Key'),field('value','Value','','password')],async v=>{await api(base+'/envs','POST',v);await openApp(id,tab)}),'primary'),table(['Key','Value',''],r.env_vars.map(v=>tr([v.key,'••••••••',button('Delete',async()=>{await api(base+'/envs/'+encodeURIComponent(v.key),'DELETE');await openApp(id,tab)},'danger')]))))}if(tab==='Domains'){const r=await api(base+'/domains');detail.append(button('+ Add domain',()=>modal('Domain',[field('domain','Domain')],async v=>{await api(base+'/domains','POST',v);await openApp(id,tab)}),'primary'),table(['Domain',''],r.domains.map(d=>tr([d.domain,button('Remove',async()=>{await api(base+'/domains/'+encodeURIComponent(d.domain),'DELETE');await openApp(id,tab)},'danger')]))))}if(tab==='Settings'){detail.append(row(button('Edit application',()=>applicationModal(a)),button('Deploy key',async()=>{const r=await api(base+'/deploy-key','POST',{});detail.append(panel('Deploy key',el('pre',r.public_key)))}),button('Webhook',()=>webhook(id))),button('Delete application',async()=>{if(confirm('Delete '+a.name+'?')){await api(base,'DELETE');await navigate('Applications')}},'danger'))}}catch(e){detail.append(el('p',e.message,'muted'))}}
-function processModal(id,p={}){modal(p.id?'Edit process':'Add process',[field('name','Name',p.name),field('kind','Type',p.kind||'http','text',[['http','HTTP'],['worker','Worker']]),field('mode','Mode',p.mode||'continuous','text',[['continuous','Continuous'],['scheduled','Scheduled'],['on_demand','On demand']]),field('command','Command (JSON argument array)',p.command||'[]'),field('container_port','Container port',p.container_port,'number'),field('desired_replicas','Replicas',p.desired_replicas||1,'number'),field('health_path','Health path',p.health_path||'/'),field('schedule','Cron schedule',p.schedule),field('timezone','Time zone',p.timezone||'UTC'),field('timeout_seconds','Timeout (seconds)',p.timeout_seconds||1800,'number')],async v=>{await api(p.id?'/processes/'+p.id:'/applications/'+id+'/processes',p.id?'PATCH':'POST',{...v,command:JSON.parse(v.command),container_port:numeric(v.container_port),desired_replicas:Number(v.desired_replicas),timeout_seconds:Number(v.timeout_seconds)});await openApp(id,'Processes')})}
-async function processEnv(p){const {keys}=await api('/processes/'+p.id+'/envs');const d=$('dialog');d.replaceChildren(el('h2',p.name+' environment'),table(['Variable',''],keys.map(k=>tr([k,button('Delete',async()=>{await api('/processes/'+p.id+'/envs/'+encodeURIComponent(k),'DELETE');d.close();await processEnv(p)},'danger')]))),button('Add override',()=>{d.close();modal('Process override',[field('key','Key'),field('value','Value','','password')],async v=>{await api('/processes/'+p.id+'/envs','POST',v)})}),button('Close',()=>d.close()));d.showModal()}
-async function workerHistory(p){const {executions}=await api('/workers/'+p.id+'/executions');const d=$('dialog');d.replaceChildren(el('h2',p.name+' executions'),table(['Status','Started','Exit',''],executions.map(e=>tr([status(e.status),e.started_at?new Date(e.started_at*1000).toLocaleString():'—',e.exit_code,row(button('Logs',()=>{d.append(panel('Execution logs',el('pre',e.logs)))}),...(['queued','running'].includes(e.status)?[button('Cancel',async()=>{await api('/executions/'+e.id+'/cancel','POST',{});d.close();await workerHistory(p)})]:[]))]))),button('Close',()=>d.close()));d.showModal()}
-async function webhook(id){const base='/applications/'+id+'/webhooks';const d=$('dialog');let w;try{w=await api(base)}catch{}d.replaceChildren(el('h2','Deployment webhook'),el('p','Configure authenticated push delivery for this application.','muted'));if(w){d.append(el('pre',w.webhook_url||''),el('pre',w.secret||''),button('Remove',async()=>{await api(base,'DELETE');d.close()}))}d.append(button('Generate GitHub webhook',async()=>{const r=await api(base,'POST',{provider:'github'});d.append(panel('Webhook URL',el('pre',r.webhook_url)),panel('Secret',el('pre',r.secret)))}),button('Close',()=>d.close()));d.showModal()}
-function terminal(id){const d=$('dialog');const pre=el('pre');const input=el('input');input.placeholder='Type shell command and press Enter';input.className='wide';d.replaceChildren(el('h2','Terminal'),pre,input,button('Close',()=>d.close()));const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/v1/applications/${id}/terminal`);ws.binaryType='arraybuffer';const decoder=new TextDecoder();ws.onmessage=e=>{pre.textContent+=typeof e.data==='string'?e.data:decoder.decode(e.data,{stream:true});if(pre.textContent.length>100000)pre.textContent=pre.textContent.slice(-100000);pre.scrollTop=pre.scrollHeight};input.onkeydown=e=>{if(e.key==='Enter'&&ws.readyState===1){ws.send(new TextEncoder().encode(input.value+'\r'));input.value=''}};d.addEventListener('close',()=>ws.close(),{once:true});d.showModal();input.focus()}
-function showLogPanel(initial){let box=$('log-box');if(!box){box=el('section','','logs');box.id='log-box';const head=row(el('strong','● Live deployment logs'),button('Close',()=>{activeLog=null;box.remove()}));head.classList.add('between');const pre=el('pre');pre.id='live-log';box.append(head,pre);content.append(box)}if(initial!==undefined)$('live-log').textContent=initial}
-async function serverPage(){const {servers:list}=await api('/servers');content.replaceChildren(heading('Servers',button('+ Add server',()=>modal('Add server',[field('name','Name'),field('host','Host'),field('port','SSH port',22,'number'),field('username','SSH user','root'),field('ssh_key','SSH private key','','textarea')],async v=>{await api('/servers','POST',{...v,port:Number(v.port)});await serverPage()}),'primary')),table(['Name','Host','Status',''],list.filter(s=>s.name.toLowerCase().includes($('search').value.toLowerCase())).map(s=>tr([s.name,s.host,status(s.status),row(button('Validate',async()=>{await api('/servers/'+s.id+'/validate','POST',{});await serverPage()}),...(!s.is_local?[button('Remove',async()=>{if(confirm('Remove server?')){await api('/servers/'+s.id,'DELETE');await serverPage()}},'danger')]:[]))]))))}
-async function templates(){const [{templates:list},{servers:sv}]=await Promise.all([api('/templates'),api('/servers')]);content.replaceChildren(heading('Templates'),table(['Template','Description',''],list.filter(t=>t.name.toLowerCase().includes($('search').value.toLowerCase())).map(t=>tr([t.name,t.description,button('Install',async()=>{const tpl=await api('/templates/'+encodeURIComponent(t.slug));modal('Install '+t.name,[field('app_name','Application name',t.name),field('server_id','Server',sv[0]?.id,'text',sv.map(s=>[s.id,s.name])),field('inputs','Template inputs (JSON)','{}','textarea')],async v=>{await api('/templates/'+t.slug+'/install','POST',{...v,inputs:JSON.parse(v.inputs)});await navigate('Applications')})})]))))}
-function credentialModal(c={}){modal(c.id?'Replace credential':'New credential',[field('name','Name',c.name),field('kind','Type',c.kind||'git_token','text',[['git_token','Git token'],['ssh_key','SSH deploy key'],['registry','Registry']]),field('username','Username',c.username),field('server','Registry server',c.server),field('secret','Secret (blank keeps existing)','','textarea')],async v=>{await api(c.id?'/credentials/'+c.id:'/credentials',c.id?'PUT':'POST',v);await settings()})}
-async function settings(){const [s,{credentials}]=await Promise.all([api('/settings'),api('/credentials')]);content.replaceChildren(heading('Settings'),panel('General',el('p',`Dashboard: ${s.dashboard_domain}`),button('Server address',()=>modal('Server address',[field('server_ip','Public server IP',s.server_ip)],async v=>{await api('/settings','PUT',v);await settings()}))),panel('Credentials',button('+ Add credential',()=>credentialModal(),'primary'),table(['Name','Type',''],credentials.map(c=>tr([c.name,c.kind,row(button('Replace',()=>credentialModal(c)),button('Revoke',async()=>{if(confirm('Revoke '+c.name+'?')){await api('/credentials/'+c.id,'DELETE');await settings()}},'danger'))])))),panel('Networking & Proxy',el('p',`Mode: ${s.proxy_mode} · Gateway: ${s.gateway_host}`)),panel('Security',button('Change administrator password',()=>modal('Change password',[field('current_password','Current password','','password'),field('password','New password','','password')],async v=>{await api('/auth/password','POST',v);notify('Password changed')}))))}
-let reportHours=24, reportServer='', reportApp='';
-function graph(series){const c=el('canvas');c.width=900;c.height=260;c.style.width='100%';const ctx=c.getContext('2d');const buckets=[...new Set(series.map(v=>v.bucket))].sort((a,b)=>a-b);const groups=[...new Set(series.map(v=>v.application))].slice(0,8);const max=Math.max(1,...series.map(v=>v.requests));const colors=['#22d3ee','#22c55e','#a78bfa','#f59e0b','#38bdf8','#fb7185'];ctx.fillStyle='#9eb0c3';ctx.font='12px system-ui';for(let i=0;i<=4;i++){const y=20+i*52;ctx.strokeStyle='#34475a';ctx.beginPath();ctx.moveTo(44,y);ctx.lineTo(890,y);ctx.stroke();ctx.fillText(Math.round(max*(1-i/4)),4,y+4)}groups.forEach((name,i)=>{ctx.strokeStyle=colors[i%colors.length];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();buckets.forEach((b,j)=>{const value=series.find(v=>v.bucket===b&&v.application===name)?.requests||0;const x=44+j*846/Math.max(1,buckets.length-1),y=228-value/max*208;j?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillText(name,44+i*105,248)});return c}
-async function reports(){const [{applications:aa},{servers:ss}]=await Promise.all([api('/applications'),api('/servers')]);const filters=row(field('hours','Period',String(reportHours),'text',[['1','Last hour'],['24','Last 24 hours'],['168','Last 7 days'],['720','Last 30 days']]),field('server','Server',reportServer,'text',[['','All servers'],...ss.map(s=>[s.id,s.name])]),field('app','Application',reportApp,'text',[['','All applications'],...aa.map(a=>[a.id,a.name])]));filters.onchange=e=>{const target=e.target;if(target.name==='hours')reportHours=Number(target.value);if(target.name==='server')reportServer=target.value;if(target.name==='app')reportApp=target.value;reports()};const query=new URLSearchParams({from:String(Math.floor(Date.now()/1000-reportHours*3600))});if(reportServer)query.set('server_id',reportServer);if(reportApp)query.set('application_id',reportApp);const [h,w,l]=await Promise.all([api('/reports/http?'+query),api('/reports/workers?'+query),api('/reports/access-logs?'+query)]);const t=h.total;content.replaceChildren(heading('Reports'),filters,row(panel('Total requests',el('h2',String(t.requests))),panel('Error rate',el('h2',t.requests?(t.errors/t.requests*100).toFixed(2)+'%':'—')),panel('Average latency',el('h2',t.requests?Math.round(t.duration_ms/t.requests)+' ms':'—')),panel('Worker executions',el('h2',String(w.workers.reduce((s,p)=>s+p.executions,0))))),el('p',h.coverage+' · Dropped samples: '+h.dropped,'muted'),panel('HTTP requests over time',h.series.length?graph(h.series):el('p','No traffic observed in this period','empty')),panel('Top sites',table(['Domain','Application','Requests','Errors','Avg latency'],h.sites.map(s=>tr([s.domain||'Direct endpoint',s.application,s.requests,s.errors,Math.round(s.duration_ms/s.requests)+' ms'])))),panel('Worker activity',table(['Worker','Mode','Executions','Success','Failure','Runtime (s)'],w.workers.map(p=>tr([p.name,p.mode,p.executions,p.successes,p.failures,p.runtime])))),panel('Recent access logs',table(['Time','Domain','Method','Status','Latency'],l.logs.map(v=>tr([new Date(v.timestamp*1000).toLocaleString(),v.domain||'Direct endpoint',v.method,v.status,v.duration_ms+' ms'])))))}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AppRun</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1422;
+        --panel: #111e2d;
+        --border: #34475a;
+        --text: #e7edf6;
+        --muted: #9eb0c3;
+        --cyan: #22d3ee;
+        --green: #22c55e;
+        --violet: #a78bfa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        background: #0e1b29;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 9px 12px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 1px;
+      }
+      button.primary {
+        background: var(--cyan);
+        color: #061522;
+        border-color: var(--cyan);
+        font-weight: 700;
+      }
+      button.danger {
+        color: #fca5a5;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      header {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 12px 22px;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        font-size: 24px;
+        font-weight: 700;
+        min-width: 175px;
+      }
+      .brand span {
+        color: var(--cyan);
+      }
+      header input {
+        flex: 1;
+        max-width: 720px;
+      }
+      header .spacer {
+        flex: 1;
+      }
+      #shell {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        min-height: calc(100vh - 64px);
+      }
+      nav {
+        padding: 18px 12px;
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      nav button {
+        text-align: left;
+        border: 0;
+        background: transparent;
+        font-size: 16px;
+      }
+      nav button.active {
+        background: #123d4d;
+        color: var(--cyan);
+        font-weight: 600;
+      }
+      nav footer {
+        margin-top: auto;
+        padding: 15px 10px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 0;
+      }
+      main.with-detail {
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
+      }
+      #content,
+      #detail {
+        padding: 22px;
+        min-width: 0;
+      }
+      #detail {
+        border-left: 1px solid var(--border);
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+        margin: 0 0 16px;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .panel {
+        background: #0e1b29;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin: 16px 0;
+        padding: 15px;
+      }
+      .table-wrap {
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-top: 18px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        font-size: 12px;
+        color: var(--muted);
+        background: var(--panel);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tr.selectable {
+        cursor: pointer;
+      }
+      tr.selectable:hover,
+      tr.selected {
+        background: #123546;
+      }
+      td .muted {
+        display: block;
+        font-size: 12px;
+      }
+      code,
+      pre {
+        font-family: ui-monospace, monospace;
+      }
+      code {
+        background: #1b3040;
+        padding: 3px 6px;
+        border-radius: 4px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border: 1px solid #25889c;
+        border-radius: 5px;
+        color: var(--cyan);
+      }
+      .status {
+        white-space: nowrap;
+      }
+      .running,
+      .online,
+      .success {
+        color: var(--green);
+      }
+      .failed {
+        color: #fb7185;
+      }
+      .building,
+      .queued {
+        color: #fbbf24;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        border-bottom: 1px solid var(--border);
+        overflow: auto;
+        margin: 15px 0;
+      }
+      .tabs button {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        white-space: nowrap;
+      }
+      .tabs button.active {
+        border-bottom: 3px solid var(--cyan);
+        color: var(--cyan);
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        margin: 12px 0;
+        color: var(--muted);
+      }
+      label input,
+      label select,
+      label textarea {
+        width: 100%;
+        color: var(--text);
+      }
+      textarea {
+        min-height: 80px;
+      }
+      label.check {
+        display: flex;
+        align-items: center;
+      }
+      label.check input {
+        width: auto;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        width: min(600px, 94vw);
+        max-height: 90vh;
+        padding: 22px;
+      }
+      dialog::backdrop {
+        background: #0009;
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow: auto;
+        color: #c7e8ef;
+        max-height: 300px;
+        line-height: 1.5;
+      }
+      #notice {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        z-index: 10;
+        max-width: 440px;
+        background: #203348;
+        border: 1px solid var(--border);
+        padding: 12px;
+        border-radius: 7px;
+      }
+      #notice.error {
+        border-color: #fb7185;
+      }
+      #login {
+        max-width: 420px;
+        margin: 12vh auto;
+        padding: 28px;
+      }
+      #login .brand {
+        margin-bottom: 28px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .wide {
+        width: 100%;
+      }
+      .empty {
+        padding: 24px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .logs {
+        margin-top: 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      .logs .row {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .logs pre {
+        padding: 12px;
+        min-height: 130px;
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+      }
+      @media (max-width: 1050px) {
+        main.with-detail {
+          grid-template-columns: 1fr;
+        }
+        #detail {
+          border-left: 0;
+          border-top: 1px solid var(--border);
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          padding: 10px;
+          gap: 8px;
+        }
+        .brand {
+          min-width: auto;
+          font-size: 20px;
+        }
+        header input {
+          min-width: 0;
+        }
+        #shell {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          flex-direction: row;
+          overflow: auto;
+          padding: 8px;
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+        }
+        nav button {
+          font-size: 13px;
+          white-space: nowrap;
+        }
+        nav footer {
+          display: none;
+        }
+        #content,
+        #detail {
+          padding: 14px;
+        }
+        .field-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="login" class="panel" hidden>
+      <div class="brand"><span>◇</span> AppRun</div>
+      <h1 id="login-title">Sign in</h1>
+      <p id="login-message" class="muted"></p>
+      <form id="login-form">
+        <label
+          >Password<input
+            name="password"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="current-password" /></label
+        ><button class="primary wide">Continue</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <header>
+        <div class="brand"><span>◇</span> AppRun</div>
+        <input
+          id="search"
+          aria-label="Search applications"
+          placeholder="Search applications, servers, templates…"
+        />
+        <div class="spacer"></div>
+        <button id="logout">Administrator · Sign out</button>
+      </header>
+      <div id="shell">
+        <nav id="nav">
+          <button data-page="Applications">◇ &nbsp; Applications</button
+          ><button data-page="Servers">▤ &nbsp; Servers</button
+          ><button data-page="Templates">▱ &nbsp; Templates</button
+          ><button data-page="Reports">▥ &nbsp; Reports</button
+          ><button data-page="Settings">⚙ &nbsp; Settings</button>
+          <footer>
+            <span class="running">●</span> AppRun<br />Self-hosted
+          </footer>
+        </nav>
+        <main id="main">
+          <section id="content"></section>
+          <aside id="detail" hidden></aside>
+        </main>
+      </div>
+    </div>
+    <dialog id="dialog"></dialog>
+    <div id="notice" role="status" hidden></div>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        content = $("content"),
+        detail = $("detail");
+      let page = "Applications",
+        selected = null,
+        tab = "Overview",
+        apps = [],
+        servers = [],
+        processData = new Map(),
+        appType = "",
+        appStatus = "",
+        socket,
+        loginMode = false,
+        activeLog = null,
+        noticeTimer;
+      function el(tag, text = "", cls = "") {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+      }
+      function add(parent, ...children) {
+        parent.append(...children);
+        return parent;
+      }
+      function button(text, action, cls = "") {
+        const b = el("button", text, cls);
+        b.type = "button";
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            await action();
+          } catch (e) {
+            notify(e.message, true);
+          } finally {
+            b.disabled = false;
+          }
+        };
+        return b;
+      }
+      function row(...children) {
+        return add(el("div", "", "row"), ...children);
+      }
+      function panel(title, ...children) {
+        return add(el("section", "", "panel"), el("h3", title), ...children);
+      }
+      function notify(text, error = false) {
+        const n = $("notice");
+        n.textContent = text;
+        n.className = error ? "error" : "";
+        n.hidden = false;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => (n.hidden = true), 5000);
+      }
+      async function api(path, method = "GET", data) {
+        const res = await fetch("/api/v1" + path, {
+          method,
+          headers:
+            data === undefined ? {} : { "Content-Type": "application/json" },
+          body: data === undefined ? undefined : JSON.stringify(data),
+        });
+        const raw = await res.text();
+        let value;
+        try {
+          value = JSON.parse(raw);
+        } catch {
+          value = raw;
+        }
+        if (!res.ok)
+          throw new Error(
+            value?.error || raw || `Request failed (${res.status})`,
+          );
+        return value;
+      }
+      function field(name, label, value = "", type = "text", options) {
+        const l = el("label", label);
+        const i = el(
+          options ? "select" : type === "textarea" ? "textarea" : "input",
+        );
+        i.name = name;
+        if (options) {
+          for (const [v, t] of options) i.add(new Option(t, v));
+          i.value = value;
+        } else {
+          if (type !== "textarea") i.type = type;
+          i.value = value ?? "";
+        }
+        l.append(i);
+        return l;
+      }
+      function values(form) {
+        return Object.fromEntries(new FormData(form));
+      }
+      function numeric(value) {
+        return value === "" || value == null ? null : Number(value);
+      }
+      function modal(title, fields, submit, action = "Save") {
+        const d = $("dialog");
+        d.replaceChildren(el("h2", title));
+        const f = el("form");
+        f.append(...fields);
+        f.append(
+          row(
+            button("Cancel", () => d.close()),
+            add(el("button", action, "primary")),
+          ),
+        );
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          const submitButton = f.querySelector("button.primary");
+          submitButton.disabled = true;
+          try {
+            await submit(values(f));
+            d.close();
+          } catch (e) {
+            notify(e.message, true);
+          } finally {
+            submitButton.disabled = false;
+          }
+        };
+        d.append(f);
+        d.showModal();
+        return f;
+      }
+      function table(head, rows) {
+        const t = el("table");
+        const h = el("thead");
+        h.append(add(el("tr"), ...head.map((v) => el("th", v))));
+        t.append(h);
+        const body = el("tbody");
+        for (const r of rows) body.append(r);
+        if (!rows.length) {
+          const td = el("td", "No records", "empty");
+          td.colSpan = head.length;
+          body.append(add(el("tr"), td));
+        }
+        t.append(body);
+        return add(el("div", "", "table-wrap"), t);
+      }
+      function tr(cells) {
+        return add(
+          el("tr"),
+          ...cells.map((v) =>
+            add(
+              el("td"),
+              v instanceof Node ? v : document.createTextNode(String(v ?? "—")),
+            ),
+          ),
+        );
+      }
+      function status(s) {
+        return el("span", "● " + (s || "unknown"), "status " + s);
+      }
+      function heading(title, action) {
+        return add(
+          el("div", "", "row between"),
+          el("h1", title),
+          ...(action ? [action] : []),
+        );
+      }
+      async function load() {
+        try {
+          await api("/auth/me");
+          $("login").hidden = true;
+          $("workspace").hidden = false;
+          connect();
+          await navigate(page);
+        } catch (e) {
+          $("workspace").hidden = true;
+          $("login").hidden = false;
+          const s = await api("/auth/registration-status");
+          loginMode = s.allow_registration;
+          $("login-title").textContent = loginMode
+            ? "Set administrator password"
+            : "Sign in";
+          $("login-message").textContent = s.recovery_required
+            ? "Select a legacy administrator using the reset-password CLI."
+            : loginMode
+              ? "Choose a password of at least 8 characters."
+              : "";
+        }
+      }
+      $("login-form").onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await api(
+            loginMode ? "/auth/register" : "/auth/login",
+            "POST",
+            values(e.target),
+          );
+          e.target.reset();
+          await load();
+        } catch (e) {
+          notify(e.message, true);
+        }
+      };
+      $("logout").onclick = async () => {
+        await api("/auth/logout", "POST");
+        socket?.close();
+        selected = null;
+        await load();
+      };
+      function connect() {
+        if (socket?.readyState === 1 || socket?.readyState === 0) return;
+        socket = new WebSocket(
+          `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/v1/ws`,
+        );
+        socket.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (
+            msg.deployment_id === activeLog &&
+            msg.type === "deployment_logs"
+          ) {
+            const pre = $("live-log");
+            if (pre) {
+              pre.textContent += msg.line + "\n";
+              pre.scrollTop = pre.scrollHeight;
+            }
+          }
+        };
+        socket.onopen = () => {
+          if (activeLog) subscribe(activeLog);
+        };
+      }
+      function subscribe(id) {
+        activeLog = id;
+        if (socket?.readyState === 1)
+          socket.send(
+            JSON.stringify({ type: "subscribe", channel: "deployment:" + id }),
+          );
+      }
+      function closeDetail() {
+        selected = null;
+        detail.hidden = true;
+        $("main").classList.remove("with-detail");
+        detail.replaceChildren();
+      }
+      async function navigate(next) {
+        page = next;
+        closeDetail();
+        for (const b of $("nav").querySelectorAll("button"))
+          b.classList.toggle("active", b.dataset.page === page);
+        content.replaceChildren(el("p", "Loading…", "muted"));
+        try {
+          if (page === "Applications") await applications();
+          if (page === "Servers") await serverPage();
+          if (page === "Templates") await templates();
+          if (page === "Reports") await reports();
+          if (page === "Settings") await settings();
+        } catch (e) {
+          content.replaceChildren(el("h1", page), el("p", e.message, "muted"));
+        }
+      }
+      $("nav").onclick = (e) => {
+        const b = e.target.closest("[data-page]");
+        if (b) navigate(b.dataset.page);
+      };
+      $("search").oninput = () => {
+        if (page === "Applications") renderApps();
+        else navigate(page);
+      };
+      async function applications() {
+        [apps, servers] = await Promise.all([
+          api("/applications").then((r) => r.applications),
+          api("/servers").then((r) => r.servers),
+        ]);
+        processData = new Map(
+          await Promise.all(
+            apps.map(async (a) => [
+              a.id,
+              (await api("/applications/" + a.id + "/processes")).processes,
+            ]),
+          ),
+        );
+        renderApps();
+      }
+      function renderApps() {
+        const filter = $("search").value.toLowerCase();
+        content.replaceChildren(
+          heading(
+            "Applications",
+            button("+ New application", createApp, "primary"),
+          ),
+        );
+        const filters = row(
+          field("type", "Type", appType, "text", [
+            ["", "All types"],
+            ["http", "HTTP"],
+            ["worker", "Worker"],
+            ["compose", "Compose"],
+          ]),
+          field("status", "Status", appStatus, "text", [
+            ["", "All statuses"],
+            ["running", "Running"],
+            ["idle", "Idle"],
+            ["stopped", "Stopped"],
+            ["failed", "Failed"],
+          ]),
+        );
+        if(reportHours===0) filters.append(field("from","From",reportFrom,"datetime-local"),field("to","To",reportTo,"datetime-local"));
+        filters.onchange = (e) => {
+          if (e.target.name === "type") appType = e.target.value;
+          else appStatus = e.target.value;
+          renderApps();
+        };
+        content.append(filters);
+        const rows = [];
+        for (const a of apps) {
+          const entries = processData.get(a.id) || [];
+          const kinds = entries.map((x) => x.process.kind);
+          const type =
+            a.build_strategy === "docker_compose"
+              ? "Compose"
+              : kinds.includes("http")
+                ? "HTTP"
+                : "Worker";
+          if (
+            !a.name.toLowerCase().includes(filter) ||
+            (appType &&
+              !(appType === "compose"
+                ? type === "Compose"
+                : kinds.includes(appType))) ||
+            (appStatus && a.status !== appStatus)
+          )
+            continue;
+          const name = add(
+            el("div", a.name),
+            el(
+              "span",
+              kinds.includes("http") && kinds.includes("worker")
+                ? "HTTP + workers"
+                : type,
+              "muted",
+            ),
+          );
+          const desired = entries.reduce(
+            (v, { process: p }) =>
+              v +
+              (p.enabled && p.mode === "continuous" ? p.desired_replicas : 0),
+            0,
+          );
+          const healthy = entries.reduce(
+            (v, { replicas }) =>
+              v + replicas.filter((r) => r.status === "healthy").length,
+            0,
+          );
+          const endpoint = entries.find((p) => p.upstream)?.upstream;
+          const r = tr([
+            name,
+            el("span", type, "badge"),
+            desired ? `${healthy} / ${desired}` : "—",
+            endpoint ? el("code", endpoint) : "—",
+            new Date(a.updated_at).toLocaleString(),
+            status(a.status),
+          ]);
+          r.className = "selectable" + (selected === a.id ? " selected" : "");
+          r.tabIndex = 0;
+          r.onclick = () => openApp(a.id);
+          r.onkeydown = (e) => {
+            if (e.key === "Enter") openApp(a.id);
+          };
+          rows.push(r);
+        }
+        content.append(
+          table(
+            [
+              "Name",
+              "Type",
+              "Replicas",
+              "Stable endpoint",
+              "Updated",
+              "Status",
+            ],
+            rows,
+          ),
+        );
+        if (activeLog) showLogPanel();
+      }
+      async function applicationModal(a = {}) {
+        const { credentials } = await api("/credentials");
+        const source = a.id
+          ? await api("/applications/" + a.id + "/source")
+          : {};
+        const kind = source.image
+          ? "image"
+          : a.build_strategy === "docker_compose"
+            ? "compose"
+            : "git";
+        const f = modal(
+          a.id ? "Application settings" : "New application",
+          [
+            field("process_kind", "Application type", "http", "text", [
+              ["http", "HTTP"],
+              ["worker", "Worker"],
+            ]),
+            field("name", "Application name", a.name),
+            field(
+              "server_id",
+              "Server",
+              a.server_id || servers[0]?.id,
+              "text",
+              servers.map((s) => [s.id, s.name]),
+            ),
+            field("source", "Source", kind, "text", [
+              ["git", "Git repository"],
+              ["image", "Docker image"],
+              ["compose", "Compose"],
+            ]),
+            field("image", "Docker image", source.image),
+            field("git_url", "Repository URL", a.git_url),
+            field(
+              "credential_id",
+              "Credential",
+              source.credential_id || "",
+              "text",
+              [["", "None"], ...credentials.map((c) => [c.id, c.name])],
+            ),
+            field("git_branch", "Branch / tag", a.git_branch || "main"),
+            field(
+              "build_context",
+              "Build context",
+              source.build_context || ".",
+            ),
+            field(
+              "dockerfile_path",
+              "Dockerfile",
+              a.dockerfile_path || "Dockerfile",
+            ),
+            field(
+              "compose_path",
+              "Compose file (Git)",
+              source.compose_path || "compose.yml",
+            ),
+            field(
+              "compose_content",
+              "Compose configuration",
+              a.compose_content,
+              "textarea",
+            ),
+            field("port", "Container port", a.port || 8000, "number"),
+            field(
+              "stable_port",
+              "Stable gateway port (blank = auto)",
+              "",
+              "number",
+            ),
+            field("replicas", "Replicas", 1, "number"),
+            field("domain", "Domain"),
+            field("health_path", "Health path", "/"),
+            field("command", "Command (JSON argument array)", "[]"),
+            field("mode", "Worker mode", "continuous", "text", [
+              ["continuous", "Continuous"],
+              ["scheduled", "Scheduled"],
+              ["on_demand", "On demand"],
+            ]),
+            field("schedule", "Cron schedule"),
+            field("timezone", "Time zone", "UTC"),
+            field("timeout_seconds", "Timeout (seconds)", 1800, "number"),
+            field("cpu_limit", "CPU limit", a.cpu_limit, "number"),
+            field(
+              "memory_limit",
+              "Memory limit (MB)",
+              a.memory_limit,
+              "number",
+            ),
+          ],
+          async (v) => {
+            const payload = {
+              ...v,
+              git_url: v.source === "image" ? null : v.git_url || null,
+              image: v.source === "image" ? v.image : "",
+              build_strategy:
+                v.source === "compose" ? "docker_compose" : "dockerfile",
+              port: v.process_kind === "worker" ? null : numeric(v.port),
+              cpu_limit: numeric(v.cpu_limit),
+              memory_limit: numeric(v.memory_limit),
+            };
+            if (!a.id && !payload.name.trim())
+              throw new Error("Application name required");
+            if (!a.id && v.source === "git" && !v.git_url)
+              throw new Error("Repository URL required");
+            if (v.source === "image" && !v.image)
+              throw new Error("Image required");
+            const command = JSON.parse(v.command);
+            const r = await api(
+              a.id ? "/applications/" + a.id : "/applications",
+              a.id ? "PUT" : "POST",
+              payload,
+            );
+            const id = r.application.id;
+            if (!a.id) {
+              try {
+                if (v.source !== "compose") {
+                  await api("/processes/" + id, "PATCH", {
+                    kind: v.process_kind,
+                    mode: v.process_kind === "worker" ? v.mode : "continuous",
+                    command,
+                    desired_replicas: Number(v.replicas),
+                    health_path: v.health_path,
+                    schedule: v.schedule,
+                    timezone: v.timezone,
+                    timeout_seconds: Number(v.timeout_seconds),
+                  });
+                  if (v.process_kind === "http") {
+                    await api("/processes/" + id + "/port", "POST", {
+                      port: numeric(v.stable_port),
+                    });
+                    if (v.domain)
+                      await api("/applications/" + id + "/domains", "POST", {
+                        domain: v.domain,
+                      });
+                  }
+                }
+                await api("/applications/" + id + "/deploy", "POST", {});
+                notify("Deployment queued");
+              } catch (e) {
+                notify("Application saved. " + e.message, true);
+              }
+            }
+            await applications();
+            await openApp(id, a.id ? "Settings" : "Processes");
+          },
+          a.id ? "Save" : "Create & deploy",
+        );
+        const update = () => {
+          const v = values(f);
+          for (const input of f.elements) {
+            if (!input.name) continue;
+            const label = input.closest("label");
+            if (!label) continue;
+            const rules = {
+              image: v.source === "image",
+              git_url: v.source !== "image",
+              git_branch: v.source !== "image",
+              build_context: v.source === "git",
+              dockerfile_path: v.source === "git",
+              compose_path: v.source === "compose" && !!v.git_url,
+              compose_content: v.source === "compose" && !v.git_url,
+              port: v.source !== "compose" && v.process_kind === "http",
+              stable_port:
+                !a.id && v.source !== "compose" && v.process_kind === "http",
+              replicas:
+                !a.id &&
+                v.source !== "compose" &&
+                (v.process_kind === "http" || v.mode === "continuous"),
+              domain:
+                !a.id && v.source !== "compose" && v.process_kind === "http",
+              health_path:
+                !a.id && v.source !== "compose" && v.process_kind === "http",
+              command: !a.id && v.source !== "compose",
+              mode:
+                !a.id && v.process_kind === "worker" && v.source !== "compose",
+              schedule:
+                !a.id && v.process_kind === "worker" && v.mode === "scheduled",
+              timezone:
+                !a.id && v.process_kind === "worker" && v.mode === "scheduled",
+              timeout_seconds:
+                !a.id && v.process_kind === "worker" && v.mode !== "continuous",
+              process_kind: !a.id && v.source !== "compose",
+            };
+            if (input.name in rules) label.hidden = !rules[input.name];
+          }
+        };
+        f.onchange = update;
+        update();
+      }
+      function createApp() {
+        return applicationModal();
+      }
+      async function openApp(id, next = "Overview") {
+        selected = id;
+        tab = next;
+        try {
+          processData.set(
+            id,
+            (await api("/applications/" + id + "/processes")).processes,
+          );
+        } catch {}
+        renderApps();
+        detail.hidden = false;
+        $("main").classList.add("with-detail");
+        detail.replaceChildren(el("p", "Loading…", "muted"));
+        try {
+          const { application: a } = await api("/applications/" + id);
+          detail.replaceChildren(
+            add(
+              el("div", "", "row between"),
+              el("h2", a.name),
+              button("×", closeDetail),
+            ),
+            status(a.status),
+          );
+          const tabs = el("div", "", "tabs");
+          for (const t of [
+            "Overview",
+            "Processes",
+            "Deployments",
+            "Environment",
+            "Domains",
+            "Logs",
+            "Settings",
+          ])
+            tabs.append(
+              button(t, () => openApp(id, t), tab === t ? "active" : ""),
+            );
+          detail.append(tabs);
+          const base = "/applications/" + id;
+          const deploy = button(
+            "Deploy",
+            async () => {
+              const r = await api(base + "/deploy", "POST", {});
+              subscribe(r.deployment.id);
+              showLogPanel();
+              notify("Deployment queued");
+              await openApp(id, "Deployments");
+            },
+            "primary",
+          );
+          if (tab === "Overview") {
+            const { processes } = await api(base + "/processes");
+            detail.append(
+              panel(
+                "Application",
+                el("p", a.git_url || a.build_strategy, "muted"),
+                row(
+                  deploy,
+                  button("Logs", () => openApp(id, "Logs")),
+                ),
+              ),
+              panel(
+                "Processes",
+                table(
+                  ["Name", "Type", "Healthy", "Endpoint"],
+                  processes.map(({ process: p, replicas, upstream }) =>
+                    tr([
+                      p.name,
+                      el("span", p.kind, "badge"),
+                      `${replicas.filter((r) => r.status === "healthy").length} / ${p.desired_replicas}`,
+                      upstream || "—",
+                    ]),
+                  ),
+                ),
+                button("Manage processes", () => openApp(id, "Processes")),
+              ),
+            );
+          }
+          if (tab === "Processes") {
+            const { processes } = await api(base + "/processes");
+            detail.append(
+              ...(a.build_strategy === "docker_compose" ? [el("p", "Compose services are configured in the application settings.", "muted")] : [button("+ Add process", () => processModal(id), "primary")]),
+              table(
+                ["Name", "Type", "Replicas", "Endpoint", ""],
+                processes.map(({ process: p, replicas, upstream }) =>
+                  tr([
+                    p.name,
+                    el("span", p.kind, "badge"),
+                    `${replicas.filter((r) => r.status === "healthy").length} / ${p.desired_replicas}`,
+                    upstream || "—",
+                    row(
+                      button("Edit", () => processModal(id, p)),
+                      button("Environment", () => processEnv(p)),
+                      ...(!p.enabled ? [button("Delete", async()=>{if(confirm("Delete "+p.name+"?")){await api("/processes/"+p.id,"DELETE");await openApp(id,"Processes");}},"danger"), ...(p.kind==="http"?[button("Release port",async()=>{await api("/processes/"+p.id+"/port","DELETE");await openApp(id,"Processes");})]:[])] : []),
+                      ...(p.kind === "http"
+                        ? [
+                            button("Port", () =>
+                              modal(
+                                "Stable gateway port",
+                                [
+                                  field(
+                                    "port",
+                                    "Port (blank = auto)",
+                                    "",
+                                    "number",
+                                  ),
+                                ],
+                                async (v) => {
+                                  await api(
+                                    "/processes/" + p.id + "/port",
+                                    "POST",
+                                    { port: numeric(v.port) },
+                                  );
+                                  await openApp(id, "Processes");
+                                },
+                              ),
+                            ),
+                          ]
+                        : []),
+                      button(p.enabled ? "Stop" : "Start", async () => {
+                        await api(
+                          "/processes/" +
+                            p.id +
+                            "/" +
+                            (p.enabled ? "stop" : "start"),
+                          "POST",
+                          {},
+                        );
+                        await openApp(id, "Processes");
+                      }),
+                      ...(p.kind === "worker" && p.mode !== "continuous"
+                        ? [
+                            button("Run", async () => {
+                              const r = await api(
+                                "/workers/" + p.id + "/run",
+                                "POST",
+                                {},
+                              );
+                              notify("Execution " + r.execution_id);
+                            }),
+                            button("History", () => workerHistory(p)),
+                          ]
+                        : []),
+                      ...(p.mode === "continuous"
+                        ? [
+                            button("Scale", () =>
+                              modal(
+                                "Scale " + p.name,
+                                [
+                                  field(
+                                    "replicas",
+                                    "Desired replicas",
+                                    p.desired_replicas,
+                                    "number",
+                                  ),
+                                ],
+                                async (v) => {
+                                  await api(
+                                    "/processes/" + p.id + "/scale",
+                                    "POST",
+                                    { replicas: Number(v.replicas) },
+                                  );
+                                  await openApp(id, "Processes");
+                                },
+                              ),
+                            ),
+                          ]
+                        : []),
+                    ),
+                  ]),
+                ),
+              ),
+            );
+          }
+          if (tab === "Deployments" || tab === "Logs") {
+            const { deployments } = await api(
+              "/deployments?application_id=" + id,
+            );
+            detail.append(
+              deploy,
+              table(
+                ["Status", "Image", "Started", ""],
+                deployments.map((d) =>
+                  tr([
+                    status(d.status),
+                    d.image_tag,
+                    new Date(d.started_at).toLocaleString(),
+                    row(
+                      button("Logs", () => {
+                        subscribe(d.id);
+                        showLogPanel(d.build_log || "");
+                      }),
+                      ...(d.status === "rolledback" ||
+                      d.status === "rolled_back"
+                        ? [
+                            button("Rollback", async () => {
+                              await api(
+                                "/deployments/" + d.id + "/rollback",
+                                "POST",
+                                {},
+                              );
+                              notify("Rollback queued");
+                            }),
+                          ]
+                        : []),
+                    ),
+                  ]),
+                ),
+              ),
+            );
+            if (tab === "Logs" && deployments.length) {
+              subscribe(deployments[0].id);
+              showLogPanel(deployments[0].build_log || "");
+              detail.append(button("Terminal", () => terminal(id)));
+              if (deployments[0].container_id)
+                detail.append(
+                  button("Container logs", async () => {
+                    const r = await api(
+                      "/containers/" + deployments[0].container_id + "/logs",
+                    );
+                    showLogPanel(
+                      Array.isArray(r.logs)
+                        ? r.logs.join("\n")
+                        : String(r.logs || ""),
+                    );
+                  }),
+                );
+            }
+          }
+          if (tab === "Environment") {
+            const r = await api(base + "/envs");
+            detail.append(
+              button(
+                "+ Add variable",
+                () =>
+                  modal(
+                    "Environment variable",
+                    [
+                      field("key", "Key"),
+                      field("value", "Value", "", "password"),
+                    ],
+                    async (v) => {
+                      await api(base + "/envs", "POST", v);
+                      await openApp(id, tab);
+                    },
+                  ),
+                "primary",
+              ),
+              table(
+                ["Key", "Value", ""],
+                r.env_vars.map((v) =>
+                  tr([
+                    v.key,
+                    "••••••••",
+                    button(
+                      "Delete",
+                      async () => {
+                        await api(
+                          base + "/envs/" + encodeURIComponent(v.key),
+                          "DELETE",
+                        );
+                        await openApp(id, tab);
+                      },
+                      "danger",
+                    ),
+                  ]),
+                ),
+              ),
+            );
+          }
+          if (tab === "Domains") {
+            const r = await api(base + "/domains");
+            detail.append(
+              button(
+                "+ Add domain",
+                () =>
+                  modal("Domain", [field("domain", "Domain")], async (v) => {
+                    await api(base + "/domains", "POST", v);
+                    await openApp(id, tab);
+                  }),
+                "primary",
+              ),
+              table(
+                ["Domain", ""],
+                r.domains.map((d) =>
+                  tr([
+                    d.domain,
+                    button(
+                      "Remove",
+                      async () => {
+                        await api(
+                          base + "/domains/" + encodeURIComponent(d.domain),
+                          "DELETE",
+                        );
+                        await openApp(id, tab);
+                      },
+                      "danger",
+                    ),
+                  ]),
+                ),
+              ),
+            );
+          }
+          if (tab === "Settings") {
+            detail.append(
+              row(
+                button("Edit application", () => applicationModal(a)),
+                button("Deploy key", async () => {
+                  const r = await api(base + "/deploy-key", "POST", {});
+                  detail.append(panel("Deploy key", el("pre", r.public_key)));
+                }),
+                button("Webhook", () => webhook(id)),
+              ),
+              button(
+                "Delete application",
+                async () => {
+                  if (confirm("Delete " + a.name + "?")) {
+                    await api(base, "DELETE");
+                    await navigate("Applications");
+                  }
+                },
+                "danger",
+              ),
+            );
+          }
+        } catch (e) {
+          detail.append(el("p", e.message, "muted"));
+        }
+      }
+      function processModal(id, p = {}) {
+        const f = modal(
+          p.id ? "Edit process" : "Add process",
+          [
+            field("name", "Name", p.name),
+            field("kind", "Type", p.kind || "http", "text", [
+              ["http", "HTTP"],
+              ["worker", "Worker"],
+            ]),
+            field("mode", "Mode", p.mode || "continuous", "text", [
+              ["continuous", "Continuous"],
+              ["scheduled", "Scheduled"],
+              ["on_demand", "On demand"],
+            ]),
+            field(
+              "command",
+              "Command (JSON argument array)",
+              p.command || "[]",
+            ),
+            field(
+              "container_port",
+              "Container port",
+              p.container_port,
+              "number",
+            ),
+            field(
+              "desired_replicas",
+              "Replicas",
+              p.desired_replicas || 1,
+              "number",
+            ),
+            field("health_path", "Health path", p.health_path || "/"),
+            field("cpu_limit", "CPU limit", p.cpu_limit, "number"),
+            field("memory_limit", "Memory limit (MB)", p.memory_limit, "number"),
+            field("restart_policy", "Restart policy", p.restart_policy || "unless-stopped", "text", [["unless-stopped","Unless stopped"],["on-failure","On failure"],["always","Always"],["no","Never"]]),
+            field("stop_grace_seconds", "Stop grace (seconds)", p.stop_grace_seconds||10,"number"),
+            field("schedule", "Cron schedule", p.schedule),
+            field("timezone", "Time zone", p.timezone || "UTC"),
+            field(
+              "timeout_seconds",
+              "Timeout (seconds)",
+              p.timeout_seconds || 1800,
+              "number",
+            ),
+          ],
+          async (v) => {
+            await api(
+              p.id
+                ? "/processes/" + p.id
+                : "/applications/" + id + "/processes",
+              p.id ? "PATCH" : "POST",
+              {
+                ...v,
+                command: JSON.parse(v.command),
+                container_port: numeric(v.container_port),
+                desired_replicas: Number(v.desired_replicas),
+                timeout_seconds: Number(v.timeout_seconds),
+                cpu_limit:numeric(v.cpu_limit),
+                memory_limit:numeric(v.memory_limit),
+                stop_grace_seconds:Number(v.stop_grace_seconds),
+              },
+            );
+            await openApp(id, "Processes");
+          },
+        );
+        const toggle = () => {
+          const v = {kind:p.kind,...values(f)};
+          for (const input of f.elements) {
+            const label = input.closest("label");
+            if (!label) continue;
+            const rules = {
+              mode: v.kind === "worker",
+              container_port: v.kind === "http",
+              health_path: v.kind === "http",
+              desired_replicas: v.kind === "http" || v.mode === "continuous",
+              schedule: v.kind === "worker" && v.mode === "scheduled",
+              timezone: v.kind === "worker" && v.mode === "scheduled",
+              timeout_seconds: v.kind === "worker" && v.mode !== "continuous",
+              restart_policy: v.kind === "http" || v.mode === "continuous",
+            };
+            if (input.name in rules) label.hidden = !rules[input.name];
+          }
+        };
+        if(p.id) f.elements.kind.disabled=true;
+        f.onchange = toggle;
+        toggle();
+      }
+      async function processEnv(p) {
+        const { keys } = await api("/processes/" + p.id + "/envs");
+        const d = $("dialog");
+        d.replaceChildren(
+          el("h2", p.name + " environment"),
+          table(
+            ["Variable", ""],
+            keys.map((k) =>
+              tr([
+                k,
+                button(
+                  "Delete",
+                  async () => {
+                    await api(
+                      "/processes/" + p.id + "/envs/" + encodeURIComponent(k),
+                      "DELETE",
+                    );
+                    d.close();
+                    await processEnv(p);
+                  },
+                  "danger",
+                ),
+              ]),
+            ),
+          ),
+          button("Add override", () => {
+            d.close();
+            modal(
+              "Process override",
+              [field("key", "Key"), field("value", "Value", "", "password")],
+              async (v) => {
+                await api("/processes/" + p.id + "/envs", "POST", v);
+              },
+            );
+          }),
+          button("Close", () => d.close()),
+        );
+        d.showModal();
+      }
+      async function workerHistory(p) {
+        const { executions } = await api("/workers/" + p.id + "/executions");
+        const d = $("dialog");
+        d.replaceChildren(
+          el("h2", p.name + " executions"),
+          table(
+            ["Status", "Started", "Exit", ""],
+            executions.map((e) =>
+              tr([
+                status(e.status),
+                e.started_at
+                  ? new Date(e.started_at * 1000).toLocaleString()
+                  : "—",
+                e.exit_code,
+                row(
+                  button("Logs", () => {
+                    d.append(panel("Execution logs", el("pre", e.logs)));
+                  }),
+                  ...(["queued", "running"].includes(e.status)
+                    ? [
+                        button("Cancel", async () => {
+                          await api(
+                            "/executions/" + e.id + "/cancel",
+                            "POST",
+                            {},
+                          );
+                          d.close();
+                          await workerHistory(p);
+                        }),
+                      ]
+                    : []),
+                ),
+              ]),
+            ),
+          ),
+          button("Close", () => d.close()),
+        );
+        d.showModal();
+      }
+      async function webhook(id) {
+        const base = "/applications/" + id + "/webhooks";
+        const d = $("dialog");
+        let w;
+        try {
+          w = await api(base);
+        } catch {}
+        d.replaceChildren(
+          el("h2", "Deployment webhook"),
+          el(
+            "p",
+            "Configure authenticated push delivery for this application.",
+            "muted",
+          ),
+        );
+        if (w) {
+          d.append(
+            el("pre", w.webhook_url || ""),
+            el("pre", w.secret || ""),
+            button("Remove", async () => {
+              await api(base, "DELETE");
+              d.close();
+            }),
+          );
+        }
+        d.append(
+          button("Generate GitHub webhook", async () => {
+            const r = await api(base, "POST", { provider: "github" });
+            d.append(
+              panel("Webhook URL", el("pre", r.webhook_url)),
+              panel("Secret", el("pre", r.secret)),
+            );
+          }),
+          button("Close", () => d.close()),
+        );
+        d.showModal();
+      }
+      function terminal(id) {
+        const d = $("dialog");
+        const pre = el("pre");
+        const input = el("input");
+        input.placeholder = "Type shell command and press Enter";
+        input.className = "wide";
+        d.replaceChildren(
+          el("h2", "Terminal"),
+          pre,
+          input,
+          button("Close", () => d.close()),
+        );
+        const ws = new WebSocket(
+          `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/v1/applications/${id}/terminal`,
+        );
+        ws.binaryType = "arraybuffer";
+        const decoder = new TextDecoder();
+        ws.onmessage = (e) => {
+          pre.textContent +=
+            typeof e.data === "string"
+              ? e.data
+              : decoder.decode(e.data, { stream: true });
+          if (pre.textContent.length > 100000)
+            pre.textContent = pre.textContent.slice(-100000);
+          pre.scrollTop = pre.scrollHeight;
+        };
+        input.onkeydown = (e) => {
+          if (e.key === "Enter" && ws.readyState === 1) {
+            ws.send(new TextEncoder().encode(input.value + "\r"));
+            input.value = "";
+          }
+        };
+        d.addEventListener("close", () => ws.close(), { once: true });
+        d.showModal();
+        input.focus();
+      }
+      function showLogPanel(initial) {
+        let box = $("log-box");
+        if (!box) {
+          box = el("section", "", "logs");
+          box.id = "log-box";
+          const head = row(
+            el("strong", "● Live deployment logs"),
+            button("Close", () => {
+              activeLog = null;
+              box.remove();
+            }),
+          );
+          head.classList.add("between");
+          const pre = el("pre");
+          pre.id = "live-log";
+          box.append(head, pre);
+          content.append(box);
+        }
+        if (initial !== undefined) $("live-log").textContent = initial;
+      }
+      async function serverPage() {
+        const { servers: list } = await api("/servers");
+        content.replaceChildren(
+          heading(
+            "Servers",
+            button(
+              "+ Add server",
+              () =>
+                modal(
+                  "Add server",
+                  [
+                    field("name", "Name"),
+                    field("host", "Host"),
+                    field("port", "SSH port", 22, "number"),
+                    field("username", "SSH user", "root"),
+                    field("ssh_key", "SSH private key", "", "textarea"),
+                  ],
+                  async (v) => {
+                    await api("/servers", "POST", {
+                      ...v,
+                      port: Number(v.port),
+                    });
+                    await serverPage();
+                  },
+                ),
+              "primary",
+            ),
+          ),
+          table(
+            ["Name", "Host", "Status", ""],
+            list
+              .filter((s) =>
+                s.name.toLowerCase().includes($("search").value.toLowerCase()),
+              )
+              .map((s) =>
+                tr([
+                  s.name,
+                  s.host,
+                  status(s.status),
+                  row(
+                    button("Validate", async () => {
+                      await api("/servers/" + s.id + "/validate", "POST", {});
+                      await serverPage();
+                    }),
+                    ...(!s.is_local
+                      ? [
+                          button(
+                            "Remove",
+                            async () => {
+                              if (confirm("Remove server?")) {
+                                await api("/servers/" + s.id, "DELETE");
+                                await serverPage();
+                              }
+                            },
+                            "danger",
+                          ),
+                        ]
+                      : []),
+                  ),
+                ]),
+              ),
+          ),
+        );
+      }
+      async function templates() {
+        const [{ templates: list }, { servers: sv }] = await Promise.all([
+          api("/templates"),
+          api("/servers"),
+        ]);
+        content.replaceChildren(
+          heading("Templates"),
+          table(
+            ["Template", "Description", ""],
+            list
+              .filter((t) =>
+                t.name.toLowerCase().includes($("search").value.toLowerCase()),
+              )
+              .map((t) =>
+                tr([
+                  t.name,
+                  t.description,
+                  button("Install", async () => {
+                    const tpl = await api(
+                      "/templates/" + encodeURIComponent(t.slug),
+                    );
+                    modal(
+                      "Install " + t.name,
+                      [
+                        field("app_name", "Application name", t.name),
+                        field(
+                          "server_id",
+                          "Server",
+                          sv[0]?.id,
+                          "text",
+                          sv.map((s) => [s.id, s.name]),
+                        ),
+                        field(
+                          "inputs",
+                          "Template inputs (JSON)",
+                          "{}",
+                          "textarea",
+                        ),
+                      ],
+                      async (v) => {
+                        await api("/templates/" + t.slug + "/install", "POST", {
+                          ...v,
+                          inputs: JSON.parse(v.inputs),
+                        });
+                        await navigate("Applications");
+                      },
+                    );
+                  }),
+                ]),
+              ),
+          ),
+        );
+      }
+      function credentialModal(c = {}) {
+        modal(
+          c.id ? "Replace credential" : "New credential",
+          [
+            field("name", "Name", c.name),
+            field("kind", "Type", c.kind || "git_token", "text", [
+              ["git_token", "Git token"],
+              ["ssh_key", "SSH deploy key"],
+              ["registry", "Registry"],
+            ]),
+            field("username", "Username", c.username),
+            field("server", "Registry server", c.server),
+            field("secret", "Secret (blank keeps existing)", "", "textarea"),
+          ],
+          async (v) => {
+            await api(
+              c.id ? "/credentials/" + c.id : "/credentials",
+              c.id ? "PUT" : "POST",
+              v,
+            );
+            await settings();
+          },
+        );
+      }
+      async function settings() {
+        const [s, { credentials }] = await Promise.all([
+          api("/settings"),
+          api("/credentials"),
+        ]);
+        content.replaceChildren(
+          heading("Settings"),
+          panel(
+            "General",
+            el("p", `Dashboard: ${s.dashboard_domain}`),
+            button("Server address", () =>
+              modal(
+                "Server address",
+                [field("server_ip", "Public server IP", s.server_ip)],
+                async (v) => {
+                  await api("/settings", "PUT", v);
+                  await settings();
+                },
+              ),
+            ),
+          ),
+          panel(
+            "Credentials",
+            button("+ Add credential", () => credentialModal(), "primary"),
+            table(
+              ["Name", "Type", ""],
+              credentials.map((c) =>
+                tr([
+                  c.name,
+                  c.kind,
+                  row(
+                    button("Replace", () => credentialModal(c)),
+                    button(
+                      "Revoke",
+                      async () => {
+                        if (confirm("Revoke " + c.name + "?")) {
+                          await api("/credentials/" + c.id, "DELETE");
+                          await settings();
+                        }
+                      },
+                      "danger",
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          panel(
+            "Networking & Proxy",
+            el("p", `Mode: ${s.proxy_mode} · Gateway: ${s.gateway_host}`),
+          ),
+          panel(
+            "Security",
+            button("Change administrator password", () =>
+              modal(
+                "Change password",
+                [
+                  field("current_password", "Current password", "", "password"),
+                  field("password", "New password", "", "password"),
+                ],
+                async (v) => {
+                  await api("/auth/password", "POST", v);
+                  notify("Password changed");
+                },
+              ),
+            ),
+          ),
+        );
+      }
+      let reportHours = 24,
+        reportServer = "",
+        reportApp = "",
+        reportFrom = "",
+        reportTo = "";
+      function graph(series) {
+        const c = el("canvas");
+        c.width = 900;
+        c.height = 260;
+        c.style.width = "100%";
+        const ctx = c.getContext("2d");
+        c.setAttribute("role", "img");
+        c.setAttribute("aria-label", "Time series of recorded activity");
+        const totals = new Map();
+        for (const v of series) totals.set(v.application, (totals.get(v.application) || 0) + v.requests);
+        const groups = [...totals].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name])=>name);
+        if(totals.size>groups.length) groups.push("Others");
+        const data = new Map();
+        for(const v of series) {
+          const name=groups.includes(v.application)?v.application:"Others";
+          const key=JSON.stringify([name,v.bucket]);
+          data.set(key,(data.get(key)||0)+v.requests);
+        }
+        const buckets = [...new Set(series.map(v=>v.bucket))].sort((a,b)=>a-b);
+        const max = Math.max(1,...data.values());
+        const colors = [
+          "#22d3ee",
+          "#22c55e",
+          "#a78bfa",
+          "#f59e0b",
+          "#38bdf8",
+          "#fb7185",
+        ];
+        ctx.fillStyle = "#9eb0c3";
+        ctx.font = "12px system-ui";
+        for (let i = 0; i <= 4; i++) {
+          const y = 20 + i * 52;
+          ctx.strokeStyle = "#34475a";
+          ctx.beginPath();
+          ctx.moveTo(44, y);
+          ctx.lineTo(890, y);
+          ctx.stroke();
+          ctx.fillText(Math.round(max * (1 - i / 4)), 4, y + 4);
+        }
+        groups.forEach((name, i) => {
+          ctx.strokeStyle = colors[i % colors.length];
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          buckets.forEach((b, j) => {
+            const value = data.get(JSON.stringify([name,b])) || 0;
+            const x = 44 + (b-buckets[0])*846/Math.max(1,buckets.at(-1)-buckets[0]),
+              y = 228 - (value / max) * 208;
+            j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          });
+          ctx.stroke();
+          ctx.fillText(name, 44 + i * 105, 248);
+        });
+        return c;
+      }
+      async function reports() {
+        const [{ applications: aa }, { servers: ss }] = await Promise.all([
+          api("/applications"),
+          api("/servers"),
+        ]);
+        const filters = row(
+          field("hours", "Period", String(reportHours), "text", [
+            ["1", "Last hour"],
+            ["24", "Last 24 hours"],
+            ["168", "Last 7 days"],
+            ["720", "Last 30 days"],
+            ["0", "Custom"],
+          ]),
+          field("server", "Server", reportServer, "text", [
+            ["", "All servers"],
+            ...ss.map((s) => [s.id, s.name]),
+          ]),
+          field("app", "Application", reportApp, "text", [
+            ["", "All applications"],
+            ...aa.map((a) => [a.id, a.name]),
+          ]),
+        );
+        filters.onchange = (e) => {
+          const target = e.target;
+          if (target.name === "hours") reportHours = Number(target.value);
+          if (target.name === "server") reportServer = target.value;
+          if (target.name === "app") reportApp = target.value;
+          if (target.name === "from") reportFrom = target.value;
+          if (target.name === "to") reportTo = target.value;
+          reports();
+        };
+        const query = new URLSearchParams({
+          from: String(Math.floor(reportHours===0 && reportFrom?Date.parse(reportFrom)/1000:Date.now()/1000-(reportHours||24)*3600)),
+        });
+        if(reportHours===0 && reportTo) query.set("to",String(Math.floor(Date.parse(reportTo)/1000)));
+        if (reportServer) query.set("server_id", reportServer);
+        if (reportApp) query.set("application_id", reportApp);
+        const [h, w, l] = await Promise.all([
+          api("/reports/http?" + query),
+          api("/reports/workers?" + query),
+          api("/reports/access-logs?" + query),
+        ]);
+        const t = h.total;
+        content.replaceChildren(
+          heading("Reports"),
+          filters,
+          row(
+            panel("Total requests", el("h2", String(t.requests))),
+            panel(
+              "Error rate",
+              el(
+                "h2",
+                t.requests
+                  ? ((t.errors / t.requests) * 100).toFixed(2) + "%"
+                  : "—",
+              ),
+            ),
+            panel(
+              "P95 latency",
+              el("h2", h.p95_ms != null ? h.p95_ms + " ms" : "—"),
+            ),
+            panel(
+              "Worker executions",
+              el("h2", String(w.workers.reduce((s, p) => s + p.executions, 0))),
+            ),
+          ),
+          el("p", h.coverage + " · Dropped samples: " + h.dropped, "muted"),
+          panel(
+            "HTTP requests over time",
+            h.series.length
+              ? graph(h.series)
+              : el("p", "No traffic observed in this period", "empty"),
+          ),
+          panel(
+            "Top sites",
+            table(
+              ["Domain", "Application", "Requests", "Errors", "Avg latency"],
+              h.sites.map((s) =>
+                tr([
+                  s.domain || "Direct endpoint",
+                  s.application,
+                  s.requests,
+                  s.errors,
+                  Math.round(s.duration_ms / s.requests) + " ms",
+                ]),
+              ),
+            ),
+          ),
+          panel("Worker execution runtime over time (seconds)",w.series.length?graph(w.series.map(v=>({application:v.outcome,bucket:v.bucket,requests:v.runtime}))):el("p","No executions in this period","empty")),
+          panel(
+            "Worker activity",
+            table(
+              [
+                "Worker",
+                "Mode",
+                "Executions",
+                "Success",
+                "Failure",
+                "Runtime (s)",
+                "Restarts",
+              ],
+              w.workers.map((p) =>
+                tr([
+                  p.name,
+                  p.mode,
+                  p.executions,
+                  p.successes,
+                  p.failures,
+                  p.runtime,
+                  p.restarts,
+                ]),
+              ),
+            ),
+          ),
+          panel(
+            "Recent access logs",
+            table(
+              ["Time", "Domain", "Method", "Status", "Latency"],
+              l.logs.map((v) =>
+                tr([
+                  new Date(v.timestamp * 1000).toLocaleString(),
+                  v.domain || "Direct endpoint",
+                  v.method,
+                  v.status,
+                  v.duration_ms + " ms",
+                ]),
+              ),
+            ),
+          ),
+        );
+      }
 
-load().catch(e=>notify(e.message,true));
-</script></body></html>
+      load().catch((e) => notify(e.message, true));
+    </script>
+  </body>
+</html>

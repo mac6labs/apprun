@@ -10,8 +10,8 @@ use std::sync::Arc;
 use crate::app_state::SharedState;
 use crate::auth::extract_user_id;
 use crate::services::DeploymentService;
-use apprun_core::models::Deployment;
 use apprun_core::crypto;
+use apprun_core::models::Deployment;
 use apprun_db::repositories::{ApplicationRepository, DeployKeyRepository, DeploymentRepository};
 
 pub fn router() -> Router<SharedState> {
@@ -71,8 +71,13 @@ async fn trigger_deployment(
         {
             // Decrypt private key
             let secret_key = state.config.get_secret_key();
-            let decrypted = crypto::decrypt(&key.private_key_encrypted, &secret_key)
-                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Decryption failed: {}", e)))?;
+            let decrypted =
+                crypto::decrypt(&key.private_key_encrypted, &secret_key).map_err(|e| {
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        format!("Decryption failed: {}", e),
+                    )
+                })?;
             Some(decrypted)
         } else {
             None
@@ -82,8 +87,15 @@ async fn trigger_deployment(
     };
 
     // Create deployment service
-    let docker = state.docker.as_ref()
-        .ok_or_else(|| (StatusCode::SERVICE_UNAVAILABLE, "Docker not available".to_string()))?
+    let docker = state
+        .docker
+        .as_ref()
+        .ok_or_else(|| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Docker not available".to_string(),
+            )
+        })?
         .clone();
 
     let deployment_service = DeploymentService::new(
@@ -145,8 +157,15 @@ async fn cancel_deployment(
 ) -> Result<StatusCode, (StatusCode, String)> {
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
-    let docker = state.docker.as_ref()
-        .ok_or_else(|| (StatusCode::SERVICE_UNAVAILABLE, "Docker not available".to_string()))?
+    let docker = state
+        .docker
+        .as_ref()
+        .ok_or_else(|| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Docker not available".to_string(),
+            )
+        })?
         .clone();
 
     let deployment_service = DeploymentService::new(
@@ -167,15 +186,63 @@ async fn cancel_deployment(
     if cancelled {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err((StatusCode::BAD_REQUEST, "Deployment cannot be cancelled".to_string()))
+        Err((
+            StatusCode::BAD_REQUEST,
+            "Deployment cannot be cancelled".to_string(),
+        ))
     }
 }
 
-async fn rollback(State(state):State<SharedState>,Path(id):Path<String>)->Result<StatusCode,(StatusCode,String)>{
-    let repo=DeploymentRepository::new(state.db.clone());
-    let d=repo.find_by_id(&id).await.map_err(super::processes::internal)?.ok_or((StatusCode::NOT_FOUND,"Release missing".into()))?;
-    if !matches!(d.status, apprun_core::models::DeploymentStatus::Running|apprun_core::models::DeploymentStatus::RolledBack){return Err((StatusCode::BAD_REQUEST,"Release is not successful".into()));}
-    let docker=state.docker.clone().ok_or((StatusCode::SERVICE_UNAVAILABLE,"Docker unavailable".into()))?;
-    tokio::spawn(async move{match crate::services::process_runtime::rollout(&state.db,&docker,&state.gateway,&d.application_id,&d.id,&d.image_tag,&state.config.get_secret_key()).await{Ok(())=>{let _=repo.update_status(&d.id,apprun_core::models::DeploymentStatus::Running).await;},Err(e)=>tracing::error!("Rollback: {}",e)}});
+async fn rollback(
+    State(state): State<SharedState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, (StatusCode, String)> {
+    let repo = DeploymentRepository::new(state.db.clone());
+    let d = repo
+        .find_by_id(&id)
+        .await
+        .map_err(super::processes::internal)?
+        .ok_or((StatusCode::NOT_FOUND, "Release missing".into()))?;
+    if !matches!(
+        d.status,
+        apprun_core::models::DeploymentStatus::Running
+            | apprun_core::models::DeploymentStatus::RolledBack
+    ) {
+        return Err((StatusCode::BAD_REQUEST, "Release is not successful".into()));
+    }
+    let docker = state
+        .docker
+        .clone()
+        .ok_or((StatusCode::SERVICE_UNAVAILABLE, "Docker unavailable".into()))?;
+    docker
+        .inner()
+        .inspect_image(&d.image_tag)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::CONFLICT,
+                "Release image is no longer retained".into(),
+            )
+        })?;
+    tokio::spawn(async move {
+        match crate::services::process_runtime::rollout(
+            &state.db,
+            &docker,
+            &state.gateway,
+            &d.application_id,
+            &d.id,
+            &d.image_tag,
+            &state.config.get_secret_key(),
+        )
+        .await
+        {
+            Ok(()) => {
+                let _ = repo
+                    .update_status(&d.id, apprun_core::models::DeploymentStatus::Running)
+                    .await;
+            }
+            Err(e) => tracing::error!("Rollback: {}", e),
+        }
+    });
     Ok(StatusCode::ACCEPTED)
 }

@@ -18,6 +18,7 @@ pub fn required(value: &str, field: &str, max_len: usize) -> ValidationResult {
 }
 
 /// Validate email format (basic check).
+#[cfg(test)]
 pub fn email(value: &str) -> ValidationResult {
     if value.trim().is_empty() {
         return Err(err("Email is required"));

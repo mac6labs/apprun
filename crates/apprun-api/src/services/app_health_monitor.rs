@@ -42,6 +42,8 @@ async fn check_application_health(
     let health_checks = health_repo.list().await?;
 
     for health_check in health_checks {
+        let managed:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM processes WHERE application_id=?)").bind(&health_check.application_id).fetch_one(db).await?;
+        if managed { continue; }
         // Get the application
         let app = match app_repo.find_by_id(&health_check.application_id).await? {
             Some(app) => app,

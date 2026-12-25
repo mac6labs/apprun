@@ -52,6 +52,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
         ("010_gateway", include_str!("../../../migrations/010_gateway.sql")),
         ("011_workers_reports", include_str!("../../../migrations/011_workers_reports.sql")),
         ("012_credentials_sources", include_str!("../../../migrations/012_credentials_sources.sql")),
+        ("013_reporting_details", include_str!("../../../migrations/013_reporting_details.sql")),
     ];
 
     // If tracking table was just created but the DB already has tables,
@@ -86,18 +87,16 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
             continue;
         }
 
-        for statement in migration_sql.split(';') {
-            let stmt = statement.trim();
-            if !stmt.is_empty() {
-                sqlx::query(stmt).execute(pool).await?;
-            }
+        if *name == "001_initial" {
+            // The initial migration contains journal_mode, which SQLite only allows outside a transaction.
+            for statement in migration_sql.split(';').map(str::trim).filter(|s| !s.is_empty()) { sqlx::query(statement).execute(pool).await?; }
+            sqlx::query("INSERT INTO _migrations (name) VALUES (?)").bind(name).execute(pool).await?;
+        } else {
+            let mut tx=pool.begin().await?;
+            for statement in migration_sql.split(';').map(str::trim).filter(|s| !s.is_empty()) { sqlx::query(statement).execute(&mut *tx).await?; }
+            sqlx::query("INSERT INTO _migrations (name) VALUES (?)").bind(name).execute(&mut *tx).await?;
+            tx.commit().await?;
         }
-
-        sqlx::query("INSERT INTO _migrations (name) VALUES (?)")
-            .bind(name)
-            .execute(pool)
-            .await?;
-
         info!("Migration applied: {}", name);
     }
 

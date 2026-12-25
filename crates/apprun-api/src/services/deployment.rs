@@ -3,13 +3,13 @@ use apprun_core::models::{AppStatus, Application, Deployment, DeploymentStatus, 
 use apprun_db::repositories::{ApplicationRepository, DeploymentRepository};
 use apprun_docker::{DockerClient, ContainerConfig};
 use apprun_git::GitService;
-use apprun_proxy::{CaddyClient, RouteSpec};
+use apprun_proxy::CaddyClient;
 use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::broadcast;
-use tracing::{error, warn};
+use tracing::error;
 
 pub struct DeploymentService {
     db: SqlitePool,
@@ -134,7 +134,7 @@ impl DeploymentService {
         db: SqlitePool,
         gateway: super::gateway::Gateway,
         docker: Arc<DockerClient>,
-        caddy: Option<Arc<CaddyClient>>,
+        _caddy: Option<Arc<CaddyClient>>,
         _base_domain: String,
         secret_key: [u8; 32],
         ws_broadcast: broadcast::Sender<WsEvent>,
@@ -198,13 +198,6 @@ impl DeploymentService {
         super::process_runtime::rollout(&db, &docker, &gateway, &application.id, &deployment_id, &image_tag, &secret_key).await?;
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Running).await?;
         ApplicationRepository::new(db.clone()).update_status(&application.id, AppStatus::Running).await?;
-        if let Some(caddy) = caddy {
-            let routes: Vec<(String, i64, bool)> = sqlx::query_as("SELECT d.domain,r.port,d.wildcard FROM domains d JOIN port_reservations r ON r.process_id=COALESCE(d.process_id,d.application_id) WHERE d.application_id=?").bind(&application.id).fetch_all(&db).await?;
-            for (domain, port, wildcard) in routes {
-                let spec = RouteSpec { tls: caddy.tls_mode_for(&domain), domain, wildcard, upstream: format!("{}:{}", gateway.config.advertised_host, port) };
-                if let Err(e) = caddy.persist_route_spec(&spec) { warn!("Caddy route: {}", e); }
-            }
-        }
         send_log("Deployment completed successfully".into()).await;
         let _ = ws_broadcast.send(WsEvent::DeploymentStatus { deployment_id: deployment_id.clone(), app_id: application.id.clone(), status: DeploymentStatus::Running });
         if let Some(path)=context_path {let _=tokio::fs::remove_dir_all(path).await;}

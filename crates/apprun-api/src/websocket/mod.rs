@@ -15,6 +15,7 @@ use tracing::{info, warn};
 
 use crate::app_state::SharedState;
 use crate::auth::validate_token;
+use crate::auth::middleware::{AuthenticatedSession,session_revoked};
 use apprun_core::models::WsEvent;
 
 // Client message types (from browser to server)
@@ -125,6 +126,7 @@ impl ConnectionManager {
 pub async fn websocket_handler(
     ws: WebSocketUpgrade,
     headers: HeaderMap,
+    axum::Extension(session): axum::Extension<AuthenticatedSession>,
     State(state): State<SharedState>,
 ) -> Response {
     // Validate JWT token
@@ -146,10 +148,10 @@ pub async fn websocket_handler(
 
     info!("WebSocket connection established for user: {}", user_id);
 
-    ws.on_upgrade(move |socket| handle_socket(socket, user_id, state))
+    ws.on_upgrade(move |socket| handle_socket(socket, user_id, state, session))
 }
 
-async fn handle_socket(socket: WebSocket, user_id: String, state: SharedState) {
+async fn handle_socket(socket: WebSocket, user_id: String, state: SharedState, session: AuthenticatedSession) {
     let (mut sender, mut receiver) = socket.split();
     let conn_id = uuid::Uuid::new_v4().to_string();
 
@@ -252,6 +254,7 @@ async fn handle_socket(socket: WebSocket, user_id: String, state: SharedState) {
     tokio::select! {
         _ = &mut send_task => recv_task.abort(),
         _ = &mut recv_task => send_task.abort(),
+        _ = session_revoked(&state,&session) => { send_task.abort(); recv_task.abort(); },
     }
 
     info!("WebSocket connection closed for user: {}", user_id);

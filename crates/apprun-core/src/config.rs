@@ -139,9 +139,9 @@ impl AppConfig {
     ///   PLOYER_TOKEN_EXPIRY_HOURS, PLOYER_DOCKER_SOCKET, PLOYER_CADDY_URL
     pub fn from_env() -> Self {
         let mut cfg = Self::default();
-        if !std::path::Path::new("ployer.db").exists() {
-            cfg.database.url = "sqlite://apprun.db?mode=rwc".into();
-        }
+        cfg.database.url = if std::path::Path::new("/data").is_dir() {
+            if std::path::Path::new("/data/ployer.db").exists() {"sqlite:///data/ployer.db?mode=rwc"} else {"sqlite:///data/apprun.db?mode=rwc"}
+        } else if std::path::Path::new("ployer.db").exists() {"sqlite://ployer.db?mode=rwc"} else {"sqlite://apprun.db?mode=rwc"}.into();
         let env = |key: &str| std::env::var(format!("APPRUN_{key}")).or_else(|_| std::env::var(format!("PLOYER_{key}")));
 
         if let Ok(v) = env("HOST")            { cfg.server.host = v; }

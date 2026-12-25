@@ -281,12 +281,6 @@ async fn delete_application(
     let settings = SettingsRepository::new(state.db.clone());
     if settings.default_app_id().await.ok().flatten().as_deref() == Some(id.as_str()) {
         let _ = settings.set_default_app_id("").await;
-        if state.config.gateway.proxy_mode == "managed_caddy" {
-        if let Err(e) = state.caddy.remove_default_route() {
-            tracing::warn!("Failed to remove default-app Caddy route: {}", e);
-        }
-    }
-
     }
     Ok(StatusCode::NO_CONTENT)
 }

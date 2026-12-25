@@ -17,6 +17,8 @@ pub struct Process {
     pub schedule: Option<String>,
     pub timezone: String,
     pub timeout_seconds: i64,
+    pub restart_policy: String,
+    pub stop_grace_seconds: i64,
     pub active_release_id: Option<String>,
 }
 
@@ -29,4 +31,5 @@ pub struct Replica {
     pub address: Option<String>,
     pub status: String,
     pub started_at: i64,
+    pub restart_count: i64,
 }

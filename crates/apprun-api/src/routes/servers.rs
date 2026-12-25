@@ -73,13 +73,15 @@ async fn create_server(
         return Err((StatusCode::BAD_REQUEST, "Name and host are required".to_string()));
     }
 
+    let ssh_key=req.ssh_key.as_deref().filter(|v|!v.is_empty()).map(|v|apprun_core::crypto::encrypt(v,&state.config.get_secret_key())).transpose().map_err(super::processes::internal)?;
+    let ssh_key=ssh_key.map(|v|format!("enc:{v}"));
     let repo = ServerRepository::new(state.db.clone());
     let server = repo.create(
         &req.name,
         &req.host,
         req.port,
         &req.username,
-        req.ssh_key.as_deref(),
+        ssh_key.as_deref(),
         req.is_local,
     )
     .await
@@ -135,7 +137,8 @@ async fn update_server(
     let host = req.host.as_deref().unwrap_or(&existing.host);
     let port = req.port.unwrap_or(existing.port);
     let username = req.username.as_deref().unwrap_or(&existing.username);
-    let ssh_key = req.ssh_key.as_deref().or(existing.ssh_key_encrypted.as_deref());
+    let replacement=req.ssh_key.as_deref().filter(|v|!v.is_empty()).map(|v|apprun_core::crypto::encrypt(v,&state.config.get_secret_key())).transpose().map_err(super::processes::internal)?.map(|v|format!("enc:{v}"));
+    let ssh_key=replacement.as_deref().or(existing.ssh_key_encrypted.as_deref());
     let is_local = req.is_local.unwrap_or(existing.is_local);
 
     let server = repo.update(&id, name, host, port, username, ssh_key, is_local)
@@ -160,6 +163,8 @@ async fn delete_server(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
         .ok_or_else(|| (StatusCode::NOT_FOUND, "Server not found".to_string()))?;
 
+    let in_use:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM applications WHERE server_id=?) OR EXISTS(SELECT 1 FROM servers WHERE id=? AND is_local=1)").bind(&id).bind(&id).fetch_one(&state.db).await.map_err(super::processes::internal)?;
+    if in_use{return Err((StatusCode::CONFLICT,"Server is local or contains applications".into()));}
     repo.delete(&id).await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
@@ -214,12 +219,13 @@ async fn validate_server(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
         .ok_or_else(|| (StatusCode::NOT_FOUND, "Server not found".to_string()))?;
 
+    let key=crate::services::health_monitor::decode_key(server.ssh_key_encrypted.as_deref(),&state.config.get_secret_key()).map_err(super::processes::internal)?;
     // Test connection
     let reachable = ServerManager::test_ssh_connection(
         &server.host,
         server.port,
         &server.username,
-        server.ssh_key_encrypted.as_deref(),
+        key.as_deref(),
     )
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;

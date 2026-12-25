@@ -91,3 +91,7 @@ apprun-git = { path = "crates/apprun-git" }
 apprun-server = { path = "crates/apprun-server" }
 apprun-api = { path = "crates/apprun-api" }
 apprun-templates = { path = "crates/apprun-templates" }
+
+[profile.release]
+strip = true
+lto = "thin"

@@ -1,7 +1,5 @@
 # Build artifacts
 target/
-frontend/build/
-frontend/node_modules/
 
 # Database files (not baked into image)
 *.db
@@ -25,6 +23,8 @@ frontend/node_modules/
 README.md
 PROGRESS.md
 DOCUMENTATION.md
+HANDOFF.md
+docs/
 
 # CI
 .github/

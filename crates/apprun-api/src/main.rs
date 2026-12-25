@@ -173,6 +173,10 @@ fn build_cors(allowed_origins: &str) -> CorsLayer {
 }
 
 async fn start_server(config: AppConfig) -> Result<()> {
+    if config.auth.jwt_secret == "change-me-in-production" || config.auth.jwt_secret.trim().is_empty() {
+        anyhow::bail!("Set APPRUN_JWT_SECRET to a persistent random secret (or the existing legacy encryption secret)");
+    }
+    if !matches!(config.gateway.proxy_mode.as_str(),"external"|"none"|"managed_caddy") || config.gateway.range_start>config.gateway.range_end || config.gateway.range_start==0 {anyhow::bail!("Invalid gateway configuration");}
     // Database
     let pool = apprun_db::create_pool(&config.database.url).await?;
     apprun_db::run_migrations(&pool).await?;
@@ -214,29 +218,6 @@ async fn start_server(config: AppConfig) -> Result<()> {
         caddy.set_cf_token(Some(token));
     }
 
-    // Self-heal Caddy upstreams: after a reboot, managed containers restart on
-    // new ephemeral host ports while apps.caddy still points at the old port —
-    // every request 502s. Re-point each app's routes at its live port so
-    // routing survives reboots/restarts (INC-2026-08-20-slw-homes-502).
-    if config.gateway.proxy_mode == "managed_caddy" {
-    if let Some(ref docker_client) = docker {
-        match services::caddy_reconcile::reconcile_caddy_upstreams(
-            &pool,
-            docker_client,
-            &caddy,
-            &config.server.base_domain,
-        )
-        .await
-        {
-            Ok(n) if n > 0 => {
-                info!("Caddy upstream reconcile: repointed {} route(s) to live ports", n)
-            }
-            Ok(_) => {}
-            Err(e) => tracing::warn!("Caddy upstream reconcile failed: {}", e),
-        }
-    }
-
-    }
     // Detect this server's public IP once, in the background, so the settings
     // UI can show what a custom dashboard domain's A record must point at (and
     // so Ployer can write that record itself via Cloudflare). A user-supplied
@@ -252,12 +233,15 @@ async fn start_server(config: AppConfig) -> Result<()> {
     // Build shared state
     let state = app_state::AppState::new(pool.clone(), docker, caddy, config);
 
+    sqlx::query("UPDATE replicas SET status='starting' WHERE status='healthy'").execute(&state.db).await?;
+    sqlx::query("UPDATE deployments SET status='failed',finished_at=? WHERE status IN ('queued','cloning','building','deploying')").bind(chrono::Utc::now().to_rfc3339()).execute(&state.db).await?;
     state.gateway.restore().await?;
     services::process_runtime::spawn_reconciler(state.clone());
     services::workers::spawn_scheduler(state.clone());
+    services::managed_proxy::spawn(state.clone());
 
     // Start health monitors
-    services::health_monitor::spawn_health_monitor(pool.clone(), state.ws_broadcast.clone());
+    services::health_monitor::spawn_health_monitor(pool.clone(), state.ws_broadcast.clone(), state.config.get_secret_key());
     services::app_health_monitor::spawn_app_health_monitor(
         pool.clone(),
         state.docker.clone(),

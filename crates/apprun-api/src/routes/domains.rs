@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 use crate::app_state::SharedState;
 use crate::auth::extract_user_id;
 use apprun_core::models::Domain;
-use apprun_db::repositories::{ApplicationRepository, DomainRepository};
+use apprun_db::repositories::DomainRepository;
 
-use crate::services::caddy_reconcile::apply_domain_route;
+
 
 pub fn router() -> Router<SharedState> {
     Router::new()
@@ -57,17 +57,6 @@ struct VerifyDomainResponse {
 
 /// Write `domain`'s Caddy route for a running app. Best effort: a stopped app
 /// (or no Docker) leaves it to the next deploy, which always rewrites routes.
-async fn refresh_route(state: &SharedState, app_id: &str, domain: &str, wildcard: bool) {
-    if state.config.gateway.proxy_mode != "managed_caddy" { return; }
-    let port:Option<i64>=sqlx::query_scalar("SELECT r.port FROM domains d JOIN port_reservations r ON r.process_id=COALESCE(d.process_id,d.application_id) WHERE d.application_id=? AND d.domain=?").bind(app_id).bind(domain).fetch_optional(&state.db).await.ok().flatten();
-    if let Some(port)=port {let spec=apprun_proxy::RouteSpec{domain:domain.into(),wildcard,tls:state.caddy.tls_mode_for(domain),upstream:format!("{}:{}",state.config.gateway.advertised_host,port)};if let Err(e)=state.caddy.persist_route_spec(&spec){tracing::warn!("Caddy route: {}",e);}return;}
-    let app = match ApplicationRepository::new(state.db.clone()).find_by_id(app_id).await {
-        Ok(Some(app)) => app,
-        _ => return,
-    };
-    apply_domain_route(state.docker.as_deref(), &state.caddy, &app, domain, wildcard).await;
-}
-
 async fn list_domains(
     State(state): State<SharedState>,
     headers: HeaderMap,
@@ -153,7 +142,7 @@ async fn add_domain(
     if process.is_some(){sqlx::query("UPDATE domains SET process_id=? WHERE id=?").bind(process_id).bind(&domain.id).execute(&state.db).await.map_err(super::processes::internal)?;}
     // Route the domain now if the app is running; otherwise the next deploy
     // writes it once the container's host port is known.
-    refresh_route(&state, &app_id, &domain.domain, domain.wildcard).await;
+
 
     Ok((StatusCode::CREATED, Json(DomainResponse { domain })))
 }
@@ -183,12 +172,6 @@ async fn remove_domain(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    if state.config.gateway.proxy_mode == "managed_caddy" {
-    if let Err(e) = state.caddy.remove_route(&domain) {
-        tracing::warn!("Failed to remove Caddy route for {}: {}", domain, e);
-    }
-
-    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -290,7 +273,7 @@ async fn set_wildcard_domain(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     // Rewrite the route with/without `*.<domain>` now if the app is running.
-    refresh_route(&state, &app_id, &domain_record.domain, req.wildcard).await;
+
     Ok(StatusCode::NO_CONTENT)
 }
 

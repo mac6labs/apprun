@@ -10,9 +10,11 @@ services:
       - ployer-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      APPRUN_DATABASE_URL: "sqlite:///data/ployer.db?mode=rwc"
       APPRUN_JWT_SECRET: "${APPRUN_JWT_SECRET:-${PLOYER_JWT_SECRET:?Set APPRUN_JWT_SECRET}}"
-      APPRUN_PROXY_MODE: "external"
+      APPRUN_ROUTE_TOKEN: "${APPRUN_ROUTE_TOKEN:-}"
+      APPRUN_PROXY_MODE: "${APPRUN_PROXY_MODE:-external}"
+      APPRUN_CADDY_URL: "${APPRUN_CADDY_URL:-http://localhost:2019}"
+      APPRUN_CADDY_SERVER: "${APPRUN_CADDY_SERVER:-srv0}"
       APPRUN_APP_NETWORK: "apprun"
       APPRUN_GATEWAY_BIND: "0.0.0.0"
       APPRUN_GATEWAY_HOST: "apprun"

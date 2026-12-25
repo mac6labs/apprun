@@ -1,5 +1,5 @@
 [env]
-DATABASE_URL = "sqlite://ployer.db?mode=rwc"
+SQLX_OFFLINE = "true"
 
 [alias]
-dev = "run --bin ployer -- start"
+dev = "run --bin apprun -- start"

@@ -1,6 +1,6 @@
 use anyhow::Result;
-use chrono::Utc;
 use apprun_core::models::{Deployment, DeploymentStatus};
+use chrono::Utc;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -138,25 +138,20 @@ impl DeploymentRepository {
             None
         };
 
-        if let Some(finished) = &finished_at {
-            sqlx::query!(
-                "UPDATE deployments SET status = ?, finished_at = ? WHERE id = ?",
-                status_str,
-                finished,
-                id
-            )
-            .execute(&self.pool)
-            .await?;
+        let changed = if let Some(finished) = &finished_at {
+            sqlx::query("UPDATE deployments SET status = ?, finished_at = ? WHERE id = ? AND status <> 'cancelled'")
+                .bind(status_str).bind(finished).bind(id).execute(&self.pool).await?.rows_affected()
         } else {
-            sqlx::query!(
-                "UPDATE deployments SET status = ? WHERE id = ?",
-                status_str,
-                id
-            )
-            .execute(&self.pool)
-            .await?;
+            sqlx::query("UPDATE deployments SET status = ? WHERE id = ? AND status <> 'cancelled'")
+                .bind(status_str)
+                .bind(id)
+                .execute(&self.pool)
+                .await?
+                .rows_affected()
+        };
+        if changed == 0 {
+            anyhow::bail!("Deployment has been cancelled or removed");
         }
-
         Ok(())
     }
 

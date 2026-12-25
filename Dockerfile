@@ -1,6 +1,6 @@
 FROM rust:1.91.1-alpine AS chef
 
-RUN apk add --no-cache sqlite sqlite-dev pkgconfig openssl-dev musl-dev
+RUN apk add --no-cache sqlite-dev pkgconfig openssl-dev musl-dev
 RUN --network=host cargo install cargo-chef --version 0.1.79 --locked
 
 ENV RUSTFLAGS="-C target-feature=-crt-static"
@@ -14,6 +14,7 @@ FROM chef AS planner
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
 COPY frontend/index.html ./frontend/index.html
+COPY migrations/ ./migrations/
 RUN cargo chef prepare --recipe-path recipe.json
 
 # ─────────────────────────────────────────────
@@ -23,20 +24,17 @@ FROM chef AS builder
 
 COPY --from=planner /app/recipe.json recipe.json
 # This layer is cached as long as Cargo.toml/Cargo.lock don't change
-RUN --network=host cargo chef cook --release --recipe-path recipe.json
+RUN --network=host cargo chef cook --release --locked --recipe-path recipe.json
 
 # Now copy source and build only your code
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
 COPY migrations/ ./migrations/
 
-# Create a temporary SQLite database so sqlx can validate queries at compile time
-RUN sqlite3 ployer.db "" && \
-    for f in migrations/*.sql; do sqlite3 ployer.db < "$f"; done
-
+COPY .sqlx/ ./.sqlx/
 COPY frontend/index.html ./frontend/index.html
 
-RUN --network=host DATABASE_URL="sqlite://ployer.db" cargo build --release --bin apprun
+RUN --network=host SQLX_OFFLINE=true cargo build --release --locked --bin apprun
 
 # ─────────────────────────────────────────────
 # Stage 5: Minimal runtime image
@@ -58,8 +56,6 @@ COPY config/ ./config/
 VOLUME ["/data"]
 
 EXPOSE 3001
-
-ENV APPRUN_DATABASE_URL="sqlite:///data/ployer.db?mode=rwc"
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:3001/api/v1/health || exit 1
