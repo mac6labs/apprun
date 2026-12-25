@@ -33,6 +33,7 @@ impl ApplicationRepository {
         let status = AppStatus::Idle.as_str();
         let strategy = build_strategy.as_str();
 
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "INSERT INTO applications (id, name, server_id, git_url, git_branch, build_strategy, dockerfile_path, port, status, auto_deploy, cpu_limit, memory_limit, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -51,8 +52,13 @@ impl ApplicationRepository {
         .bind(memory_limit)
         .bind(&now)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        if strategy != "docker_compose" {
+            sqlx::query("INSERT INTO processes(id, application_id, name, kind, container_port, cpu_limit, memory_limit) VALUES (?, ?, 'web', 'http', ?, ?, ?)")
+                .bind(&id).bind(&id).bind(port.map(i64::from)).bind(cpu_limit).bind(memory_limit).execute(&mut *tx).await?;
+        }
+        tx.commit().await?;
 
         self.find_by_id(&id).await?
             .ok_or_else(|| anyhow::anyhow!("Failed to retrieve created application"))

@@ -1,0 +1,65 @@
+use axum::{extract::{Path, State}, http::StatusCode, routing::{get, patch}, Json, Router};
+use apprun_core::models::Process;
+use apprun_db::repositories::ProcessRepository;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use crate::app_state::SharedState;
+
+pub fn router() -> Router<SharedState> {
+    Router::new().route("/applications/:id/processes", get(list).post(create))
+        .route("/processes/:id", patch(update))
+}
+pub type Error = (StatusCode, String);
+pub fn internal(e: impl std::fmt::Display) -> Error { (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()) }
+fn invalid(e: &str) -> Error { (StatusCode::BAD_REQUEST, e.into()) }
+pub async fn find(state: &SharedState, id: &str) -> Result<Process, Error> {
+    ProcessRepository::new(state.db.clone()).find(id).await.map_err(internal)?.ok_or((StatusCode::NOT_FOUND, "Process not found".into()))
+}
+async fn list(State(state): State<SharedState>, Path(id): Path<String>) -> Result<Json<Value>, Error> {
+    let repo = ProcessRepository::new(state.db.clone());
+    let mut rows = Vec::new();
+    for process in repo.list(&id).await.map_err(internal)? {
+        let replicas = repo.replicas(&process.id).await.map_err(internal)?;
+        rows.push(json!({"process": process, "replicas": replicas}));
+    }
+    Ok(Json(json!({"processes": rows})))
+}
+#[derive(Deserialize, Default)]
+struct Input {
+    name: Option<String>, kind: Option<String>, mode: Option<String>, command: Option<Vec<String>>,
+    container_port: Option<i64>, desired_replicas: Option<i64>, health_path: Option<String>,
+    cpu_limit: Option<f64>, memory_limit: Option<i64>, schedule: Option<String>,
+    timezone: Option<String>, timeout_seconds: Option<i64>,
+}
+fn apply(p: &mut Process, input: Input) -> Result<(), Error> {
+    if let Some(v) = input.name { p.name = v; }
+    if let Some(v) = input.kind { p.kind = v; }
+    if let Some(v) = input.mode { p.mode = v; }
+    if let Some(v) = input.command { p.command = if v.is_empty() { None } else { Some(serde_json::to_string(&v).map_err(internal)?) }; }
+    if let Some(v) = input.container_port { p.container_port = Some(v); }
+    if let Some(v) = input.desired_replicas { p.desired_replicas = v; }
+    if let Some(v) = input.health_path { p.health_path = v; }
+    if let Some(v) = input.cpu_limit { p.cpu_limit = Some(v); }
+    if let Some(v) = input.memory_limit { p.memory_limit = Some(v); }
+    if let Some(v) = input.schedule { p.schedule = Some(v); }
+    if let Some(v) = input.timezone { p.timezone = v; }
+    if let Some(v) = input.timeout_seconds { p.timeout_seconds = v; }
+    if p.name.trim().is_empty() || p.name.len() > 100 { return Err(invalid("Process name required")); }
+    if !matches!(p.kind.as_str(), "http" | "worker") || !matches!(p.mode.as_str(), "continuous" | "scheduled" | "on_demand") { return Err(invalid("Invalid process type or mode")); }
+    if p.kind == "http" { p.mode = "continuous".into(); } else { p.container_port = None; }
+    if !(1..=32).contains(&p.desired_replicas) || p.container_port.is_some_and(|v| !(1..=65535).contains(&v)) || p.timeout_seconds <= 0 || !p.health_path.starts_with('/') { return Err(invalid("Invalid process limits or health path")); }
+    if p.mode == "scheduled" && p.schedule.as_deref().unwrap_or_default().trim().is_empty() { return Err(invalid("Schedule required")); }
+    Ok(())
+}
+async fn create(State(state): State<SharedState>, Path(id): Path<String>, Json(input): Json<Input>) -> Result<Json<Process>, Error> {
+    let mut p = Process { id: uuid::Uuid::new_v4().to_string(), application_id: id, name: String::new(), kind: "http".into(), mode: "continuous".into(), command: None, container_port: None, desired_replicas: 1, enabled: true, health_path: "/".into(), cpu_limit: None, memory_limit: None, schedule: None, timezone: "UTC".into(), timeout_seconds: 1800, active_release_id: None };
+    apply(&mut p, input)?;
+    ProcessRepository::new(state.db.clone()).save(&p).await.map_err(internal)?;
+    Ok(Json(p))
+}
+async fn update(State(state): State<SharedState>, Path(id): Path<String>, Json(input): Json<Input>) -> Result<Json<Process>, Error> {
+    let mut p = find(&state, &id).await?;
+    apply(&mut p, input)?;
+    ProcessRepository::new(state.db.clone()).save(&p).await.map_err(internal)?;
+    Ok(Json(p))
+}

@@ -23,3 +23,6 @@ pub use webhook::WebhookRepository;
 pub use health_check::HealthCheckRepository;
 pub use container_stats::ContainerStatsRepository;
 pub use settings::SettingsRepository;
+
+pub mod process;
+pub use process::ProcessRepository;

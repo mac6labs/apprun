@@ -50,8 +50,8 @@ impl DeploymentService {
     ) -> Result<Deployment> {
         let deployment_repo = DeploymentRepository::new(self.db.clone());
 
-        // Fixed image tag per app — always overwrite :latest
-        let image_tag = format!("ployer-{}:latest", application.slug());
+        // Keep each release image immutable.
+        let image_tag = format!("apprun-{}:{}", application.id, uuid::Uuid::new_v4().simple());
         let deployment = deployment_repo
             .create(
                 &application.id,
@@ -186,6 +186,7 @@ impl DeploymentService {
         // Stream build logs
         while let Some(log_line) = build_logs.recv().await {
             send_log(log_line.trim().to_string()).await;
+            if log_line.starts_with("ERROR:") { return Err(anyhow!("Docker image build failed")); }
         }
 
         send_log("Build completed successfully".to_string()).await;
@@ -398,6 +399,12 @@ impl DeploymentService {
         }
 
         // Step 6: Mark deployment as running and update application status
+        let mut tx = db.begin().await?;
+        sqlx::query("DELETE FROM replicas WHERE process_id = ?").bind(&application.id).execute(&mut *tx).await?;
+        sqlx::query("UPDATE processes SET active_release_id = ?, container_port = ? WHERE id = ?").bind(&deployment_id).bind(effective_port.map(i64::from)).bind(&application.id).execute(&mut *tx).await?;
+        sqlx::query("INSERT INTO replicas (id, process_id, release_id, container_id, status) SELECT ?, id, ?, ?, 'running' FROM processes WHERE id = ?")
+            .bind(uuid::Uuid::new_v4().to_string()).bind(&deployment_id).bind(&container_id).bind(&application.id).execute(&mut *tx).await?;
+        tx.commit().await?;
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Running).await?;
         ApplicationRepository::new(db.clone())
             .update_status(&application.id, AppStatus::Running).await?;

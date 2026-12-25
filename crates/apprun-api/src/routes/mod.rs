@@ -1,3 +1,4 @@
+pub mod processes;
 pub mod health;
 pub mod auth;
 pub mod servers;
@@ -25,6 +26,7 @@ pub fn api_router() -> Router<SharedState> {
         .nest("/networks", containers::networks_router())
         .nest("/volumes", containers::volumes_router())
         .nest("/applications", applications::router())
+        .merge(processes::router())
         .merge(deployments::app_deploy_router())
         .merge(domains::router())
         .merge(webhooks::router())
