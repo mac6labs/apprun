@@ -52,6 +52,8 @@ struct CreateApplicationRequest {
     compose_content: Option<String>,
     compose_path: Option<String>,
     process_kind: Option<String>,
+    hostnames: Option<Vec<String>>,
+    published_port: Option<u16>,
 }
 
 fn default_branch() -> String {
@@ -142,6 +144,17 @@ async fn create_application(
         validation::port(p)?;
     }
 
+    if let Some(ref env_vars) = req.env_vars {
+        for key in env_vars.keys() {
+            validation::env_key(key)?;
+        }
+    }
+
+    let hostnames = req.hostnames.unwrap_or_default();
+    let uses_gateway = !hostnames.is_empty() || req.published_port.is_some();
+    if uses_gateway && (req.process_kind.as_deref() == Some("worker") || req.build_strategy.as_str() == "docker_compose") {
+        return Err((StatusCode::BAD_REQUEST, "Only HTTP processes have domains and published ports".into()));
+    }
     let repo = ApplicationRepository::new(state.db.clone());
 
     // Create application
@@ -178,6 +191,19 @@ async fn create_application(
                 .create(&app.id, &key, &encrypted)
                 .await
                 .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        }
+    }
+
+    if uses_gateway {
+        let setup = async {
+            super::domains::register_hostnames(&state, &app.id, &app.id, &hostnames).await?;
+            state.gateway.reserve(&app.id, req.published_port).await
+                .map_err(|error| (StatusCode::CONFLICT, error.to_string()))?;
+            Ok::<(), super::processes::Error>(())
+        }.await;
+        if let Err(error) = setup {
+            repo.delete(&app.id).await.map_err(super::processes::internal)?;
+            return Err(error);
         }
     }
 

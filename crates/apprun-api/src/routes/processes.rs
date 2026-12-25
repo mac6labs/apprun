@@ -9,6 +9,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 
 pub fn router() -> Router<SharedState> {
     Router::new()
@@ -71,6 +72,9 @@ struct Input {
     timeout_seconds: Option<i64>,
     restart_policy: Option<String>,
     stop_grace_seconds: Option<i64>,
+    env_vars: Option<HashMap<String, String>>,
+    published_port: Option<u16>,
+    hostnames: Option<Vec<String>>,
 }
 fn apply(p: &mut Process, input: Input) -> Result<(), Error> {
     if let Some(v) = input.name {
@@ -158,7 +162,7 @@ fn apply(p: &mut Process, input: Input) -> Result<(), Error> {
 async fn create(
     State(state): State<SharedState>,
     Path(id): Path<String>,
-    Json(input): Json<Input>,
+    Json(mut input): Json<Input>,
 ) -> Result<Json<Process>, Error> {
     let compose: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM applications WHERE id=? AND build_strategy='docker_compose')",
@@ -190,11 +194,55 @@ async fn create(
         stop_grace_seconds: 10,
         active_release_id: None,
     };
+    let env_vars = input.env_vars.take().unwrap_or_default();
+    let published_port = input.published_port.take();
+    let hostnames = input.hostnames.take().unwrap_or_default();
     apply(&mut p, input)?;
+    if p.kind != "http" && (published_port.is_some() || !hostnames.is_empty()) {
+        return Err(invalid("Workers have no published port"));
+    }
+    let mut encrypted_env = Vec::with_capacity(env_vars.len());
+    for (key, value) in env_vars {
+        crate::middleware::validation::env_key(&key)?;
+        let encrypted = apprun_core::crypto::encrypt(&value, &state.config.get_secret_key())
+            .map_err(internal)?;
+        encrypted_env.push((key, encrypted));
+    }
+    // Save process overrides and reserve an explicit port before the reconciler starts replicas.
+    let guard = state.gateway.operations.lock().await;
     ProcessRepository::new(state.db.clone())
         .save(&p)
         .await
         .map_err(internal)?;
+    let setup: Result<(), Error> = async {
+        let mut transaction = state.db.begin().await.map_err(internal)?;
+        for (key, value) in encrypted_env {
+            sqlx::query("INSERT INTO process_environment VALUES(?,?,?)")
+                .bind(&p.id)
+                .bind(key)
+                .bind(value)
+                .execute(&mut *transaction)
+                .await
+                .map_err(internal)?;
+        }
+        transaction.commit().await.map_err(internal)?;
+        if !hostnames.is_empty() {
+            super::domains::register_hostnames(&state, &p.application_id, &p.id, &hostnames).await?;
+        }
+        if published_port.is_some() || !hostnames.is_empty() {
+            state.gateway.reserve(&p.id, published_port).await
+                .map_err(|error| (StatusCode::CONFLICT, error.to_string()))?;
+        }
+        Ok(())
+    }.await;
+    if let Err(error) = setup {
+        sqlx::query("DELETE FROM processes WHERE id=?")
+            .bind(&p.id)
+            .execute(&state.db)
+            .await
+            .map_err(internal)?;
+        return Err(error);
+    }
     let latest:Option<String>=sqlx::query_scalar("SELECT id FROM deployments WHERE application_id=? AND status='running' ORDER BY started_at DESC LIMIT 1").bind(&p.application_id).fetch_optional(&state.db).await.map_err(internal)?;
     if let Some(release) = latest {
         sqlx::query("UPDATE processes SET active_release_id=? WHERE id=?")
@@ -205,6 +253,7 @@ async fn create(
             .map_err(internal)?;
         p.active_release_id = Some(release);
     }
+    drop(guard);
     save_and_reconcile(state, p).await
 }
 async fn update(

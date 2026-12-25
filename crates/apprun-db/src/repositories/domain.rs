@@ -157,27 +157,23 @@ impl DomainRepository {
         Ok(())
     }
 
-    /// Set a domain as primary (and unset others for the same app)
+    /// Set a domain as the primary hostname for its HTTP process.
     pub async fn set_primary(&self, id: &str) -> Result<()> {
-        // First, get the application_id for this domain
-        let domain = self
-            .find_by_id(id)
-            .await?
-            .ok_or_else(|| anyhow::anyhow!("Domain not found"))?;
-
-        // Unset all primary flags for this application
-        sqlx::query!(
-            "UPDATE domains SET is_primary = 0 WHERE application_id = ?",
-            domain.application_id
+        // Legacy unbound domains belong to their application's default process.
+        let mut transaction = self.pool.begin().await?;
+        let result = sqlx::query(
+            "UPDATE domains SET is_primary = CASE WHEN id=? THEN 1 ELSE 0 END
+             WHERE COALESCE(process_id, application_id) =
+               (SELECT COALESCE(process_id, application_id) FROM domains WHERE id=?)"
         )
-        .execute(&self.pool)
+        .bind(id)
+        .bind(id)
+        .execute(&mut *transaction)
         .await?;
-
-        // Set this domain as primary
-        sqlx::query!("UPDATE domains SET is_primary = 1 WHERE id = ?", id)
-            .execute(&self.pool)
-            .await?;
-
+        if result.rows_affected() == 0 {
+            anyhow::bail!("Domain not found");
+        }
+        transaction.commit().await?;
         Ok(())
     }
 

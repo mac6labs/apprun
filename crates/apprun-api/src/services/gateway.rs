@@ -77,11 +77,7 @@ impl Gateway {
         let start = requested.unwrap_or(self.config.range_start);
         let end = requested.unwrap_or(self.config.range_end);
         for port in start..=end {
-            if port == 0
-                || port == self.management_port
-                || port < self.config.range_start
-                || port > self.config.range_end
-            {
+            if port == 0 || port == self.management_port {
                 continue;
             }
             let listener = match TcpListener::bind((self.config.bind.as_str(), port)).await {
@@ -109,7 +105,10 @@ impl Gateway {
             listeners.insert(process_id.into(), task);
             return Ok(port);
         }
-        Err(anyhow!("No available gateway port"))
+        match requested {
+            Some(port) => Err(anyhow!("Gateway port {port} is unavailable or reserved")),
+            None => Err(anyhow!("No available gateway port")),
+        }
     }
     pub async fn release(&self, process_id: &str) -> Result<()> {
         let mut listeners = self.listeners.lock().await;

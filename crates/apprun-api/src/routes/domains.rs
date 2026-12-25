@@ -44,7 +44,14 @@ struct DomainResponse {
 
 #[derive(Debug, Serialize)]
 struct ListDomainsResponse {
-    domains: Vec<Domain>,
+    domains: Vec<BoundDomain>,
+}
+
+#[derive(Debug, Serialize)]
+struct BoundDomain {
+    #[serde(flatten)]
+    domain: Domain,
+    process_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -70,6 +77,18 @@ async fn list_domains(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    let bindings: std::collections::HashMap<String, Option<String>> =
+        sqlx::query_as::<_, (String, Option<String>)>("SELECT id, process_id FROM domains WHERE application_id=?")
+            .bind(&app_id)
+            .fetch_all(&state.db)
+            .await
+            .map_err(super::processes::internal)?
+            .into_iter()
+            .collect();
+    let domains = domains.into_iter().map(|domain| BoundDomain {
+        process_id: bindings.get(&domain.id).cloned().flatten(),
+        domain,
+    }).collect();
     Ok(Json(ListDomainsResponse { domains }))
 }
 
@@ -96,6 +115,40 @@ pub(crate) fn is_valid_hostname(host: &str) -> bool {
                 && !label.ends_with('-')
                 && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
         })
+}
+
+/// Insert all hostnames for a new process at once. The first is its primary
+/// hostname. A conflict leaves the previous domain registry untouched.
+pub(crate) async fn register_hostnames(
+    state: &SharedState,
+    application_id: &str,
+    process_id: &str,
+    hostnames: &[String],
+) -> Result<(), super::processes::Error> {
+    let mut transaction = state.db.begin().await.map_err(super::processes::internal)?;
+    for (index, hostname) in hostnames.iter().enumerate() {
+        let domain = normalize_domain(hostname);
+        if !is_valid_hostname(&domain) || domain.len() > 253 || domain.split('.').any(|label| label.len() > 63) {
+            return Err((StatusCode::BAD_REQUEST, format!("Invalid hostname: {hostname}")));
+        }
+        let result = sqlx::query("INSERT INTO domains (id, application_id, process_id, domain, is_primary, ssl_active, wildcard, created_at) VALUES (?,?,?,?,?,0,0,?)")
+            .bind(uuid::Uuid::new_v4().to_string())
+            .bind(application_id)
+            .bind(process_id)
+            .bind(&domain)
+            .bind(index == 0)
+            .bind(chrono::Utc::now().to_rfc3339())
+            .execute(&mut *transaction)
+            .await;
+        if let Err(error) = result {
+            if error.as_database_error().is_some_and(|error| error.is_unique_violation()) {
+                return Err((StatusCode::CONFLICT, format!("Domain {domain} is already assigned")));
+            }
+            return Err(super::processes::internal(error));
+        }
+    }
+    transaction.commit().await.map_err(super::processes::internal)?;
+    Ok(())
 }
 
 async fn add_domain(
@@ -140,6 +193,9 @@ async fn add_domain(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     if process.is_some(){sqlx::query("UPDATE domains SET process_id=? WHERE id=?").bind(process_id).bind(&domain.id).execute(&state.db).await.map_err(super::processes::internal)?;}
+    if req.is_primary {
+        repo.set_primary(&domain.id).await.map_err(super::processes::internal)?;
+    }
     // Route the domain now if the app is running; otherwise the next deploy
     // writes it once the container's host port is known.
 

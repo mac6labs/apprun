@@ -20,7 +20,7 @@ The management console defaults to port 3001, published only to loopback by the 
 | `APPRUN_PROXY_MODE` | `external`; also `none` or `managed_caddy` |
 | `APPRUN_GATEWAY_BIND` | `127.0.0.1` standalone; Compose sets `0.0.0.0` inside the private network |
 | `APPRUN_GATEWAY_HOST` | `localhost` standalone; Compose sets `apprun` |
-| `APPRUN_PORT_RANGE_START`, `APPRUN_PORT_RANGE_END` | 20000–29999 |
+| `APPRUN_PORT_RANGE_START`, `APPRUN_PORT_RANGE_END` | 20000–29999 (automatic allocation) |
 | `APPRUN_APP_NETWORK` | `apprun` |
 | `APPRUN_ROUTE_TOKEN` | Optional scoped route-discovery secret |
 | `APPRUN_CADDY_URL` | Private Caddy admin endpoint, `http://localhost:2019` |
@@ -54,7 +54,7 @@ Compose uses the existing template parser and image-based service installation. 
 
 ## HTTP gateway
 
-HTTP processes require an internal container port or an image with an exposed port. Each owns a stable gateway reservation; set a specific port in the configured range or let AppRun select one. Docker replicas attach to a shared private network. The gateway forwards to healthy current-release replicas in round-robin order and returns 503 when none is ready. Requests and response bodies are streamed; WebSocket upgrades are tunneled. The gateway checks upstream readiness with the configured HTTP path and a 2-second request timeout. Set an appropriate health endpoint returning 2xx.
+HTTP processes require an internal container port or an image with an exposed port. Each owns a stable gateway reservation. Set a specific available port (excluding the management port), or let AppRun select one from the configured allocation range. The published gateway port is reachable on the AppRun network and is independent of the container port. Docker replicas attach to a shared private network. The gateway forwards to healthy current-release replicas in round-robin order and returns 503 when none is ready. Requests and response bodies are streamed; WebSocket upgrades are tunneled. The gateway checks upstream readiness with the configured HTTP path and a 2-second request timeout. Set an appropriate health endpoint returning 2xx.
 
 Scale between 1 and 32 replicas. Stop disables routing while retaining the port; start reconciles the desired count. An explicit port release requires a stopped process. Rollouts create and check replacement replicas, switch current-release routing, wait a bounded drain period and stop the old replicas. A failed build or readiness check leaves the previous release active when possible. Rollback uses one of the five retained local prior release images; capacity must permit the replacements. AppRun does not provide shared application storage, sticky sessions or exact zero-downtime guarantees.
 
