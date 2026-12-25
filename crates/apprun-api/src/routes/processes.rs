@@ -2,7 +2,7 @@ use crate::app_state::SharedState;
 use apprun_core::models::Process;
 use apprun_db::repositories::ProcessRepository;
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     routing::{get, patch, post},
     Json, Router,
@@ -253,14 +253,16 @@ async fn create(
             .map_err(internal)?;
         p.active_release_id = Some(release);
     }
+    let result = save_and_reconcile(state.clone(), p).await;
     drop(guard);
-    save_and_reconcile(state, p).await
+    result
 }
 async fn update(
     State(state): State<SharedState>,
     Path(id): Path<String>,
     Json(input): Json<Input>,
 ) -> Result<Json<Process>, Error> {
+    let _guard = state.gateway.operations.lock().await;
     let mut p = find(&state, &id).await?;
     if input.kind.as_ref().is_some_and(|kind| kind != &p.kind) {
         return Err(invalid("Create a new process to use a different type"));
@@ -282,28 +284,31 @@ async fn scale(
     Path(id): Path<String>,
     Json(req): Json<Scale>,
 ) -> Result<Json<Process>, Error> {
+    let _guard = state.gateway.operations.lock().await;
     let mut p = find(&state, &id).await?;
     if !(1..=32).contains(&req.replicas) || p.mode != "continuous" {
         return Err(invalid("Continuous processes support 1 to 32 replicas"));
     }
     p.desired_replicas = req.replicas;
-    save_and_reconcile(state, p).await
+    save_and_reconcile(state.clone(), p).await
 }
 async fn start(
     State(state): State<SharedState>,
     Path(id): Path<String>,
 ) -> Result<Json<Process>, Error> {
+    let _guard = state.gateway.operations.lock().await;
     let mut p = find(&state, &id).await?;
     p.enabled = true;
-    save_and_reconcile(state, p).await
+    save_and_reconcile(state.clone(), p).await
 }
 async fn stop(
     State(state): State<SharedState>,
     Path(id): Path<String>,
 ) -> Result<Json<Process>, Error> {
+    let _guard = state.gateway.operations.lock().await;
     let mut p = find(&state, &id).await?;
     p.enabled = false;
-    save_and_reconcile(state, p).await
+    save_and_reconcile(state.clone(), p).await
 }
 async fn save_and_reconcile(state: SharedState, p: Process) -> Result<Json<Process>, Error> {
     ProcessRepository::new(state.db.clone())
@@ -324,17 +329,41 @@ struct Env {
     key: String,
     value: String,
 }
+#[derive(Deserialize)]
+struct EnvQuery {
+    #[serde(default)]
+    include_values: bool,
+}
 async fn env_keys(
     State(state): State<SharedState>,
     Path(id): Path<String>,
+    Query(query): Query<EnvQuery>,
 ) -> Result<Json<Value>, Error> {
-    let keys: Vec<String> =
-        sqlx::query_scalar("SELECT key FROM process_environment WHERE process_id=? ORDER BY key")
-            .bind(id)
-            .fetch_all(&state.db)
-            .await
-            .map_err(internal)?;
-    Ok(Json(json!({"keys":keys})))
+    if !query.include_values {
+        let keys: Vec<String> =
+            sqlx::query_scalar("SELECT key FROM process_environment WHERE process_id=? ORDER BY key")
+                .bind(id)
+                .fetch_all(&state.db)
+                .await
+                .map_err(internal)?;
+        return Ok(Json(json!({"keys": keys})));
+    }
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT key,value_encrypted FROM process_environment WHERE process_id=? ORDER BY key",
+    )
+    .bind(id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(internal)?;
+    let mut keys = Vec::with_capacity(rows.len());
+    let mut values = Vec::with_capacity(rows.len());
+    let secret = state.config.get_secret_key();
+    for (key, encrypted) in rows {
+        let value = apprun_core::crypto::decrypt(&encrypted, &secret).map_err(internal)?;
+        keys.push(key.clone());
+        values.push(json!({"key": key, "value": value}));
+    }
+    Ok(Json(json!({"keys": keys, "env_vars": values})))
 }
 async fn set_env(
     State(state): State<SharedState>,
@@ -360,30 +389,79 @@ async fn delete_env(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Offboard a process from the application. Disable ingress and scheduling
+/// first, cancel executions, then remove owned containers and reservations.
 async fn delete_process(
     State(state): State<SharedState>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
     let _guard = state.gateway.operations.lock().await;
     let p = find(&state, &id).await?;
-    if p.enabled {
-        return Err((
-            StatusCode::CONFLICT,
-            "Stop the process before deleting it".into(),
-        ));
-    }
-    let active:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM worker_executions WHERE process_id=? AND status IN ('queued','running','cancelling')) OR EXISTS(SELECT 1 FROM replicas WHERE process_id=?)").bind(&id).bind(&id).fetch_one(&state.db).await.map_err(internal)?;
-    if active {
-        return Err((
-            StatusCode::CONFLICT,
-            "Wait for replicas and executions to stop".into(),
-        ));
-    }
-    state.gateway.release(&id).await.map_err(internal)?;
-    sqlx::query("DELETE FROM processes WHERE id=?")
+    let mut transaction = state.db.begin().await.map_err(internal)?;
+    sqlx::query("UPDATE processes SET enabled=0 WHERE id=?")
         .bind(&id)
-        .execute(&state.db)
+        .execute(&mut *transaction)
         .await
         .map_err(internal)?;
+    sqlx::query("UPDATE worker_executions SET status='cancelling' WHERE process_id=? AND status IN ('queued','running')")
+        .bind(&id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(internal)?;
+    transaction.commit().await.map_err(internal)?;
+
+    if p.kind == "worker" {
+        let wait_for_cancellation = async {
+            loop {
+                let active: bool = sqlx::query_scalar(
+                    "SELECT EXISTS(SELECT 1 FROM worker_executions WHERE process_id=? AND status IN ('queued','running','cancelling'))",
+                )
+                .bind(&id)
+                .fetch_one(&state.db)
+                .await
+                .map_err(internal)?;
+                if !active {
+                    return Ok::<(), Error>(());
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            }
+        };
+        tokio::time::timeout(
+            std::time::Duration::from_secs(p.stop_grace_seconds as u64 + 30),
+            wait_for_cancellation,
+        )
+        .await
+        .map_err(|_| (StatusCode::CONFLICT, "Worker cancellation is in progress. Retry offboarding once it finishes.".into()))??;
+    }
+
+    // A process with no replicas can be deleted even when Docker is unavailable.
+    // When replicas exist they must be removed before deleting their database records.
+    crate::services::process_runtime::offboard_replicas(&state, &p)
+        .await
+        .map_err(internal)?;
+    state.gateway.release(&id).await.map_err(internal)?;
+
+    let mut transaction = state.db.begin().await.map_err(internal)?;
+    if p.id == p.application_id {
+        sqlx::query("DELETE FROM domains WHERE application_id=? AND process_id IS NULL")
+            .bind(&p.application_id)
+            .execute(&mut *transaction)
+            .await
+            .map_err(internal)?;
+    }
+    sqlx::query("DELETE FROM processes WHERE id=?")
+        .bind(&id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(internal)?;
+    // Keep the application and its other processes available.
+    sqlx::query("UPDATE applications SET status='stopped',updated_at=? WHERE id=? AND NOT EXISTS(SELECT 1 FROM processes WHERE application_id=? AND enabled=1)")
+        .bind(chrono::Utc::now().to_rfc3339())
+        .bind(&p.application_id)
+        .bind(&p.application_id)
+        .execute(&mut *transaction)
+        .await
+        .map_err(internal)?;
+    transaction.commit().await.map_err(internal)?;
     Ok(StatusCode::NO_CONTENT)
 }

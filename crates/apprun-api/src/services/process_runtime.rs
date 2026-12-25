@@ -4,6 +4,7 @@ use anyhow::{anyhow, Result};
 use apprun_core::models::{Process, Replica};
 use apprun_db::repositories::{DeploymentRepository, EnvVarRepository, ProcessRepository};
 use apprun_docker::{ContainerConfig, DockerClient};
+use futures_util::{stream, StreamExt};
 use sqlx::SqlitePool;
 use std::{collections::HashMap, time::Duration};
 
@@ -163,12 +164,71 @@ async fn remove(db: &SqlitePool, docker: &DockerClient, r: &Replica) -> Result<(
     let _ = docker
         .stop_container(&r.container_id, Some(grace.unwrap_or(10)))
         .await;
-    docker.remove_container(&r.container_id, true).await?;
+    if let Err(error) = docker.remove_container(&r.container_id, true).await {
+        if !container_missing(&error) {
+            return Err(error);
+        }
+    }
     sqlx::query("UPDATE worker_runtime SET finished_at=unixepoch() WHERE replica_id=? AND finished_at IS NULL").bind(&r.id).execute(db).await?;
     sqlx::query("DELETE FROM replicas WHERE id=?")
         .bind(&r.id)
         .execute(db)
         .await?;
+    Ok(())
+}
+fn container_missing(error: &anyhow::Error) -> bool {
+    matches!(
+        error.downcast_ref::<bollard::errors::Error>(),
+        Some(bollard::errors::Error::DockerResponseServerError { status_code: 404, .. })
+    )
+}
+
+/// Remove only the selected process's replicas and any labelled containers
+/// left behind by failed worker executions. The caller holds the lifecycle lock.
+pub(crate) async fn offboard_replicas(state: &SharedState, process: &Process) -> Result<()> {
+    let replicas = ProcessRepository::new(state.db.clone()).replicas(&process.id).await?;
+    let Some(docker) = state.docker.as_ref() else {
+        if replicas.is_empty() { return Ok(()) }
+        return Err(anyhow!("Docker unavailable; process disabled, retry offboarding when Docker returns"));
+    };
+    let results = stream::iter(replicas)
+        .map(|replica| {
+            let db = state.db.clone();
+            let docker = docker.clone();
+            async move { remove(&db, &docker, &replica).await }
+        })
+        .buffer_unordered(4)
+        .collect::<Vec<_>>()
+        .await;
+    for result in results {
+        result?;
+    }
+
+    let containers = docker.inner().list_containers(Some(bollard::container::ListContainersOptions::<String> {
+        all: true,
+        filters: HashMap::from([("label".to_owned(), vec![format!("apprun.process={}", process.id)])]),
+        ..Default::default()
+    })).await?;
+    let results = stream::iter(containers.into_iter().filter_map(|container| container.id))
+        .map(|id| {
+            let docker = docker.clone();
+            let grace = process.stop_grace_seconds;
+            let application_id = process.application_id.clone();
+            let process_id = process.id.clone();
+            async move {
+                let _ = docker.stop_container(&id, Some(grace)).await;
+                if let Err(error) = docker.remove_application_container(&id, true, &application_id, Some(&process_id)).await {
+                    if !container_missing(&error) { return Err(error) }
+                }
+                Ok(())
+            }
+        })
+        .buffer_unordered(4)
+        .collect::<Vec<Result<()>>>()
+        .await;
+    for result in results {
+        result?;
+    }
     Ok(())
 }
 async fn cleanup(db: &SqlitePool, docker: &DockerClient, replicas: &[Replica]) {

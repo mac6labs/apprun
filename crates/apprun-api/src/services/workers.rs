@@ -44,10 +44,19 @@ pub async fn enqueue(state: &SharedState, p: &Process, scheduled: Option<i64>) -
     } else {
         "manual"
     };
-    let result=sqlx::query("INSERT OR IGNORE INTO worker_executions(id,process_id,release_id,trigger,scheduled_at,status) VALUES(?,?,?,?,?,'queued')").bind(&id).bind(&p.id).bind(release).bind(trigger).bind(scheduled).execute(&state.db).await?;
+    // Re-check the current process inside INSERT so a stale scheduler snapshot
+    // cannot enqueue work after the process has been disabled or offboarded.
+    let result = sqlx::query("INSERT OR IGNORE INTO worker_executions(id,process_id,release_id,trigger,scheduled_at,status)
+        SELECT ?,id,active_release_id,?,?,'queued' FROM processes
+        WHERE id=? AND enabled=1 AND kind='worker' AND mode<>'continuous' AND active_release_id=?")
+        .bind(&id).bind(trigger).bind(scheduled).bind(&p.id).bind(release)
+        .execute(&state.db).await?;
     if result.rows_affected() == 0 {
         if let Some(slot) = scheduled {
-            sqlx::query("INSERT OR IGNORE INTO worker_executions(id,process_id,release_id,trigger,scheduled_at,finished_at,status) VALUES(?,?,?,?,?,unixepoch(),'skipped')").bind(&id).bind(&p.id).bind(release).bind(trigger).bind(slot).execute(&state.db).await?;
+            sqlx::query("INSERT OR IGNORE INTO worker_executions(id,process_id,release_id,trigger,scheduled_at,finished_at,status)
+                SELECT ?,id,active_release_id,?,?,unixepoch(),'skipped' FROM processes
+                WHERE id=? AND enabled=1 AND kind='worker' AND mode<>'continuous' AND active_release_id=?")
+                .bind(&id).bind(trigger).bind(slot).bind(&p.id).bind(release).execute(&state.db).await?;
         }
         return Err(anyhow!(
             "Execution already active or schedule already recorded"
