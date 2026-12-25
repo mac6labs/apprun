@@ -21,6 +21,7 @@ pub fn router() -> Router<SharedState> {
     Router::new()
         .route("/", get(list_applications).post(create_application))
         .route("/:id", get(get_application).put(update_application).delete(delete_application))
+        .route("/:id/source", get(get_source))
         .route("/:id/envs", get(list_env_vars).post(add_env_var))
         .route("/:id/envs/:key", put(update_env_var).delete(delete_env_var))
         .route("/:id/deploy-key", get(get_deploy_key).post(generate_deploy_key))
@@ -45,6 +46,12 @@ struct CreateApplicationRequest {
     #[serde(default)]
     auto_deploy: bool,
     env_vars: Option<HashMap<String, String>>,
+    image: Option<String>,
+    build_context: Option<String>,
+    credential_id: Option<String>,
+    compose_content: Option<String>,
+    compose_path: Option<String>,
+    process_kind: Option<String>,
 }
 
 fn default_branch() -> String {
@@ -72,6 +79,11 @@ struct UpdateApplicationRequest {
     cpu_limit: Option<f64>,
     memory_limit: Option<i64>,
     auto_deploy: Option<bool>,
+    image: Option<String>,
+    build_context: Option<String>,
+    credential_id: Option<String>,
+    compose_content: Option<String>,
+    compose_path: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -149,6 +161,10 @@ async fn create_application(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    let source = crate::services::sources::Source { image: req.image.filter(|v|!v.is_empty()), build_context: req.build_context.filter(|v|!v.is_empty()).unwrap_or_else(||".".into()), credential_id:req.credential_id.filter(|v|!v.is_empty()),compose_path:req.compose_path.filter(|v|!v.is_empty()) };
+    source.save(&state.db,&app.id).await.map_err(super::processes::internal)?;
+    if let Some(compose)=req.compose_content.filter(|v|!v.is_empty()) {sqlx::query("UPDATE applications SET compose_content=? WHERE id=?").bind(compose).bind(&app.id).execute(&state.db).await.map_err(super::processes::internal)?;}
+    if req.process_kind.as_deref()==Some("worker") {sqlx::query("UPDATE processes SET kind='worker',name='worker',container_port=NULL WHERE id=?").bind(&app.id).execute(&state.db).await.map_err(super::processes::internal)?;}
     // Add environment variables if provided
     if let Some(env_vars) = req.env_vars {
         let env_repo = EnvVarRepository::new(state.db.clone());
@@ -231,6 +247,14 @@ async fn update_application(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    let mut source=crate::services::sources::Source::load(&state.db,&id).await.map_err(super::processes::internal)?;
+    if let Some(v)=req.image {source.image=if v.is_empty(){None}else{Some(v)};}
+    if let Some(v)=req.build_context {source.build_context=v;}
+    if let Some(v)=req.credential_id {source.credential_id=if v.is_empty(){None}else{Some(v)};}
+    if let Some(v)=req.compose_path {source.compose_path=if v.is_empty(){None}else{Some(v)};}
+    source.save(&state.db,&id).await.map_err(super::processes::internal)?;
+    if let Some(compose)=req.compose_content {sqlx::query("UPDATE applications SET compose_content=? WHERE id=?").bind(compose).bind(&id).execute(&state.db).await.map_err(super::processes::internal)?;}
+    sqlx::query("UPDATE processes SET container_port=CASE WHEN kind='http' THEN ? ELSE NULL END,cpu_limit=?,memory_limit=? WHERE id=?").bind(port.map(i64::from)).bind(cpu_limit).bind(memory_limit).bind(&id).execute(&state.db).await.map_err(super::processes::internal)?;
     Ok(Json(ApplicationResponse { application: app }))
 }
 
@@ -241,6 +265,11 @@ async fn delete_application(
 ) -> Result<StatusCode, (StatusCode, String)> {
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
+    let _guard=state.gateway.operations.lock().await;
+    let running:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM worker_executions e JOIN processes p ON p.id=e.process_id WHERE p.application_id=? AND e.status IN ('queued','running','cancelling'))").bind(&id).fetch_one(&state.db).await.map_err(super::processes::internal)?;
+    if running{return Err((StatusCode::CONFLICT,"Cancel active worker executions before deleting".into()));}
+    let containers:Vec<String>=sqlx::query_scalar("SELECT container_id FROM replicas WHERE process_id IN (SELECT id FROM processes WHERE application_id=?)").bind(&id).fetch_all(&state.db).await.map_err(super::processes::internal)?;
+    if !containers.is_empty(){let docker=state.docker.as_ref().ok_or((StatusCode::SERVICE_UNAVAILABLE,"Docker unavailable".into()))?;for container in containers{let _=docker.stop_container(&container,Some(10)).await;docker.remove_container(&container,true).await.map_err(super::processes::internal)?;}}
     let processes = apprun_db::repositories::ProcessRepository::new(state.db.clone()).list(&id).await.map_err(super::processes::internal)?;
     for p in processes { state.gateway.release(&p.id).await.map_err(super::processes::internal)?; }
     let repo = ApplicationRepository::new(state.db.clone());
@@ -517,3 +546,5 @@ async fn update_expose(
         compose: new_compose,
     }))
 }
+
+async fn get_source(State(state):State<SharedState>,Path(id):Path<String>)->Result<Json<crate::services::sources::Source>,(StatusCode,String)>{Ok(Json(crate::services::sources::Source::load(&state.db,&id).await.map_err(super::processes::internal)?))}

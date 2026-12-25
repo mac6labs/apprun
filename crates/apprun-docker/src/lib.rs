@@ -790,3 +790,19 @@ impl DockerClient {
 
 #[cfg(test)]
 mod tests;
+
+impl DockerClient {
+    pub async fn pull_release(&self, image: &str, tag: &str, credentials: Option<bollard::auth::DockerCredentials>) -> Result<()> {
+        use bollard::image::{CreateImageOptions, TagImageOptions};
+        let mut stream = self.client.create_image(Some(CreateImageOptions { from_image: image.to_owned(), ..Default::default() }), None, credentials);
+        while let Some(result) = stream.next().await {
+            let info = result?;
+            if info.error.is_some() { return Err(anyhow::anyhow!("Registry image pull failed")); }
+        }
+        let inspected = self.client.inspect_image(image).await?;
+        let id = inspected.id.ok_or_else(|| anyhow::anyhow!("Image ID missing"))?;
+        let (repo, version) = tag.rsplit_once(':').ok_or_else(|| anyhow::anyhow!("Release tag required"))?;
+        self.client.tag_image(&id, Some(TagImageOptions{repo:repo.to_owned(),tag:version.to_owned()})).await?;
+        Ok(())
+    }
+}

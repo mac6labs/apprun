@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use apprun_core::models::{AppStatus, Application, Deployment, DeploymentStatus, WsEvent};
-use apprun_db::repositories::{ApplicationRepository, DeploymentRepository, DomainRepository, EnvVarRepository, SettingsRepository};
+use apprun_db::repositories::{ApplicationRepository, DeploymentRepository};
 use apprun_docker::{DockerClient, ContainerConfig};
 use apprun_git::GitService;
 use apprun_proxy::{CaddyClient, RouteSpec};
@@ -47,10 +47,25 @@ impl DeploymentService {
 
     /// Trigger a new deployment for an application
     pub async fn deploy(
-        &self,
-        application: Application,
-        private_key: Option<String>,
+        &self, mut application: Application, private_key: Option<String>,
     ) -> Result<Deployment> {
+        let local:bool=sqlx::query_scalar("SELECT is_local FROM servers WHERE id=?").bind(&application.server_id).fetch_one(&self.db).await?;
+        if !local { return Err(anyhow!("Remote process deployments require a gateway on the target server")); }
+        let source=super::sources::Source::load(&self.db,&application.id).await?;
+        if application.build_strategy==apprun_core::models::BuildStrategy::DockerCompose {
+            if let Some(url)=&application.git_url {
+                let root=PathBuf::from(format!("/tmp/apprun-compose-{}",uuid::Uuid::new_v4()));
+                let credential=source.credential(&self.db,&self.secret_key).await?;
+                let key=credential.as_ref().filter(|c|c.kind=="ssh_key").map(|c|c.secret.as_str()).or(private_key.as_deref());
+                let token=credential.as_ref().filter(|c|c.kind=="git_token").map(|c|c.secret.as_str());
+                self.git.clone_authenticated(url,&root,&application.git_branch,key,token)?;
+                let file=super::sources::safe_path(&root,source.compose_path.as_deref().unwrap_or("compose.yml"))?;
+                application.compose_content=Some(tokio::fs::read_to_string(file).await?);
+                let _=tokio::fs::remove_dir_all(root).await;
+            }
+            return self.deploy_compose(application).await;
+        }
+
         let deployment_repo = DeploymentRepository::new(self.db.clone());
 
         // Keep each release image immutable.
@@ -120,7 +135,7 @@ impl DeploymentService {
         gateway: super::gateway::Gateway,
         docker: Arc<DockerClient>,
         caddy: Option<Arc<CaddyClient>>,
-        base_domain: String,
+        _base_domain: String,
         secret_key: [u8; 32],
         ws_broadcast: broadcast::Sender<WsEvent>,
         deployment_id: String,
@@ -148,55 +163,37 @@ impl DeploymentService {
             }
         };
 
-        // Step 1: Clone git repository (if git_url is configured)
-        let context_path = if let Some(git_url) = &application.git_url {
-            deployment_repo.update_status(&deployment_id, DeploymentStatus::Cloning).await?;
-            send_log(format!("Cloning repository: {}", git_url)).await;
-
-            let clone_dir = PathBuf::from(format!("/tmp/ployer-builds/{}", deployment_id));
+        let source=super::sources::Source::load(&db,&application.id).await?;
+        let credential=source.credential(&db,&secret_key).await?;
+        let mut context_path=None;
+        if let Some(image)=source.image.as_deref().filter(|v|!v.is_empty()) {
+            deployment_repo.update_status(&deployment_id, DeploymentStatus::Building).await?;
+            send_log("Pulling release image".into()).await;
+            if let Some(c)=credential.as_ref().filter(|c|c.kind=="registry") {
+                let registry=image.split('/').next().filter(|v|v.contains('.')||v.contains(':')||*v=="localhost").unwrap_or("docker.io");
+                if c.server.as_deref()!=Some(registry){return Err(anyhow!("Registry credential does not match image registry"));}
+            }
+            let auth=credential.as_ref().filter(|c|c.kind=="registry").map(|c|bollard::auth::DockerCredentials{username:c.username.clone(),password:Some(c.secret.clone()),serveraddress:c.server.clone(),..Default::default()});
+            docker.pull_release(image,&image_tag,auth).await?;
+        } else if let Some(git_url)=&application.git_url {
+            deployment_repo.update_status(&deployment_id,DeploymentStatus::Cloning).await?;
+            send_log("Cloning repository".into()).await;
+            let clone_dir=PathBuf::from(format!("/tmp/apprun-builds/{}",deployment_id));
             tokio::fs::create_dir_all(&clone_dir).await?;
-
-            git.clone_repo(
-                git_url,
-                &clone_dir,
-                &application.git_branch,
-                private_key.as_deref(),
-            )?;
-
-            // Get commit information
-            let commit_info = git.get_latest_commit(&clone_dir)?;
-            send_log(format!("Commit: {} - {}", commit_info.sha, commit_info.message)).await;
-
-            // Update deployment with commit info
-            sqlx::query!(
-                "UPDATE deployments SET commit_sha = ?, commit_message = ? WHERE id = ?",
-                commit_info.sha,
-                commit_info.message,
-                deployment_id
-            )
-            .execute(&db)
-            .await?;
-
-            clone_dir
-        } else {
-            return Err(anyhow!("Application has no git_url configured"));
-        };
-
-        // Step 2: Build Docker image
-        deployment_repo.update_status(&deployment_id, DeploymentStatus::Building).await?;
-        send_log("Building Docker image...".to_string()).await;
-
-        let dockerfile_path = application.dockerfile_path.as_deref();
-        let mut build_logs = docker.build_image(&context_path, dockerfile_path, &image_tag).await?;
-
-        // Stream build logs
-        while let Some(log_line) = build_logs.recv().await {
-            send_log(log_line.trim().to_string()).await;
-            if log_line.starts_with("ERROR:") { return Err(anyhow!("Docker image build failed")); }
-        }
-
-        send_log("Build completed successfully".to_string()).await;
-
+            let key=credential.as_ref().filter(|c|c.kind=="ssh_key").map(|c|c.secret.as_str()).or(private_key.as_deref());
+            let token=credential.as_ref().filter(|c|c.kind=="git_token").map(|c|c.secret.as_str());
+            if token.is_some() && !git_url.starts_with("https://") {return Err(anyhow!("Git token requires HTTPS"));}
+            git.clone_authenticated(git_url,&clone_dir,&application.git_branch,key,token).map_err(|_|anyhow!("Repository clone failed"))?;
+            let commit=git.get_latest_commit(&clone_dir)?;
+            sqlx::query("UPDATE deployments SET commit_sha=?,commit_message=? WHERE id=?").bind(commit.sha).bind(commit.message).bind(&deployment_id).execute(&db).await?;
+            let context=super::sources::safe_path(&clone_dir,&source.build_context)?;
+            let dockerfile=application.dockerfile_path.as_deref().unwrap_or("Dockerfile");
+            super::sources::safe_path(&context,dockerfile)?;
+            deployment_repo.update_status(&deployment_id,DeploymentStatus::Building).await?;
+            let mut logs=docker.build_image(&context,Some(dockerfile),&image_tag).await?;
+            while let Some(line)=logs.recv().await {send_log(line.trim().to_string()).await;if line.starts_with("ERROR:"){return Err(anyhow!("Docker image build failed"));}}
+            context_path=Some(clone_dir);
+        } else {return Err(anyhow!("Application requires a Git repository or image"));}
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Deploying).await?;
         super::process_runtime::rollout(&db, &docker, &gateway, &application.id, &deployment_id, &image_tag, &secret_key).await?;
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Running).await?;
@@ -210,13 +207,15 @@ impl DeploymentService {
         }
         send_log("Deployment completed successfully".into()).await;
         let _ = ws_broadcast.send(WsEvent::DeploymentStatus { deployment_id: deployment_id.clone(), app_id: application.id.clone(), status: DeploymentStatus::Running });
-        let _ = tokio::fs::remove_dir_all(context_path).await;
+        if let Some(path)=context_path {let _=tokio::fs::remove_dir_all(path).await;}
         Ok(())
     }
 
     /// Trigger a deployment for an application installed from a service
     /// template. Uses the compose YAML stored on the application row.
     pub async fn deploy_compose(&self, application: Application) -> Result<Deployment> {
+        let local:bool=sqlx::query_scalar("SELECT is_local FROM servers WHERE id=?").bind(&application.server_id).fetch_one(&self.db).await?;
+        if !local{return Err(anyhow!("Remote Compose deployment is not supported on the local Docker engine"));}
         let compose_yaml = application
             .compose_content
             .clone()
@@ -383,20 +382,6 @@ impl DeploymentService {
             .await?;
 
         send_log("Service installed successfully".to_string()).await;
-
-        // Prune dangling images orphaned by a rebuild of this service.
-        // Fire-and-forget: never fail a successful install on prune error.
-        match docker.prune_dangling_images().await {
-            Ok(reclaimed) if reclaimed > 0 => {
-                send_log(format!(
-                    "Reclaimed {} MB from old images",
-                    reclaimed / 1_048_576
-                ))
-                .await;
-            }
-            Ok(_) => {}
-            Err(e) => warn!("Image prune after deploy failed: {}", e),
-        }
 
         let _ = ws_broadcast.send(WsEvent::DeploymentStatus {
             deployment_id,

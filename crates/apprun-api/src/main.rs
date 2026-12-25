@@ -264,9 +264,6 @@ async fn start_server(config: AppConfig) -> Result<()> {
         state.ws_broadcast.clone(),
     );
 
-    // Start stats aggregator
-    services::stats_aggregator::spawn_stats_aggregator(pool, state.docker.clone());
-
     let app = Router::new()
         .nest("/api/v1", routes::api_router())
         .fallback(|| async { Html(include_str!("../../../frontend/index.html")) })

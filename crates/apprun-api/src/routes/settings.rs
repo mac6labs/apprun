@@ -31,6 +31,8 @@ fn is_shared_ip_dns(domain: &str) -> bool {
 #[derive(Debug, Serialize)]
 struct SettingsResponse {
     allow_registration: bool,
+    proxy_mode: String,
+    gateway_host: String,
     /// Whether a Cloudflare API token is configured (the token itself is never
     /// returned).
     cf_api_token_set: bool,
@@ -77,6 +79,7 @@ struct UpdateSettingsRequest {
 /// the source of truth — it is what Caddy loaded — with the boot-time config
 /// as a fallback for dev runs that have no Caddyfile.
 fn effective_dashboard_hosts(state: &SharedState) -> Vec<String> {
+    if state.config.gateway.proxy_mode != "managed_caddy" {return vec![state.config.server.base_domain.clone()];}
     let hosts = state.caddy.dashboard_hosts();
     if hosts.is_empty() {
         vec![state.config.server.base_domain.clone()]
@@ -87,10 +90,6 @@ fn effective_dashboard_hosts(state: &SharedState) -> Vec<String> {
 
 async fn current_settings(state: &SharedState) -> Result<SettingsResponse, (StatusCode, String)> {
     let repo = SettingsRepository::new(state.db.clone());
-    let allow_registration = repo
-        .allow_registration()
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     let server_ip = repo
         .server_public_ip()
         .await
@@ -105,7 +104,9 @@ async fn current_settings(state: &SharedState) -> Result<SettingsResponse, (Stat
     let dashboard_domain = hosts.first().cloned().unwrap_or_default();
 
     Ok(SettingsResponse {
-        allow_registration,
+        allow_registration: false,
+        proxy_mode: state.config.gateway.proxy_mode.clone(),
+        gateway_host: state.config.gateway.advertised_host.clone(),
         cf_api_token_set: state.caddy.cf_token_is_set(),
         cloudflare_plugin_available: state.config.gateway.proxy_mode == "managed_caddy" && state.caddy.cloudflare_plugin_available(),
         dashboard_domain_custom: !is_shared_ip_dns(&dashboard_domain),
@@ -166,6 +167,7 @@ async fn update_settings(
     }
 
     if let Some(app_id) = req.default_app_id {
+        if state.config.gateway.proxy_mode != "managed_caddy" { return Err((StatusCode::BAD_REQUEST,"Managed Caddy is disabled".into())); }
         set_default_app(&state, &repo, app_id.trim()).await?;
     }
 

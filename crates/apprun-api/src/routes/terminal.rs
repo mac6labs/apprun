@@ -17,11 +17,6 @@ use crate::auth::validate_token;
 use apprun_db::repositories::DeploymentRepository;
 
 #[derive(Deserialize)]
-pub struct TerminalQuery {
-    token: String,
-}
-
-#[derive(Deserialize)]
 struct ResizeMsg {
     cols: u16,
     rows: u16,

@@ -82,36 +82,25 @@ impl GitService {
         branch: &str,
         private_key: Option<&str>,
     ) -> Result<()> {
-        info!("Cloning {} (branch: {}) to {:?}", url, branch, dest);
+        self.clone_authenticated(url, dest, branch, private_key, None)
+    }
 
+    /// Clone with libgit2 certificate verification and an optional HTTPS token.
+    pub fn clone_authenticated(&self, url: &str, dest: &Path, reference: &str, private_key: Option<&str>, token: Option<&str>) -> Result<()> {
         let mut callbacks = RemoteCallbacks::new();
-
-        // Accept SSH host keys without requiring known_hosts entry
-        callbacks.certificate_check(|_cert, _host| {
-            Ok(git2::CertificateCheckStatus::CertificateOk)
-        });
-
-        // Set up SSH authentication if private key is provided
         if let Some(key) = private_key {
-            let key_owned = key.to_string();
-            callbacks.credentials(move |_url, username_from_url, _allowed_types| {
-                Cred::ssh_key_from_memory(
-                    username_from_url.unwrap_or("git"),
-                    None,
-                    &key_owned,
-                    None,
-                )
-            });
+            callbacks.credentials(move |_url, username, _| Cred::ssh_key_from_memory(username.unwrap_or("git"), None, key, None));
+        } else if let Some(token) = token {
+            callbacks.credentials(move |_url, username, _| Cred::userpass_plaintext(username.unwrap_or("x-access-token"), token));
         }
-
-        let mut fetch_options = FetchOptions::new();
-        fetch_options.remote_callbacks(callbacks);
-
-        let mut builder = git2::build::RepoBuilder::new();
-        builder.branch(branch);
-        builder.fetch_options(fetch_options);
-
-        builder.clone(url, dest)?;
+        let mut fetch = FetchOptions::new();
+        fetch.remote_callbacks(callbacks);
+        let repo = git2::build::RepoBuilder::new().fetch_options(fetch).clone(url, dest)?;
+        let object = repo.revparse_single(&format!("refs/remotes/origin/{reference}"))
+            .or_else(|_| repo.revparse_single(&format!("refs/tags/{reference}")))?;
+        let commit = object.peel_to_commit()?;
+        repo.checkout_tree(commit.as_object(), Some(git2::build::CheckoutBuilder::default().force()))?;
+        repo.set_head_detached(commit.id())?;
         Ok(())
     }
 
@@ -124,10 +113,6 @@ impl GitService {
         // Set up callbacks for authentication
         let mut callbacks = RemoteCallbacks::new();
 
-        // Accept SSH host keys without requiring known_hosts entry
-        callbacks.certificate_check(|_cert, _host| {
-            Ok(git2::CertificateCheckStatus::CertificateOk)
-        });
 
         if let Some(key) = private_key {
             let key_owned = key.to_string();

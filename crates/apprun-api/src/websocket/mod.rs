@@ -121,12 +121,6 @@ impl ConnectionManager {
     }
 }
 
-// Query parameters for WebSocket connection
-#[derive(Debug, Deserialize)]
-pub struct WsQuery {
-    token: String,
-}
-
 // WebSocket handler
 pub async fn websocket_handler(
     ws: WebSocketUpgrade,

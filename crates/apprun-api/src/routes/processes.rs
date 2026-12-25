@@ -11,6 +11,8 @@ pub fn router() -> Router<SharedState> {
         .route("/processes/:id/scale", post(scale))
         .route("/processes/:id/start", post(start))
         .route("/processes/:id/stop", post(stop))
+        .route("/processes/:id/envs", get(env_keys).post(set_env))
+        .route("/processes/:id/envs/:key", axum::routing::delete(delete_env))
 }
 pub type Error = (StatusCode, String);
 pub fn internal(e: impl std::fmt::Display) -> Error { (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()) }
@@ -84,3 +86,8 @@ async fn save_and_reconcile(state:SharedState,p:Process)->Result<Json<Process>,E
     ProcessRepository::new(state.db.clone()).save(&p).await.map_err(internal)?;
     let id=p.id.clone();tokio::spawn(async move{if let Err(e)=crate::services::process_runtime::reconcile(&state,&id).await{tracing::warn!("Process lifecycle: {}",e);}});Ok(Json(p))
 }
+
+#[derive(Deserialize)] struct Env {key:String,value:String}
+async fn env_keys(State(state):State<SharedState>,Path(id):Path<String>)->Result<Json<Value>,Error>{let keys:Vec<String>=sqlx::query_scalar("SELECT key FROM process_environment WHERE process_id=? ORDER BY key").bind(id).fetch_all(&state.db).await.map_err(internal)?;Ok(Json(json!({"keys":keys})))}
+async fn set_env(State(state):State<SharedState>,Path(id):Path<String>,Json(env):Json<Env>)->Result<StatusCode,Error>{crate::middleware::validation::env_key(&env.key)?;let value=apprun_core::crypto::encrypt(&env.value,&state.config.get_secret_key()).map_err(internal)?;sqlx::query("INSERT INTO process_environment VALUES(?,?,?) ON CONFLICT(process_id,key) DO UPDATE SET value_encrypted=excluded.value_encrypted").bind(id).bind(env.key).bind(value).execute(&state.db).await.map_err(internal)?;Ok(StatusCode::NO_CONTENT)}
+async fn delete_env(State(state):State<SharedState>,Path((id,key)):Path<(String,String)>)->Result<StatusCode,Error>{sqlx::query("DELETE FROM process_environment WHERE process_id=? AND key=?").bind(id).bind(key).execute(&state.db).await.map_err(internal)?;Ok(StatusCode::NO_CONTENT)}

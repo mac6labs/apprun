@@ -21,10 +21,7 @@ pub fn router() -> Router<SharedState> {
             "/applications/:app_id/health-check/results",
             get(get_health_check_results),
         )
-        .route(
-            "/applications/:app_id/stats",
-            get(get_application_stats),
-        )
+
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,11 +54,6 @@ struct HealthCheckResultResponse {
     status_code: Option<i32>,
     error_message: Option<String>,
     checked_at: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct StatsQuery {
-    hours: Option<i64>,
 }
 
 /// Configure health check for an application
@@ -161,42 +153,6 @@ async fn get_health_check_results(
             status_code: r.status_code,
             error_message: r.error_message,
             checked_at: r.checked_at.to_rfc3339(),
-        })
-        .collect();
-
-    Ok(Json(response))
-}
-
-/// Get container stats for an application
-async fn get_application_stats(
-    headers: HeaderMap,
-    State(state): State<SharedState>,
-    Path(app_id): Path<String>,
-    Query(query): Query<StatsQuery>,
-) -> Result<impl IntoResponse, (StatusCode, String)> {
-    extract_user_id(&headers, &state.config.auth.jwt_secret)?;
-    let stats_repo = apprun_db::repositories::ContainerStatsRepository::new(state.db.clone());
-
-    let hours = query.hours.unwrap_or(1); // Default to last 1 hour
-
-    let stats = stats_repo
-        .get_app_stats(&app_id, hours)
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-
-    // Convert to response format
-    let response: Vec<serde_json::Value> = stats
-        .into_iter()
-        .map(|s| {
-            serde_json::json!({
-                "container_id": s.container_id,
-                "cpu_percent": s.cpu_percent,
-                "memory_mb": s.memory_mb,
-                "memory_limit_mb": s.memory_limit_mb,
-                "network_rx_mb": s.network_rx_mb,
-                "network_tx_mb": s.network_tx_mb,
-                "recorded_at": s.recorded_at.to_rfc3339(),
-            })
         })
         .collect();
 

@@ -27,6 +27,7 @@ pub fn router() -> Router<SharedState> {
 #[derive(Debug, Deserialize)]
 struct AddDomainRequest {
     domain: String,
+    process_id: Option<String>,
     #[serde(default)]
     is_primary: bool,
     /// Serve as a wildcard (`*.<domain>`) plus the apex, for tenant subdomains.
@@ -58,6 +59,8 @@ struct VerifyDomainResponse {
 /// (or no Docker) leaves it to the next deploy, which always rewrites routes.
 async fn refresh_route(state: &SharedState, app_id: &str, domain: &str, wildcard: bool) {
     if state.config.gateway.proxy_mode != "managed_caddy" { return; }
+    let port:Option<i64>=sqlx::query_scalar("SELECT r.port FROM domains d JOIN port_reservations r ON r.process_id=COALESCE(d.process_id,d.application_id) WHERE d.application_id=? AND d.domain=?").bind(app_id).bind(domain).fetch_optional(&state.db).await.ok().flatten();
+    if let Some(port)=port {let spec=apprun_proxy::RouteSpec{domain:domain.into(),wildcard,tls:state.caddy.tls_mode_for(domain),upstream:format!("{}:{}",state.config.gateway.advertised_host,port)};if let Err(e)=state.caddy.persist_route_spec(&spec){tracing::warn!("Caddy route: {}",e);}return;}
     let app = match ApplicationRepository::new(state.db.clone()).find_by_id(app_id).await {
         Ok(Some(app)) => app,
         _ => return,
@@ -137,12 +140,17 @@ async fn add_domain(
         return Err((StatusCode::CONFLICT, "Domain already exists".to_string()));
     }
 
+    let process_id=req.process_id.as_deref().unwrap_or(&app_id);
+    let process=apprun_db::repositories::ProcessRepository::new(state.db.clone()).find(process_id).await.map_err(super::processes::internal)?;
+    if req.process_id.is_some() && !process.as_ref().is_some_and(|p|p.application_id==app_id && p.kind=="http") {return Err((StatusCode::BAD_REQUEST,"Domain must target an HTTP process in this application".into()));}
+    if process.as_ref().is_some_and(|p|p.kind!="http"){return Err((StatusCode::BAD_REQUEST,"Workers have no domains".into()));}
     // Create domain
     let domain = repo
         .create(&app_id, &domain_name, req.is_primary, req.wildcard)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    if process.is_some(){sqlx::query("UPDATE domains SET process_id=? WHERE id=?").bind(process_id).bind(&domain.id).execute(&state.db).await.map_err(super::processes::internal)?;}
     // Route the domain now if the app is running; otherwise the next deploy
     // writes it once the container's host port is known.
     refresh_route(&state, &app_id, &domain.domain, domain.wildcard).await;

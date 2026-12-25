@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Result};
-use apprun_core::models::{Process, Replica, DeploymentStatus};
+use apprun_core::models::{Process, Replica};
 use apprun_db::repositories::{DeploymentRepository, EnvVarRepository, ProcessRepository};
 use apprun_docker::{ContainerConfig,DockerClient};
 use std::{collections::HashMap,time::Duration};
@@ -8,10 +8,13 @@ use super::gateway::Gateway;
 use crate::app_state::SharedState;
 
 pub async fn config(db:&SqlitePool,p:&Process,image:&str,secret:&[u8;32],network:&str, name:String,ephemeral:bool)->Result<ContainerConfig>{
-    let mut env=Vec::new();
+    let mut env=HashMap::new();
     for v in EnvVarRepository::new(db.clone()).list_by_application(&p.application_id).await? {
-        env.push(format!("{}={}",v.key,apprun_core::crypto::decrypt(&v.value_encrypted,secret)?));
+        env.insert(v.key,apprun_core::crypto::decrypt(&v.value_encrypted,secret)?);
     }
+    let overrides:Vec<(String,String)>=sqlx::query_as("SELECT key,value_encrypted FROM process_environment WHERE process_id=?").bind(&p.id).fetch_all(db).await?;
+    for (key,value) in overrides{env.insert(key,apprun_core::crypto::decrypt(&value,secret)?);}
+    let env=env.into_iter().map(|(k,v)|format!("{k}={v}")).collect();
     let command=p.command.as_deref().map(serde_json::from_str::<Vec<String>>).transpose()?;
     Ok(ContainerConfig{image:image.into(),name:Some(name),env:Some(env),ports:None,volumes:None,network:Some(network.into()),cmd:command,cpu_limit:p.cpu_limit,memory_limit:p.memory_limit,restart:Some(if ephemeral{"no"}else{"unless-stopped"}.into())})
 }

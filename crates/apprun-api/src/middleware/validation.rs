@@ -51,6 +51,10 @@ pub fn git_url(value: &str) -> ValidationResult {
     if !valid {
         return Err(err("git_url must start with http://, https://, git@, or ssh://"));
     }
+    if value.contains("://") {
+        let parsed = reqwest::Url::parse(value).map_err(|_|err("Invalid repository URL"))?;
+        if parsed.password().is_some() || (parsed.scheme() != "ssh" && !parsed.username().is_empty()) { return Err(err("Use a stored Git credential")); }
+    }
     if value.len() > 2048 {
         return Err(err("git_url must be 2048 characters or fewer"));
     }

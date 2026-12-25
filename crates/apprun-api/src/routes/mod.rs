@@ -1,3 +1,4 @@
+pub mod credentials;
 pub mod reports;
 pub mod workers;
 pub mod gateway;
@@ -12,7 +13,6 @@ pub mod domains;
 pub mod webhooks;
 pub mod monitoring;
 pub mod settings;
-pub mod system;
 pub mod templates;
 pub mod terminal;
 
@@ -33,6 +33,7 @@ pub fn api_router() -> Router<SharedState> {
         .merge(workers::router())
         .merge(reports::router())
         .merge(gateway::router())
+        .merge(credentials::router())
         .merge(deployments::app_deploy_router())
         .merge(domains::router())
         .merge(webhooks::router())
@@ -40,7 +41,7 @@ pub fn api_router() -> Router<SharedState> {
         .nest("/deployments", deployments::router())
         .nest("/settings", settings::router())
         .nest("/templates", templates::router())
-        .nest("/system", system::router())
+
         .route("/internal/tls-ask", get(settings::tls_ask))
         .route("/ws", get(websocket::websocket_handler))
         .route("/applications/:id/terminal", get(terminal::terminal_ws_handler))
