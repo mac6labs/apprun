@@ -54,6 +54,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
         ("011_workers_reports", include_str!("../../../migrations/011_workers_reports.sql")),
         ("012_credentials_sources", include_str!("../../../migrations/012_credentials_sources.sql")),
         ("013_reporting_details", include_str!("../../../migrations/013_reporting_details.sql")),
+        ("014_auto_deploy", include_str!("../../../migrations/014_auto_deploy.sql")),
     ];
 
     // If tracking table was just created but the DB already has tables,

@@ -3571,6 +3571,16 @@
             ),
             field("git_branch", "Branch / tag", a.git_branch || "main"),
             field(
+              "auto_deploy",
+              "Deploy on Git push",
+              a.auto_deploy ? "true" : "false",
+              "text",
+              [
+                ["false", "Manual deployments"],
+                ["true", "Automatically deploy on push"],
+              ],
+            ),
+            field(
               "build_context",
               "Build context",
               source.build_context || ".",
@@ -3655,6 +3665,8 @@
               build_strategy:
                 v.source === "compose" ? "docker_compose" : "dockerfile",
               port: isHttp ? numeric(v.port) : null,
+              auto_deploy:
+                v.source !== "image" && !!v.git_url && v.auto_deploy === "true",
               cpu_limit: numeric(v.cpu_limit),
               memory_limit: numeric(v.memory_limit),
             };
@@ -3729,6 +3741,7 @@
                 "image",
                 "git_url",
                 "git_branch",
+                "auto_deploy",
                 "compose_path",
                 "compose_content",
               ],
@@ -3773,6 +3786,13 @@
         f.elements.name.placeholder = "e.g. web-api";
         f.elements.git_url.placeholder = "https://github.com/owner/repository";
         f.elements.image.placeholder = "nginx:latest";
+        f.querySelector('[data-field="auto_deploy"]').append(
+          el(
+            "small",
+            "Configure the GitHub webhook under application Settings after saving.",
+            "field-hint",
+          ),
+        );
         configureDomainAndPorts(f, "port", existingPort);
         const commandLabel = f.querySelector('[data-field="command"]');
         commandLabel.append(
@@ -3814,6 +3834,7 @@
               image: v.source === "image",
               git_url: v.source !== "image",
               git_branch: v.source !== "image",
+              auto_deploy: v.source !== "image",
               credential_id: v.source !== "compose" || !!v.git_url,
               build_context: v.source === "git",
               dockerfile_path: v.source === "git",
@@ -4636,6 +4657,10 @@
                     source?.image || a.git_url || "Compose configuration",
                   ),
                   detailMetric("Branch", a.git_branch || "—"),
+                  detailMetric(
+                    "Auto-deploy",
+                    a.auto_deploy ? "Enabled" : "Manual",
+                  ),
                 ),
                 row(
                   button(
@@ -4661,7 +4686,9 @@
                     },
                     "small",
                   ),
-                  button("Webhook", () => webhook(id), "small"),
+                  ...(a.git_url
+                    ? [button("GitHub webhook", () => webhook(id), "small")]
+                    : []),
                 ),
               ),
               panel(
@@ -4994,60 +5021,151 @@
         );
       }
       async function webhook(id) {
-        const base = "/applications/" + id + "/webhooks",
-          d = $("dialog");
+        const base = "/applications/" + id + "/webhooks";
+        const { application } = await api("/applications/" + id);
         let w;
         try {
           w = await api(base);
         } catch {}
         const details = el("div", "", "detail-list");
-        function populate(webhook) {
+        const deliveries = el("div");
+        async function loadDeliveries() {
+          const list = await api(base + "/deliveries");
+          deliveries.replaceChildren(
+            table(
+              ["Branch", "Commit", "Delivery", "Time"],
+              list.map((d) =>
+                tr([
+                  d.branch || "—",
+                  d.commit_sha?.slice(0, 8) || "—",
+                  d.status === "success" && !d.deployment_id
+                    ? status("queued")
+                    : status(d.status),
+                  new Date(d.delivered_at).toLocaleString(),
+                ]),
+              ),
+            ),
+          );
+        }
+        function populate(record) {
           details.replaceChildren();
-          if (!webhook) return;
+          if (!record) {
+            details.append(
+              el(
+                "p",
+                "Generate a webhook to connect this repository.",
+                "muted",
+              ),
+            );
+            return;
+          }
           details.append(
             add(
               el("section", "", "secret-block"),
-              el("h3", "Webhook URL"),
-              el("pre", webhook.webhook_url || ""),
+              el("h3", "Payload URL"),
+              el("pre", record.webhook_url),
+              button(
+                "Copy URL",
+                () => copyUpstream(record.webhook_url, "Webhook URL copied"),
+                "small",
+              ),
             ),
             add(
               el("section", "", "secret-block"),
-              el("h3", "Webhook secret"),
-              el("pre", webhook.secret || ""),
+              environmentValueField("", "Webhook secret", record.secret, true),
+              button(
+                "Copy secret",
+                () => copyUpstream(record.secret, "Webhook secret copied"),
+                "small",
+              ),
             ),
             button(
               "Remove webhook",
               async () => {
+                if (
+                  !(await confirmAction(
+                    "Remove webhook",
+                    "Disconnect GitHub push deliveries?",
+                    "Remove",
+                  ))
+                ) {
+                  await webhook(id);
+                  return;
+                }
                 await api(base, "DELETE");
-                populate(null);
-                notify("Webhook removed");
+                await webhook(id);
               },
               "danger small",
             ),
           );
         }
         populate(w);
-        presentDialog(
-          "Deployment webhook",
+        const enabled = field(
+          "auto_deploy",
+          "Automatic deployments",
+          application.auto_deploy ? "true" : "false",
+          "text",
           [
+            ["true", "Enabled"],
+            ["false", "Disabled"],
+          ],
+        );
+        enabled.querySelector("select").onchange = async (event) => {
+          try {
+            await api("/applications/" + id, "PUT", {
+              auto_deploy: event.target.value === "true",
+            });
+            notify("Auto-deploy setting saved");
+            await openApp(id, "Settings");
+          } catch (e) {
+            notify(e.message, true);
+          }
+        };
+        const d = $("dialog");
+        presentDialog(
+          "GitHub auto-deploy",
+          [
+            enabled,
             el(
               "p",
-              "Configure authenticated push delivery for this application.",
+              "In GitHub, open repository Settings → Webhooks → Add webhook. Paste the URL and secret, select application/json, and subscribe to push events. The configured branch is " +
+                application.git_branch +
+                ".",
             ),
             details,
+            add(
+              el("div", "", "row between"),
+              el("h3", "Recent deliveries"),
+              button("Refresh", loadDeliveries, "small"),
+            ),
+            deliveries,
           ],
           [
             button("Close", () => d.close()),
             button(
-              "Generate GitHub webhook",
+              w ? "Rotate secret" : "Generate GitHub webhook",
               async () => {
-                const r = await api(base, "POST", { provider: "github" });
-                populate(r);
+                if (
+                  w &&
+                  !(await confirmAction(
+                    "Rotate webhook secret",
+                    "Generate a new secret? Update GitHub with the new value.",
+                    "Rotate",
+                    "primary",
+                  ))
+                ) {
+                  await webhook(id);
+                  return;
+                }
+                w = await api(base, "POST", { provider: "github" });
+                await webhook(id);
               },
               "primary",
             ),
           ],
+          true,
         );
+        await loadDeliveries();
       }
       function terminal(id) {
         const d = $("dialog"),
@@ -5261,7 +5379,7 @@
           },
         );
       }
-      async function copyUpstream(upstream) {
+      async function copyUpstream(upstream, message = "Upstream copied") {
         try {
           if (!navigator.clipboard) throw new Error("Clipboard unavailable");
           await navigator.clipboard.writeText(upstream);
@@ -5286,7 +5404,7 @@
               "Clipboard unavailable. Select and copy the upstream address manually.",
             );
         }
-        notify("Upstream copied");
+        notify(message);
       }
       async function routesPage() {
         const { routes } = await api("/route-inventory");

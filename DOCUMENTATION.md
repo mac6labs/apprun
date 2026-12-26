@@ -52,6 +52,12 @@ An image deployment pulls and tags an immutable release; Git builds a versioned 
 
 Compose uses the existing template parser and image-based service installation. Compose stacks are managed separately from the gateway replica model. The template catalog may require network access. Remote servers can be listed, added, validated and monitored for connectivity. The release runtime currently targets the local Docker engine; cross-host gateway placement and remote execution require subsequent implementation.
 
+## Deployment lifecycle and GitHub auto-deploy
+
+Open an application’s Deployments tab for live progress, build output, cancellation and rollback. AppRun permits one in-progress deployment per application. Cancellation prevents an uncommitted release from replacing the active release. Rollback creates a fresh deployment from a retained successful image using the current process configuration. Compose deployments replace services in place, so cancellation after replacement starts and image rollback are unavailable for Compose.
+
+For a GitHub repository, select the branch and enable **Deploy on Git push** in application settings. Open **GitHub webhook**, generate the URL and secret, then add the webhook under the repository’s Settings → Webhooks. Choose application/json and push events. The webhook URL must be reachable by GitHub (configure `APPRUN_PUBLIC_URL` to the public HTTPS management address). AppRun verifies the signature, repository and branch before scheduling a release. Pushes arriving during a deployment are coalesced into a subsequent deployment of the latest configured branch. The pending queue survives restarts. Use recent webhook deliveries to inspect acceptance and deployment status.
+
 ## Application logs
 
 Open an application's Logs tab to view recent stdout and stderr from its containers. Select a container or an archived replica and choose the tail length. Live tail refreshes every five seconds while the tab is open. Enable stdout/stderr logging in your application or worker. Build and deployment logs remain available separately.

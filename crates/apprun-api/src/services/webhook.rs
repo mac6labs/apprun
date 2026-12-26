@@ -78,12 +78,8 @@ pub fn verify_github_signature(secret: &str, payload: &[u8], signature: &str) ->
         .map_err(|e| anyhow!("Invalid HMAC key: {}", e))?;
     mac.update(payload);
 
-    let result = mac.finalize();
-    let computed_sig = hex::encode(result.into_bytes());
-
-    if computed_sig != expected_sig {
-        return Err(anyhow!("GitHub signature verification failed"));
-    }
+    let supplied = hex::decode(expected_sig).map_err(|_| anyhow!("Invalid GitHub signature"))?;
+    mac.verify_slice(&supplied).map_err(|_| anyhow!("GitHub signature verification failed"))?;
 
     Ok(())
 }
@@ -210,4 +206,23 @@ mod tests {
         assert_eq!(result.commit_message, "Add feature");
         assert_eq!(result.author, "Jane Smith");
     }
+}
+
+
+/// Compare GitHub HTTPS and SSH clone URLs without accepting an unrelated host.
+pub fn github_repository(url: &str) -> Option<String> {
+    let normalized = url.trim().trim_end_matches('/').to_lowercase();
+    let path = if let Some(path) = normalized.strip_prefix("git@github.com:") {
+        path.to_owned()
+    } else {
+        let parsed = reqwest::Url::parse(&normalized).ok()?;
+        if parsed.host_str()? != "github.com" || !matches!(parsed.scheme(), "https" | "http" | "ssh") {
+            return None;
+        }
+        parsed.path().trim_matches('/').to_owned()
+    };
+    let path = path.trim_end_matches(".git");
+    if path.split('/').count() == 2 && path.split('/').all(|part| !part.is_empty()) {
+        Some(path.to_owned())
+    } else { None }
 }
