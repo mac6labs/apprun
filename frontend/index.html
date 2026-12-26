@@ -330,7 +330,8 @@
         position: sticky;
         top: 0;
         z-index: 12;
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
         gap: 20px;
         padding: 0 28px;
@@ -409,6 +410,7 @@
       #nav {
         display: flex;
         align-items: center;
+        justify-content: safe center;
         gap: 5px;
         min-width: 0;
         overflow-x: auto;
@@ -1829,6 +1831,7 @@
       }
       .inventory-count {
         margin-left: auto;
+        justify-self: end;
         padding-bottom: 10px;
         font-size: 12px;
         font-weight: 550;
@@ -2093,7 +2096,30 @@
       .dashboard-section {
         padding: 22px;
       }
+      @media (max-width: 1000px) {
+        #workspace > header {
+          display: flex;
+          gap: 10px;
+        }
+        #workspace > header .brand,
+        .header-tools {
+          margin: 0;
+        }
+        #nav {
+          flex: 1;
+        }
+        #nav button {
+          gap: 6px;
+          padding: 8px 9px;
+        }
+        .header-tools {
+          margin-left: auto;
+        }
+      }
       @media (max-width: 760px) {
+        #nav {
+          flex: 1 0 100%;
+        }
         .dashboard-section {
           padding: 16px;
         }
@@ -2202,7 +2228,7 @@
           "M4 5h16v6H4z M4 13h16v6H4z M7 8h.01 M7 16h.01 M10 8h7 M10 16h7",
         chart: "M4 19V5 M4 19h16 M8 15v-4 M12 15V7 M16 15v-6 M20 15V5",
         settings:
-          "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1",
+          "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.94 3.36-.08-.02a1.65 1.65 0 0 0-1.74.61l-.05.07h-3.96l-.03-.08a1.65 1.65 0 0 0-1.49-1.04l-.1.01-1.98-3.42.06-.06a1.65 1.65 0 0 0 .33-1.82l-.04-.08 1.98-3.42.09.01a1.65 1.65 0 0 0 1.75-.61l.05-.07h3.95l.04.08a1.65 1.65 0 0 0 1.49 1.04l.1-.01 1.97 3.42-.06.06z",
         route:
           "M4 4h5v5H4z M15 15h5v5h-5z M9 6.5h7a3 3 0 0 1 3 3v5.5 M14 11l5 4 3-4",
         copy: "M8 8h12v12H8z M16 8V4H4v12h4",
