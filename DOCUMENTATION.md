@@ -2,7 +2,7 @@
 
 ## Install and configure
 
-Run `./local-run.sh` to build and start a local image from a checkout. For a published-image deployment, create `.env` with a persistent secret and run `docker compose pull && docker compose up -d`. The Compose file uses `ghcr.io/mardix/apprun:latest`, published on pushes to `main`; `APPRUN_IMAGE` selects a different tag. The image is built from the Rust workspace and contains the embedded management HTML. AppRun needs Docker API access and a persistent database directory.
+Run `./local-run.sh` to build and start a local image from a checkout. For a published-image deployment, create `.env` with a persistent secret and run `docker compose pull && docker compose up -d`. The Compose file uses `ghcr.io/mac6labs/apprun:latest`, published on pushes to `main`; `APPRUN_IMAGE` selects a different tag. The image is built from the Rust workspace and contains the embedded management HTML. AppRun needs Docker API access and a persistent database directory.
 
 The management console defaults to port 3001, published only to loopback by the supplied Compose file. Configure `APPRUN_PUBLIC_URL=https://your-management-host` when using TLS so the session cookie is marked Secure. Serve the management interface over a private network or authenticated TLS. Mount SSH known-hosts information when using Git SSH credentials; libgit2 verifies certificates and host keys.
 

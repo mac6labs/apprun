@@ -1,6 +1,6 @@
 services:
   apprun:
-    image: "${APPRUN_IMAGE:-ghcr.io/mardix/apprun:latest}"
+    image: "${APPRUN_IMAGE:-ghcr.io/mac6labs/apprun:latest}"
     restart: unless-stopped
     ports:
       - "127.0.0.1:3001:3001"

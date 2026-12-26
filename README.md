@@ -19,7 +19,7 @@ From this repository on a Docker host with the Compose plugin:
 
 The script preserves any existing `.env`, generates a persistent secret for a fresh local instance, and builds and starts the AppRun container. Browse to `http://localhost:3001` and sign in with `APPRUN_ADMIN_PASSWORD` in `.env`. The launcher generates it if missing. The management port is bound to loopback by default. For remote access, use an SSH tunnel or a TLS reverse proxy and set `APPRUN_PUBLIC_URL` accordingly.
 
-For deployment using the image published by GitHub Actions, configure `APPRUN_ADMIN_PASSWORD` and a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mardix/apprun:latest` by default. `APPRUN_IMAGE` can select another tag.
+For deployment using the image published by GitHub Actions, configure `APPRUN_ADMIN_PASSWORD` and a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mac6labs/apprun:latest` by default. `APPRUN_IMAGE` can select another tag.
 
 ## Standalone binary
 
