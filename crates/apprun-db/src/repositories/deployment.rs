@@ -28,25 +28,18 @@ impl DeploymentRepository {
         let status_str = status.as_str();
         let now_str = now.to_rfc3339();
 
-        sqlx::query!(
-            r#"
-            INSERT INTO deployments (
-                id, application_id, server_id, commit_sha, commit_message,
-                status, image_tag, started_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            "#,
-            id,
-            application_id,
-            server_id,
-            commit_sha,
-            commit_message,
-            status_str,
-            image_tag,
-            now_str
+        let inserted = sqlx::query(
+            "INSERT INTO deployments (id, application_id, server_id, commit_sha, commit_message, status, image_tag, started_at)
+             SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(
+                SELECT 1 FROM deployments WHERE application_id=? AND status IN ('queued','cloning','building','deploying')
+             )",
         )
-        .execute(&self.pool)
-        .await?;
+        .bind(&id).bind(application_id).bind(server_id).bind(commit_sha).bind(commit_message)
+        .bind(status_str).bind(image_tag).bind(&now_str).bind(application_id)
+        .execute(&self.pool).await?;
+        if inserted.rows_affected() == 0 {
+            anyhow::bail!("Deployment already in progress");
+        }
 
         Ok(Deployment {
             id,

@@ -91,6 +91,8 @@ impl DeploymentService {
         let secret_key = self.secret_key;
         let ws_broadcast = self.ws_broadcast.clone();
 
+        let docker_for_cleanup = docker.clone();
+        let cleanup_tag = image_tag.clone();
         tokio::spawn(async move {
             if let Err(e) = Self::execute_deployment(
                 db.clone(),
@@ -109,8 +111,15 @@ impl DeploymentService {
             {
                 error!("Deployment failed: {}", e);
                 let repo = DeploymentRepository::new(db.clone());
+                if repo.find_by_id(&deployment_id).await.ok().flatten().is_some_and(|d| d.status == DeploymentStatus::Cancelled) {
+                    let _ = repo.append_log(&deployment_id, "Deployment cancelled").await;
+                    let _ = tokio::fs::remove_dir_all(format!("/tmp/apprun-builds/{deployment_id}")).await;
+                    let _ = docker_for_cleanup.inner().remove_image(&cleanup_tag, None, None).await;
+                    return;
+                }
                 let _ = repo.update_status(&deployment_id, DeploymentStatus::Failed).await;
                 let _ = repo.append_log(&deployment_id, &format!("ERROR: {}", e)).await;
+                let _ = tokio::fs::remove_dir_all(format!("/tmp/apprun-builds/{deployment_id}")).await;
                 let active = repo.get_latest_running(&application.id).await.ok().flatten().is_some();
                 let _ = ApplicationRepository::new(db).update_status(&application.id, if active { AppStatus::Running } else { AppStatus::Failed }).await;
                 let _ = ws_broadcast.send(WsEvent::DeploymentStatus {
@@ -191,7 +200,23 @@ impl DeploymentService {
             super::sources::safe_path(&context,dockerfile)?;
             deployment_repo.update_status(&deployment_id,DeploymentStatus::Building).await?;
             let mut logs=docker.build_image(&context,Some(dockerfile),&image_tag).await?;
-            while let Some(line)=logs.recv().await {send_log(line.trim().to_string()).await;if line.starts_with("ERROR:"){return Err(anyhow!("Docker image build failed"));}}
+            let mut timer = tokio::time::interval(std::time::Duration::from_secs(1));
+            loop {
+                tokio::select! {
+                    line = logs.recv() => match line {
+                        Some(line) => {
+                            send_log(line.trim().to_string()).await;
+                            if line.starts_with("ERROR:") { return Err(anyhow!("Docker image build failed")); }
+                        }
+                        None => break,
+                    },
+                    _ = timer.tick() => {
+                        if deployment_repo.find_by_id(&deployment_id).await?.is_none_or(|d| d.status == DeploymentStatus::Cancelled) {
+                            return Err(anyhow!("Deployment cancelled"));
+                        }
+                    }
+                }
+            }
             context_path=Some(clone_dir);
         } else {return Err(anyhow!("Application requires a Git repository or image"));}
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Deploying).await?;
@@ -245,6 +270,7 @@ impl DeploymentService {
             {
                 error!("Compose deployment failed: {}", e);
                 let repo = DeploymentRepository::new(db.clone());
+                if repo.find_by_id(&deployment_id).await.ok().flatten().is_some_and(|d| d.status == DeploymentStatus::Cancelled) { return; }
                 let _ = repo.update_status(&deployment_id, DeploymentStatus::Failed).await;
                 let _ = repo.append_log(&deployment_id, &format!("ERROR: {}", e)).await;
                 let _ = ApplicationRepository::new(db)
@@ -391,6 +417,10 @@ impl DeploymentService {
     /// Cancel a running deployment
     pub async fn cancel_deployment(&self, deployment_id: &str) -> Result<bool> {
         let deployment_repo = DeploymentRepository::new(self.db.clone());
+        let Some(deployment) = deployment_repo.find_by_id(deployment_id).await? else { return Ok(false) };
+        if deployment.image_tag.ends_with(":compose") && deployment.status != DeploymentStatus::Queued {
+            return Ok(false);
+        }
         let cancelled = deployment_repo.cancel(deployment_id).await?;
 
         if cancelled {

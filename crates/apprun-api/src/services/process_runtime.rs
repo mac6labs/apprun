@@ -270,7 +270,11 @@ pub async fn rollout(
             }
             old.extend(repo.replicas(&p.id).await?);
             if p.enabled && p.mode=="continuous" {
-                for _ in 0..p.desired_replicas {created.push(spawn(db,docker,gateway,p,release,image,secret).await?);}
+                for _ in 0..p.desired_replicas {
+                    let status: String = sqlx::query_scalar("SELECT status FROM deployments WHERE id=?").bind(release).fetch_one(db).await?;
+                    if status == "cancelled" { return Err(anyhow!("Deployment cancelled")); }
+                    created.push(spawn(db,docker,gateway,p,release,image,secret).await?);
+                }
             }
         }
         let mut tx=db.begin().await?;

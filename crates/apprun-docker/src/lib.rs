@@ -155,16 +155,16 @@ impl DockerClient {
                     Ok(info) => {
                         // Extract log message from BuildInfo
                         if let Some(stream) = info.stream {
-                            let _ = tx.send(stream).await;
+                            if tx.send(stream).await.is_err() { break; }
                         } else if let Some(error) = info.error {
-                            let _ = tx.send(format!("ERROR: {}", error)).await;
+                            if tx.send(format!("ERROR: {}", error)).await.is_err() { break; }
                         } else if let Some(status) = info.status {
-                            let _ = tx.send(status).await;
+                            if tx.send(status).await.is_err() { break; }
                         }
                     }
                     Err(e) => {
                         warn!("Build stream error: {}", e);
-                        let _ = tx.send(format!("ERROR: {}", e)).await;
+                        if tx.send(format!("ERROR: {}", e)).await.is_err() { break; }
                         break;
                     }
                 }

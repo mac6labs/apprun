@@ -4098,6 +4098,15 @@
           ),
           image,
           el("span", new Date(d.started_at).toLocaleString(), "item-subtitle"),
+          ...(d.commit_sha
+            ? [
+                el(
+                  "span",
+                  d.commit_sha.slice(0, 8) + " · " + (d.commit_message || ""),
+                  "item-subtitle",
+                ),
+              ]
+            : []),
         );
         const actions = [
           button(
@@ -4109,13 +4118,49 @@
             "small",
           ),
         ];
-        if (["rolledback", "rolled_back"].includes(d.status))
+        if (
+          ["queued", "cloning", "building", "deploying"].includes(d.status) &&
+          (!d.image_tag?.endsWith(":compose") || d.status === "queued")
+        )
+          actions.push(
+            button(
+              "Cancel",
+              async () => {
+                if (
+                  !(await confirmAction(
+                    "Cancel deployment",
+                    "Cancel this deployment? The previous healthy release will remain available.",
+                    "Cancel deployment",
+                  ))
+                )
+                  return;
+                await api("/deployments/" + d.id + "/cancel", "POST", {});
+                notify("Deployment cancelled");
+                await openApp(d.application_id, "Deployments");
+              },
+              "danger small",
+            ),
+          );
+        if (
+          ["rolledback", "rolled_back"].includes(d.status) &&
+          !d.image_tag?.endsWith(":compose")
+        )
           actions.push(
             button(
               "Rollback",
               async () => {
+                if (
+                  !(await confirmAction(
+                    "Rollback release",
+                    "Deploy this retained release image using the current process configuration?",
+                    "Rollback",
+                    "primary",
+                  ))
+                )
+                  return;
                 await api("/deployments/" + d.id + "/rollback", "POST", {});
                 notify("Rollback queued");
+                await openApp(d.application_id, "Deployments");
               },
               "small",
             ),
@@ -4376,13 +4421,53 @@
               ),
             );
           } else if (next === "Deployments") {
-            body.append(
-              detailSection("Deployment history"),
-              detailList(
-                deployments.map(deploymentCard),
-                "No deployments yet.",
-              ),
+            const history = el("div", "", "detail-list");
+            const renderHistory = (items) =>
+              history.replaceChildren(
+                detailList(items.map(deploymentCard), "No deployments yet."),
+              );
+            let previous = JSON.stringify(
+              deployments.map((d) => [d.id, d.status]),
             );
+            let pending = false;
+            const refresh = async () => {
+              if (pending || !history.isConnected) return;
+              pending = true;
+              try {
+                const { deployments: latest } = await api(
+                  "/deployments?application_id=" + id,
+                );
+                if (!history.isConnected) return;
+                const signature = JSON.stringify(
+                  latest.map((d) => [d.id, d.status]),
+                );
+                if (signature !== previous) {
+                  previous = signature;
+                  renderHistory(latest);
+                  const state = deploymentState(a, processes, latest);
+                  deploy.textContent = state.busy
+                    ? "View deployment"
+                    : state.deployed
+                      ? "Redeploy"
+                      : "Deploy";
+                  deploy.classList.toggle("primary", !state.busy);
+                }
+              } finally {
+                pending = false;
+              }
+            };
+            renderHistory(deployments);
+            body.append(
+              detailSection(
+                "Deployment history",
+                button("Refresh", refresh, "small"),
+              ),
+              history,
+            );
+            const timer = setInterval(() => {
+              if (!history.isConnected) clearInterval(timer);
+              else if (!document.hidden) refresh().catch(() => {});
+            }, 3000);
           } else if (next === "Environment") {
             const addVariable = button(
               "+ Add variable",

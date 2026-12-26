@@ -224,24 +224,35 @@ async fn rollback(
                 "Release image is no longer retained".into(),
             )
         })?;
+    if d.image_tag.ends_with(":compose") {
+        return Err((StatusCode::BAD_REQUEST, "Compose releases cannot be rolled back".into()));
+    }
+    let tag = format!("apprun-{}:{}", d.application_id, uuid::Uuid::new_v4().simple());
+    let (image_repo, version) = tag.rsplit_once(':').unwrap();
+    docker.inner().tag_image(&d.image_tag, Some(bollard::image::TagImageOptions {
+        repo: image_repo.to_owned(), tag: version.to_owned(),
+    })).await.map_err(super::processes::internal)?;
+    let release = match repo.create(&d.application_id, &d.server_id, d.commit_sha.as_deref(), Some("Rollback to retained release"), &tag).await {
+        Ok(release) => release,
+        Err(error) => {
+            let _ = docker.inner().remove_image(&tag, None, None).await;
+            return Err((StatusCode::CONFLICT, error.to_string()));
+        }
+    };
     tokio::spawn(async move {
-        match crate::services::process_runtime::rollout(
-            &state.db,
-            &docker,
-            &state.gateway,
-            &d.application_id,
-            &d.id,
-            &d.image_tag,
-            &state.config.get_secret_key(),
-        )
-        .await
-        {
-            Ok(()) => {
-                let _ = repo
-                    .update_status(&d.id, apprun_core::models::DeploymentStatus::Running)
-                    .await;
-            }
-            Err(e) => tracing::error!("Rollback: {}", e),
+        let result = async {
+            repo.update_status(&release.id, apprun_core::models::DeploymentStatus::Deploying).await?;
+            repo.append_log(&release.id, "Rolling back to retained release").await?;
+            crate::services::process_runtime::rollout(
+                &state.db, &docker, &state.gateway, &release.application_id, &release.id,
+                &release.image_tag, &state.config.get_secret_key(),
+            ).await
+        }.await;
+        if let Err(error) = result {
+            let _ = repo.update_status(&release.id, apprun_core::models::DeploymentStatus::Failed).await;
+            let _ = repo.append_log(&release.id, &format!("Rollback: {error}")).await;
+        } else {
+            let _ = repo.append_log(&release.id, "Rollback completed").await;
         }
     });
     Ok(StatusCode::ACCEPTED)
