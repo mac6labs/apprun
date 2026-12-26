@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AppRun</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       try {
         document.documentElement.dataset.theme =
@@ -345,15 +346,11 @@
         font-weight: 750;
         color: var(--text);
       }
-      .brand > span {
-        display: grid;
-        place-items: center;
+      .brand > img {
+        display: block;
         width: 32px;
         height: 32px;
-        border-radius: 10px;
-        background: var(--primary);
-        color: var(--accent-text);
-        font-size: 18px;
+        flex-shrink: 0;
       }
       #workspace > header .brand {
         color: var(--nav-text);
@@ -2114,7 +2111,7 @@
   <body>
     <section id="login" class="panel" hidden>
       <div class="row between login-brand">
-        <div class="brand"><span>◇</span> AppRun</div>
+        <div class="brand"><img src="/favicon.svg" alt="" /> AppRun</div>
         <button
           type="button"
           class="theme-toggle icon"
@@ -2137,7 +2134,7 @@
     </section>
     <div id="workspace" hidden>
       <header>
-        <div class="brand"><span aria-hidden="true">◇</span> AppRun</div>
+        <div class="brand"><img src="/favicon.svg" alt="" /> AppRun</div>
         <nav id="nav" aria-label="Main navigation">
           <button data-page="Dashboard" data-icon="dashboard">Dashboard</button>
           <button data-page="Applications" data-icon="apps">

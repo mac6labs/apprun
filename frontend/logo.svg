@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" role="img" aria-label="AppRun">
+  <rect width="64" height="64" rx="15" fill="#F5C542"/>
+  <path fill="#22211E" fill-rule="evenodd" d="M27 12h10l17 40H43l-3-8H24l-3 8H10L27 12Zm5 11-5 13h10l-5-13Z"/>
+  <text x="78" y="45" fill="#26231B" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="39" font-weight="750" letter-spacing="-2">AppRun</text>
+</svg>

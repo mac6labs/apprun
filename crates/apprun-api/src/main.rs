@@ -6,7 +6,7 @@ mod services;
 mod websocket;
 
 use anyhow::Result;
-use axum::{middleware as axum_middleware, Extension, Router};
+use axum::{http::header, middleware as axum_middleware, routing::get, Extension, Router};
 use clap::{Parser, Subcommand};
 use apprun_core::config::AppConfig;
 use apprun_docker::DockerClient;
@@ -223,6 +223,24 @@ async fn start_server(config: AppConfig) -> Result<()> {
 
     let app = Router::new()
         .nest("/api/v1", routes::api_router())
+        .route(
+            "/favicon.svg",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../../../frontend/favicon.svg"),
+                )
+            }),
+        )
+        .route(
+            "/logo.svg",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../../../frontend/logo.svg"),
+                )
+            }),
+        )
         .fallback(|| async { Html(include_str!("../../../frontend/index.html")) })
         .layer(axum_middleware::from_fn_with_state(state.clone(), auth::middleware::auth_middleware));
 

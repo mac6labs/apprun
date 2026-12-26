@@ -13,7 +13,7 @@ FROM chef AS planner
 
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
-COPY frontend/index.html ./frontend/index.html
+COPY frontend/ ./frontend/
 COPY migrations/ ./migrations/
 RUN cargo chef prepare --recipe-path recipe.json
 
@@ -32,7 +32,7 @@ COPY crates/ ./crates/
 COPY migrations/ ./migrations/
 
 COPY .sqlx/ ./.sqlx/
-COPY frontend/index.html ./frontend/index.html
+COPY frontend/ ./frontend/
 
 RUN --network=host SQLX_OFFLINE=true cargo build --release --locked --bin apprun
 
