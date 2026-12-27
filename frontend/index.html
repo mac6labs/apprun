@@ -2225,7 +2225,7 @@
         </main>
       </div>
       <footer class="app-footer">
-        <span>(c) 2027 -</span>
+        <span>(c) <span id="copyright-year"></span> -</span>
         <a
           href="https://github.com/mac6labs/apprun"
           target="_blank"
@@ -2243,6 +2243,7 @@
     <div id="notice" role="status" hidden></div>
     <script>
       "use strict";
+      document.getElementById("copyright-year").textContent = new Date().getFullYear();
       const $ = (id) => document.getElementById(id),
         content = $("content"),
         detail = $("detail");
