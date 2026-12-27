@@ -2159,6 +2159,51 @@
           padding: 16px;
         }
       }
+      .analytics-section {
+        gap: 16px;
+      }
+      .analytics-section > .row {
+        justify-content: space-between;
+      }
+      .analytics-section > .panel {
+        margin-bottom: 0;
+      }
+      .analytics-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+      }
+      .analytics-metric {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 14px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .analytics-metric strong {
+        font-size: 24px;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .analytics-metric small {
+        font-size: 11px;
+      }
+      .analytics-chart {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .analytics-overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-bottom: 0;
+      }
+      @media (max-width: 900px) {
+        .analytics-overview {
+          grid-template-columns: 1fr;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         button {
           transition: none;
@@ -2241,7 +2286,10 @@
           >AppRun</a
         >
         <span>with <span class="heart" aria-label="love">♥</span></span>
-        <a href="https://github.com/mac6labs" target="_blank" rel="noopener noreferrer"
+        <a
+          href="https://github.com/mac6labs"
+          target="_blank"
+          rel="noopener noreferrer"
           ><strong>mac6:labs</strong></a
         >
       </footer>
@@ -2251,7 +2299,8 @@
     <div id="notice" role="status" hidden></div>
     <script>
       "use strict";
-      document.getElementById("copyright-year").textContent = new Date().getFullYear();
+      document.getElementById("copyright-year").textContent =
+        new Date().getFullYear();
       const $ = (id) => document.getElementById(id),
         content = $("content"),
         detail = $("detail");
@@ -3104,10 +3153,15 @@
         return b;
       }
       async function dashboard() {
-        const [health, inventory, hosts] = await Promise.all([
+        const [health, inventory, hosts, activity] = await Promise.all([
           api("/health"),
           api("/applications"),
           api("/servers"),
+          analytics(
+            new URLSearchParams({
+              from: String(Math.floor(Date.now() / 1000) - 86400),
+            }),
+          ).catch(() => null),
         ]);
         const applicationsList = inventory.applications;
         const serverList = hosts.servers;
@@ -3357,6 +3411,7 @@
           intro,
           healthBanner,
           metrics,
+          dashboardAnalytics(activity),
           add(
             el("div", "", "dashboard-columns"),
             add(el("div", "", "dashboard-stack"), issues, recent),
@@ -4149,7 +4204,10 @@
           ),
           button("Edit process", () => processModal(id, p), "small"),
         ];
-        const more = [button("Environment", () => processEnv(p), "small")];
+        const more = [
+          button("Metrics", () => openReports(id, p.id), "small"),
+          button("Environment", () => processEnv(p), "small"),
+        ];
         if (p.mode === "continuous")
           actions.push(
             button(
@@ -4506,6 +4564,9 @@
             add(
               el("div", "", "header-actions"),
               deploy,
+              iconButton("chart", "View application analytics", () =>
+                openReports(id),
+              ),
               iconButton("logs", "View logs", () => openApp(id, "Logs")),
               iconButton("edit", "Edit application", () => applicationModal(a)),
             ),
@@ -6014,86 +6075,261 @@
       let reportHours = 24,
         reportServer = "",
         reportApp = "",
+        reportProcess = "",
         reportFrom = "",
-        reportTo = "";
-      function graph(series) {
-        const c = el("canvas");
-        c.width = 900;
-        c.height = 260;
-        c.style.width = "100%";
-        const ctx = c.getContext("2d");
-        c.setAttribute("role", "img");
-        c.setAttribute("aria-label", "Time series of recorded activity");
-        const totals = new Map();
-        for (const v of series)
-          totals.set(
-            v.application,
-            (totals.get(v.application) || 0) + v.requests,
-          );
-        const groups = [...totals]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5)
-          .map(([name]) => name);
-        if (totals.size > groups.length) groups.push("Others");
-        const data = new Map();
-        for (const v of series) {
-          const name = groups.includes(v.application)
-            ? v.application
-            : "Others";
-          const key = JSON.stringify([name, v.bucket]);
-          data.set(key, (data.get(key) || 0) + v.requests);
+        reportTo = "",
+        reportRequest = 0;
+
+      function openReports(application = "", process = "") {
+        if (page !== "Reports") {
+          reportHours = 24;
+          reportServer = "";
         }
-        const buckets = [...new Set(series.map((v) => v.bucket))].sort(
-          (a, b) => a - b,
+        reportApp = application;
+        reportProcess = process;
+        return navigate("Reports");
+      }
+      function number(value, digits = 0) {
+        return value == null
+          ? "—"
+          : Number(value).toLocaleString(undefined, {
+              maximumFractionDigits: digits,
+            });
+      }
+      function percent(value) {
+        return value == null ? "—" : number(value, 2) + "%";
+      }
+      function memory(value) {
+        if (value == null) return "—";
+        return value >= 1024
+          ? number(value / 1024, 2) + " GiB"
+          : number(value, 1) + " MiB";
+      }
+      function latency(value) {
+        return value == null ? "—" : number(value, 1) + " ms";
+      }
+      function averageLatency(t) {
+        return t.requests ? t.duration_ms / t.requests : null;
+      }
+      function errorRate(t) {
+        return t.requests ? (t.errors * 100) / t.requests : null;
+      }
+      function workerRuntime(seconds) {
+        return seconds >= 3600
+          ? number(seconds / 3600, 1) + " h"
+          : seconds >= 60
+            ? number(seconds / 60, 1) + " min"
+            : number(seconds) + " s";
+      }
+      function metricTiles(items) {
+        return add(
+          el("div", "", "analytics-metrics"),
+          ...items.map(([label, value, hint]) =>
+            add(
+              el("div", "", "analytics-metric"),
+              el("span", label, "muted"),
+              el("strong", value),
+              ...(hint ? [el("small", hint, "muted")] : []),
+            ),
+          ),
         );
-        const max = Math.max(1, ...data.values());
+      }
+      function metricChart(points, label, from, to, resolution, zero = false) {
+        if (!points.some((p) => p.value != null))
+          return el("p", "No observations in this period", "empty");
+        const canvas = el("canvas");
+        canvas.width = 900;
+        canvas.height = 245;
+        canvas.className = "analytics-chart";
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", label);
+        const ctx = canvas.getContext("2d");
         const theme = getComputedStyle(document.documentElement);
-        const palette = [
-          "--link",
-          "--green",
-          "--violet",
-          "--warning",
-          "--chart-blue",
-          "--error",
-        ];
-        const colors = palette.map((name) =>
-          theme.getPropertyValue(name).trim(),
+        const color = (name) => theme.getPropertyValue(name).trim();
+        const values = new Map(points.map((p) => [p.bucket, p.value]));
+        const start = Math.floor(from / resolution) * resolution;
+        const end = Math.max(
+          start + resolution,
+          Math.floor(to / resolution) * resolution,
         );
-        ctx.fillStyle = theme.getPropertyValue("--muted").trim();
-        ctx.font = "12px system-ui";
+        const max = Math.max(1, ...points.map((p) => p.value ?? 0));
+        const left = 64,
+          right = 880,
+          top = 15,
+          bottom = 205;
+        const x = (at) =>
+          left + ((at - start) * (right - left)) / (end - start);
+        const y = (value) => bottom - (value * (bottom - top)) / max;
+        ctx.font = "13px system-ui";
+        ctx.fillStyle = color("--muted");
         for (let i = 0; i <= 4; i++) {
-          const y = 20 + i * 52;
-          ctx.strokeStyle = theme.getPropertyValue("--border").trim();
+          const value = (max * i) / 4;
+          ctx.strokeStyle = color("--border");
           ctx.beginPath();
-          ctx.moveTo(44, y);
-          ctx.lineTo(890, y);
+          ctx.moveTo(left, y(value));
+          ctx.lineTo(right, y(value));
           ctx.stroke();
-          ctx.fillText(Math.round(max * (1 - i / 4)), 4, y + 4);
+          ctx.fillText(number(value, 1), 4, y(value) + 4);
         }
-        groups.forEach((name, i) => {
-          ctx.strokeStyle = colors[i % colors.length];
-          ctx.fillStyle = ctx.strokeStyle;
-          ctx.lineWidth = 2;
+        for (let i = 0; i <= 3; i++) {
+          const at = start + ((end - start) * i) / 3;
+          const date = new Date(at * 1000);
+          const text =
+            to - from <= 86400
+              ? date.toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : date.toLocaleDateString([], { month: "short", day: "numeric" });
+          ctx.textAlign = i === 0 ? "left" : i === 3 ? "right" : "center";
+          ctx.fillText(text, x(at), 232);
+        }
+        ctx.strokeStyle = color("--link");
+        ctx.fillStyle = color("--link");
+        ctx.lineWidth = 2.5;
+        let previous = null;
+        for (let at = start; at <= end; at += resolution) {
+          const value = values.get(at) ?? (zero ? 0 : null);
+          if (value == null) {
+            previous = null;
+            continue;
+          }
           ctx.beginPath();
-          buckets.forEach((b, j) => {
-            const value = data.get(JSON.stringify([name, b])) || 0;
-            const x =
-                44 +
-                ((b - buckets[0]) * 846) /
-                  Math.max(1, buckets.at(-1) - buckets[0]),
-              y = 228 - (value / max) * 208;
-            j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-          });
-          ctx.stroke();
-          ctx.fillText(name, 44 + i * 105, 248);
+          if (previous) {
+            ctx.moveTo(x(previous.at), y(previous.value));
+            ctx.lineTo(x(at), y(value));
+            ctx.stroke();
+          } else {
+            ctx.arc(x(at), y(value), 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          previous = { at, value };
+        }
+        return canvas;
+      }
+      async function analytics(query, logs = false) {
+        const paths = [
+          "http",
+          "workers",
+          "resources",
+          ...(logs ? ["access-logs"] : []),
+        ];
+        const [http, workers, resources, access] = await Promise.all(
+          paths.map((path) => api("/reports/" + path + "?" + query)),
+        );
+        return { http, workers, resources, access };
+      }
+      function resourceCoverage(r) {
+        const count = r.total;
+        const at =
+          r.latest_at == null
+            ? "No recent sample"
+            : "Sample at " + new Date(r.latest_at * 1000).toLocaleString();
+        return (
+          r.coverage +
+          " · " +
+          at +
+          (count?.containers
+            ? " · " +
+              count.sampled +
+              " / " +
+              count.containers +
+              " containers sampled"
+            : "") +
+          (count?.partial_samples ? " · Partial historical samples" : "")
+        );
+      }
+      function dashboardAnalytics(data) {
+        const section = add(
+          el("section", "", "panel dashboard-section analytics-section"),
+          row(
+            el("h2", "Analytics · Last 24 hours"),
+            button("View reports", () => openReports(), "small"),
+          ),
+        );
+        if (!data) {
+          section.append(el("p", "Analytics temporarily unavailable", "muted"));
+          return section;
+        }
+        const { http: h, workers: w, resources: r } = data;
+        const t = h.total;
+        section.append(
+          metricTiles([
+            ["Requests", number(t.requests), "Gateway traffic"],
+            ["Error rate", percent(errorRate(t)), "HTTP 4xx / 5xx"],
+            ["P95 latency", latency(h.p95_ms), "Response headers"],
+            [
+              "Worker executions",
+              number(
+                w.workers.reduce((sum, worker) => sum + worker.executions, 0),
+              ),
+              number(
+                w.workers.reduce((sum, worker) => sum + worker.failures, 0),
+              ) + " failed / interrupted",
+            ],
+            [
+              "CPU",
+              percent(r.total?.current_cpu),
+              "Latest sample · one core = 100%",
+            ],
+            ["Memory", memory(r.total?.current_memory), "Latest sample"],
+          ]),
+        );
+        const ids = new Set([
+          ...h.applications.map((a) => a.application_id),
+          ...r.applications.map((a) => a.application_id),
+        ]);
+        const activity = [...ids].slice(0, 5).map((id) => {
+          const traffic = h.applications.find((a) => a.application_id === id);
+          const usage = r.applications.find((a) => a.application_id === id);
+          return tr([
+            button(
+              traffic?.application || usage.application,
+              () => openReports(id),
+              "ghost small",
+            ),
+            number(traffic?.requests ?? 0),
+            latency(traffic ? averageLatency(traffic) : null),
+            percent(usage?.current_cpu),
+            memory(usage?.current_memory),
+          ]);
         });
-        return c;
+        section.append(
+          add(
+            el("div", "", "report-grid analytics-overview"),
+            panel(
+              "HTTP requests",
+              metricChart(
+                h.trend.map((p) => ({ bucket: p.bucket, value: p.requests })),
+                "Requests per interval",
+                h.from,
+                h.to,
+                h.resolution,
+                true,
+              ),
+            ),
+            panel(
+              "Application activity",
+              table(
+                ["Application", "Requests", "Avg latency", "CPU", "Memory"],
+                activity,
+              ),
+            ),
+          ),
+        );
+        section.append(el("p", resourceCoverage(r), "muted"));
+        return section;
       }
       async function reports() {
+        const request = ++reportRequest;
         const [{ applications: aa }, { servers: ss }] = await Promise.all([
           api("/applications"),
           api("/servers"),
         ]);
+        const processOptions = reportApp
+          ? (await api("/applications/" + reportApp + "/processes")).processes
+          : [];
+        if (request !== reportRequest || page !== "Reports") return;
         const filters = row(
           field("hours", "Period", String(reportHours), "text", [
             ["1", "Last hour"],
@@ -6111,6 +6347,16 @@
             ...aa.map((a) => [a.id, a.name]),
           ]),
         );
+        if (processOptions.length)
+          filters.append(
+            field("process", "Process", reportProcess, "text", [
+              ["", "All processes"],
+              ...processOptions.map(({ process }) => [
+                process.id,
+                process.name,
+              ]),
+            ]),
+          );
         if (reportHours === 0)
           filters.append(
             field("from", "From", reportFrom, "datetime-local"),
@@ -6121,10 +6367,14 @@
           const target = e.target;
           if (target.name === "hours") reportHours = Number(target.value);
           if (target.name === "server") reportServer = target.value;
-          if (target.name === "app") reportApp = target.value;
+          if (target.name === "app") {
+            reportApp = target.value;
+            reportProcess = "";
+          }
+          if (target.name === "process") reportProcess = target.value;
           if (target.name === "from") reportFrom = target.value;
           if (target.name === "to") reportTo = target.value;
-          reports();
+          reports().catch((e) => notify(e.message, true));
         };
         const query = new URLSearchParams({
           from: String(
@@ -6139,95 +6389,268 @@
           query.set("to", String(Math.floor(Date.parse(reportTo) / 1000)));
         if (reportServer) query.set("server_id", reportServer);
         if (reportApp) query.set("application_id", reportApp);
-        const [h, w, l] = await Promise.all([
-          api("/reports/http?" + query),
-          api("/reports/workers?" + query),
-          api("/reports/access-logs?" + query),
-        ]);
+        if (reportProcess) query.set("process_id", reportProcess);
+        const {
+          http: h,
+          workers: w,
+          resources: r,
+          access: l,
+        } = await analytics(query, true);
+        if (request !== reportRequest || page !== "Reports") return;
         const t = h.total;
-        content.replaceChildren(
-          heading("Reports"),
-          filters,
+        const workerTotals = w.workers.reduce(
+          (total, p) => ({
+            executions: total.executions + p.executions,
+            failures: total.failures + p.failures,
+            successes: total.successes + p.successes,
+            runtime: total.runtime + p.runtime,
+          }),
+          { executions: 0, failures: 0, successes: 0, runtime: 0 },
+        );
+        const executionBuckets = new Map();
+        for (const bucket of w.series) {
+          const current = executionBuckets.get(bucket.bucket) || 0;
+          executionBuckets.set(bucket.bucket, current + bucket.runtime);
+        }
+        const resourceRows = (rows, label) =>
+          table(
+            [
+              label,
+              "Latest CPU",
+              "Avg CPU",
+              "Peak CPU",
+              "Latest memory",
+              "Avg memory",
+              "Peak memory",
+              "Samples",
+            ],
+            rows.map((s) =>
+              tr([
+                s.label,
+                percent(s.current_cpu),
+                percent(s.avg_cpu),
+                percent(s.peak_cpu),
+                memory(s.current_memory),
+                memory(s.avg_memory),
+                memory(s.peak_memory),
+                number(s.samples) +
+                  (s.partial_samples
+                    ? " (" + s.partial_samples + " partial)"
+                    : ""),
+              ]),
+            ),
+          );
+        const applications = aa.filter(
+          (a) =>
+            (!reportApp || a.id === reportApp) &&
+            (!reportServer || a.server_id === reportServer),
+        );
+        const applicationUsage = applications.map((a) => ({
+          ...r.applications.find((s) => s.application_id === a.id),
+          label: button(a.name, () => openReports(a.id), "ghost small"),
+        }));
+        const resourceSection = add(
+          el("section", "", "panel analytics-section"),
+          el("h2", "Resource usage"),
+          metricTiles([
+            ["Latest CPU", percent(r.total?.current_cpu)],
+            ["Average CPU", percent(r.total?.avg_cpu)],
+            ["Latest memory", memory(r.total?.current_memory)],
+            ["Peak memory", memory(r.total?.peak_memory)],
+          ]),
+          el(
+            "p",
+            resourceCoverage(r) +
+              " · " +
+              r.retention_days +
+              " days retained · CPU 100% = one core",
+            "muted",
+          ),
           add(
-            el("div", "", "metric-cards"),
-            panel("Total requests", el("h2", String(t.requests))),
+            el("div", "", "report-grid"),
             panel(
-              "Error rate",
-              el(
-                "h2",
-                t.requests
-                  ? ((t.errors / t.requests) * 100).toFixed(2) + "%"
-                  : "—",
+              "CPU usage (%)",
+              metricChart(
+                r.series.map((p) => ({ bucket: p.bucket, value: p.cpu })),
+                "CPU usage percent",
+                h.from,
+                h.to,
+                r.resolution,
               ),
             ),
             panel(
-              "P95 latency",
-              el("h2", h.p95_ms != null ? h.p95_ms + " ms" : "—"),
-            ),
-            panel(
-              "Worker executions",
-              el("h2", String(w.workers.reduce((s, p) => s + p.executions, 0))),
+              "Memory usage (MiB)",
+              metricChart(
+                r.series.map((p) => ({ bucket: p.bucket, value: p.memory })),
+                "Memory usage MiB",
+                h.from,
+                h.to,
+                r.resolution,
+              ),
             ),
           ),
+          panel(
+            "By application",
+            resourceRows(applicationUsage, "Application"),
+          ),
+          panel(
+            "By process / worker",
+            resourceRows(
+              r.processes.map((s) => ({
+                ...s,
+                label: s.process_id
+                  ? button(
+                      s.application + " / " + s.process,
+                      () => openReports(s.application_id, s.process_id),
+                      "ghost small",
+                    )
+                  : s.application + " / Compose",
+              })),
+              "Process",
+            ),
+          ),
+        );
+        const trafficSection = add(
+          el("section", "", "panel analytics-section"),
+          el("h2", "HTTP traffic"),
+          metricTiles([
+            ["Requests", number(t.requests)],
+            [
+              "Requests / min",
+              number(t.requests / Math.max(1, (h.to - h.from) / 60), 2),
+              "Period average",
+            ],
+            ["Errors", number(t.errors)],
+            ["Error rate", percent(errorRate(t))],
+            ["Average latency", latency(averageLatency(t))],
+            ["P95 latency", latency(h.p95_ms)],
+          ]),
           el("p", h.coverage + " · Dropped samples: " + h.dropped, "muted"),
           add(
             el("div", "", "report-grid"),
             panel(
-              "HTTP requests over time",
-              h.series.length
-                ? graph(h.series)
-                : el("p", "No traffic observed in this period", "empty"),
-            ),
-            panel(
-              "Top sites",
-              table(
-                ["Domain", "Application", "Requests", "Errors", "Avg latency"],
-                h.sites.map((s) =>
-                  tr([
-                    s.domain || "Direct endpoint",
-                    s.application,
-                    s.requests,
-                    s.errors,
-                    Math.round(s.duration_ms / s.requests) + " ms",
-                  ]),
-                ),
+              "Request volume",
+              metricChart(
+                h.trend.map((p) => ({ bucket: p.bucket, value: p.requests })),
+                "HTTP requests per interval",
+                h.from,
+                h.to,
+                h.resolution,
+                true,
               ),
             ),
             panel(
-              "Worker execution runtime over time (seconds)",
-              w.series.length
-                ? graph(
-                    w.series.map((v) => ({
-                      application: v.outcome,
-                      bucket: v.bucket,
-                      requests: v.runtime,
-                    })),
-                  )
-                : el("p", "No executions in this period", "empty"),
+              "Average response latency (ms)",
+              metricChart(
+                h.trend.map((p) => ({
+                  bucket: p.bucket,
+                  value: averageLatency(p),
+                })),
+                "Average response latency",
+                h.from,
+                h.to,
+                h.resolution,
+              ),
             ),
+          ),
+          panel(
+            "By application",
+            table(
+              [
+                "Application",
+                "Requests",
+                "Errors",
+                "Error rate",
+                "Avg latency",
+              ],
+              h.applications.map((a) =>
+                tr([
+                  button(
+                    a.application,
+                    () => openReports(a.application_id),
+                    "ghost small",
+                  ),
+                  number(a.requests),
+                  number(a.errors),
+                  percent(errorRate(a)),
+                  latency(averageLatency(a)),
+                ]),
+              ),
+            ),
+          ),
+          panel(
+            "Top sites",
+            table(
+              ["Domain", "Application", "Requests", "Errors", "Avg latency"],
+              h.sites.map((s) =>
+                tr([
+                  s.domain || "Direct endpoint",
+                  s.application,
+                  number(s.requests),
+                  number(s.errors),
+                  latency(averageLatency(s)),
+                ]),
+              ),
+            ),
+          ),
+        );
+        content.replaceChildren(
+          heading(
+            "Reports",
+            button("Refresh", () => reports()),
+          ),
+          filters,
+          trafficSection,
+          resourceSection,
+          add(
+            el("section", "", "panel analytics-section"),
+            el("h2", "Worker activity"),
+            metricTiles([
+              ["Executions", number(workerTotals.executions)],
+              ["Successful", number(workerTotals.successes)],
+              ["Failed / interrupted", number(workerTotals.failures)],
+              ["Total runtime", workerRuntime(workerTotals.runtime)],
+            ]),
             panel(
-              "Worker activity",
-              table(
-                [
-                  "Worker",
-                  "Mode",
-                  "Executions",
-                  "Success",
-                  "Failure",
-                  "Runtime (s)",
-                  "Restarts",
-                ],
-                w.workers.map((p) =>
-                  tr([
+              "Execution runtime (seconds)",
+              metricChart(
+                [...executionBuckets].map(([bucket, value]) => ({
+                  bucket,
+                  value,
+                })),
+                "Worker execution runtime per interval",
+                h.from,
+                h.to,
+                w.resolution,
+                true,
+              ),
+            ),
+            table(
+              [
+                "Application",
+                "Worker",
+                "Mode",
+                "Executions",
+                "Success",
+                "Failure",
+                "Runtime",
+                "Restarts",
+              ],
+              w.workers.map((p) =>
+                tr([
+                  p.application,
+                  button(
                     p.name,
-                    p.mode,
-                    p.executions,
-                    p.successes,
-                    p.failures,
-                    p.runtime,
-                    p.restarts,
-                  ]),
-                ),
+                    () => openReports(p.application_id, p.process_id),
+                    "ghost small",
+                  ),
+                  p.mode.replaceAll("_", " "),
+                  number(p.executions),
+                  number(p.successes),
+                  number(p.failures),
+                  workerRuntime(p.runtime),
+                  number(p.restarts),
+                ]),
               ),
             ),
           ),
@@ -6241,7 +6664,7 @@
                   v.domain || "Direct endpoint",
                   v.method,
                   v.status,
-                  v.duration_ms + " ms",
+                  latency(v.duration_ms),
                 ]),
               ),
             ),
