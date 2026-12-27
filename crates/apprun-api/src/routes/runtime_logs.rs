@@ -332,11 +332,14 @@ fn line_level(message: &str) -> &'static str {
     ""
 }
 
+/// Application, container, status, finish time and logs kept by older versions.
+type ExecutionRow = (String, Option<String>, String, Option<i64>, String);
+
 async fn execution_logs(
     State(state): State<SharedState>,
     Path(id): Path<String>,
 ) -> Result<Json<Vec<RuntimeLogLine>>, Error> {
-    let row: Option<(String, Option<String>, String, Option<i64>, String)> =
+    let row: Option<ExecutionRow> =
         sqlx::query_as("SELECT p.application_id,e.container_id,e.status,e.finished_at,e.logs FROM worker_executions e JOIN processes p ON p.id=e.process_id WHERE e.id=?")
             .bind(&id).fetch_optional(&state.db).await.map_err(internal)?;
     let (application, container, status, finished_at, legacy_logs) =

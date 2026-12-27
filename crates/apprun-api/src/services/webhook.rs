@@ -137,6 +137,29 @@ pub fn parse_gitlab_push(payload: &[u8]) -> Result<WebhookPayload> {
     })
 }
 
+/// "owner/name" for a GitHub HTTPS or SSH clone URL, or None for another host.
+pub fn github_repository(url: &str) -> Option<String> {
+    repository_on(super::github::web_url(), url)
+}
+fn repository_on(web: &str, url: &str) -> Option<String> {
+    let site = reqwest::Url::parse(web).ok()?;
+    let host = site.host_str()?;
+    let normalized = url.trim().trim_end_matches('/').to_lowercase();
+    let path = if let Some(path) = normalized.strip_prefix(&format!("git@{host}:")) {
+        path.to_owned()
+    } else {
+        let parsed = reqwest::Url::parse(&normalized).ok()?;
+        let same_port = parsed.scheme() == "ssh" || parsed.port() == site.port();
+        if parsed.host_str()? != host || !same_port || !matches!(parsed.scheme(), "https" | "http" | "ssh") {
+            return None;
+        }
+        parsed.path().trim_matches('/').to_owned()
+    };
+    let path = path.strip_suffix(".git").unwrap_or(&path);
+    let valid = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+    (path.split('/').count() == 2 && path.split('/').all(valid)).then(|| path.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,28 +246,4 @@ mod tests {
         assert_eq!(result.commit_message, "Add feature");
         assert_eq!(result.author, "Jane Smith");
     }
-}
-
-
-/// "owner/name" for a GitHub HTTPS or SSH clone URL, or None for another host.
-pub fn github_repository(url: &str) -> Option<String> {
-    repository_on(super::github::web_url(), url)
-}
-fn repository_on(web: &str, url: &str) -> Option<String> {
-    let site = reqwest::Url::parse(web).ok()?;
-    let host = site.host_str()?;
-    let normalized = url.trim().trim_end_matches('/').to_lowercase();
-    let path = if let Some(path) = normalized.strip_prefix(&format!("git@{host}:")) {
-        path.to_owned()
-    } else {
-        let parsed = reqwest::Url::parse(&normalized).ok()?;
-        let same_port = parsed.scheme() == "ssh" || parsed.port() == site.port();
-        if parsed.host_str()? != host || !same_port || !matches!(parsed.scheme(), "https" | "http" | "ssh") {
-            return None;
-        }
-        parsed.path().trim_matches('/').to_owned()
-    };
-    let path = path.strip_suffix(".git").unwrap_or(&path);
-    let valid = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
-    (path.split('/').count() == 2 && path.split('/').all(valid)).then(|| path.to_owned())
 }
