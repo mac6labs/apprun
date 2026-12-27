@@ -87,6 +87,7 @@ async fn routes(State(state): State<SharedState>) -> Result<(HeaderMap, Json<Val
 /// The machine-facing discovery snapshot remains limited to published routes.
 #[derive(sqlx::FromRow)]
 struct InventoryRoute {
+    application_id: String,
     application: String,
     process: Option<String>,
     domain: String,
@@ -97,7 +98,7 @@ struct InventoryRoute {
 
 async fn route_inventory(State(state): State<SharedState>) -> Result<Json<Value>, Error> {
     let rows: Vec<InventoryRoute> = sqlx::query_as(
-        "SELECT a.name application,p.name process,d.domain,r.port,p.enabled,d.wildcard
+        "SELECT a.id application_id,a.name application,p.name process,d.domain,r.port,p.enabled,d.wildcard
          FROM domains d
          JOIN applications a ON a.id=d.application_id
          LEFT JOIN processes p ON p.id=COALESCE(d.process_id,d.application_id)
@@ -108,6 +109,7 @@ async fn route_inventory(State(state): State<SharedState>) -> Result<Json<Value>
     .await
     .map_err(internal)?;
     let routes: Vec<Value> = rows.into_iter().map(|route| json!({
+        "application_id": route.application_id,
         "application": route.application,
         "process": route.process,
         "domain": route.domain,

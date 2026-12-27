@@ -2204,6 +2204,54 @@
           grid-template-columns: 1fr;
         }
       }
+      .inventory-caption {
+        margin: 0 0 10px;
+        font-size: 12px;
+      }
+      .inventory-name {
+        min-width: 160px;
+        display: grid;
+        gap: 4px;
+      }
+      .inventory-name-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .inventory-name-line .status {
+        font-size: 10px;
+      }
+      .app-link {
+        font-weight: 650;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+      }
+      .app-link:hover {
+        text-decoration: underline;
+      }
+      .inventory-throughput {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .inventory-sparkline {
+        width: 70px;
+        height: 24px;
+      }
+      .inventory-selected {
+        background: var(--selected-row);
+      }
+      main.with-inspection {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
+      }
+      .with-inspection .detail-head .row {
+        justify-content: space-between;
+      }
+      @media (max-width: 1100px) {
+        main.with-inspection {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         button {
           transition: none;
@@ -2311,6 +2359,8 @@
         apps = [],
         servers = [],
         processData = new Map(),
+        inventoryMetrics = null,
+        inventoryRoutes = [],
         appType = "",
         appStatus = "",
         applicationSearch = "",
@@ -3092,7 +3142,7 @@
         selected = null;
         $("rail-backdrop").hidden = true;
         detail.hidden = true;
-        $("main").classList.remove("with-detail");
+        $("main").classList.remove("with-detail", "with-inspection");
         detail.replaceChildren();
         if (page === "Applications" && !$("workspace").hidden) renderApps();
       }
@@ -3420,9 +3470,13 @@
         );
       }
       async function applications() {
-        [apps, servers] = await Promise.all([
+        [apps, servers, inventoryMetrics, inventoryRoutes] = await Promise.all([
           api("/applications").then((r) => r.applications),
           api("/servers").then((r) => r.servers),
+          analytics(usageQuery()).catch(() => null),
+          api("/route-inventory")
+            .then((r) => r.routes)
+            .catch(() => []),
         ]);
         processData = new Map(
           await Promise.all(
@@ -3433,6 +3487,128 @@
           ),
         );
         renderApps();
+      }
+      function usageQuery(id) {
+        const q = new URLSearchParams({
+          from: String(Math.floor(Date.now() / 1000) - 86400),
+        });
+        if (id) q.set("application_id", id);
+        return q;
+      }
+      function appLink(id, label, section = "Overview") {
+        const link = el("a", label, "app-link");
+        link.href = routeHash("Applications", id, section);
+        return link;
+      }
+      function inventoryAppMetrics(id, data = inventoryMetrics) {
+        const workers =
+          data?.workers.workers.filter((w) => w.application_id === id) || [];
+        return {
+          traffic: data?.http.applications.find((a) => a.application_id === id),
+          resource: data?.resources.applications.find(
+            (a) => a.application_id === id,
+          ),
+          executions: data
+            ? workers.reduce((n, w) => n + w.executions, 0)
+            : null,
+          worker: workers.length
+            ? { runtime: workers.reduce((n, w) => n + w.runtime, 0) }
+            : null,
+        };
+      }
+      function trafficSparkline(id) {
+        const points =
+          inventoryMetrics?.http.series.filter(
+            (p) => p.application_id === id,
+          ) || [];
+        const c = el("canvas", "", "inventory-sparkline");
+        c.width = 100;
+        c.height = 28;
+        c.setAttribute("aria-hidden", "true");
+        if (!points.length) return c;
+        const context = c.getContext("2d");
+        const { from, to, resolution } = inventoryMetrics.http;
+        const start = Math.floor(from / resolution) * resolution;
+        const values = new Map(points.map((p) => [p.bucket, p.requests]));
+        const max = Math.max(1, ...values.values());
+        context.strokeStyle = getComputedStyle(document.documentElement)
+          .getPropertyValue("--green")
+          .trim();
+        context.lineWidth = 1.5;
+        context.beginPath();
+        for (let at = start; at <= to; at += resolution) {
+          const x = 2 + ((at - start) * 96) / Math.max(1, to - start);
+          const y = 26 - ((values.get(at) || 0) * 24) / max;
+          if (at === start) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        }
+        context.stroke();
+        return c;
+      }
+      function inspectApp(id) {
+        const a = apps.find((a) => a.id === id);
+        if (!a) return;
+        selected = id;
+        detail.hidden = false;
+        $("rail-backdrop").hidden = false;
+        $("main").classList.add("with-detail", "with-inspection");
+        const entries = processData.get(id) || [];
+        const metrics = inventoryAppMetrics(id);
+        const routes = inventoryRoutes.filter((r) => r.application_id === id);
+        const header = add(
+          el("div", "", "detail-head"),
+          row(
+            el("h2", a.name),
+            iconButton("close", "Close inspection", () => closeDetail()),
+          ),
+          row(
+            status(a.status),
+            el(
+              "span",
+              servers.find((s) => s.id === a.server_id)?.name || "Server",
+              "muted",
+            ),
+          ),
+          button("Open application", () => openApp(id), "primary"),
+        );
+        const body = add(
+          el("div", "", "detail-body"),
+          panel(
+            "Overview",
+            detailMetric("Source", a.git_url || a.build_strategy),
+            detailMetric("Processes", entries.length),
+            detailMetric("Updated", new Date(a.updated_at).toLocaleString()),
+          ),
+          panel(
+            "Metrics · Last 24 hours",
+            add(
+              el("div", "", "detail-metrics"),
+              detailMetric("Requests", number(metrics.traffic?.requests)),
+              detailMetric(
+                "Avg latency",
+                latency(
+                  metrics.traffic ? averageLatency(metrics.traffic) : null,
+                ),
+              ),
+              detailMetric("CPU", percent(metrics.resource?.current_cpu)),
+              detailMetric("Memory", memory(metrics.resource?.current_memory)),
+              detailMetric("Worker executions", number(metrics.executions)),
+              detailMetric(
+                "Worker runtime",
+                metrics.worker ? workerRuntime(metrics.worker.runtime) : "—",
+              ),
+            ),
+            button("View reports", () => openReports(id), "small"),
+          ),
+          panel(
+            "Domains",
+            ...(routes.length
+              ? routes.map((r) => appLink(id, r.domain, "Domains"))
+              : [el("p", "No domains configured", "muted")]),
+          ),
+        );
+        detail.replaceChildren(header, body);
+        renderApplicationCards();
       }
       function renderApps() {
         content.replaceChildren(
@@ -3498,7 +3674,12 @@
                   ? "Worker"
                   : "No processes";
           if (
-            !a.name.toLowerCase().includes(filter) ||
+            ![
+              a.name,
+              ...inventoryRoutes
+                .filter((r) => r.application_id === a.id)
+                .map((r) => r.domain),
+            ].some((name) => name.toLowerCase().includes(filter)) ||
             (appType &&
               !(appType === "compose"
                 ? type === "Compose"
@@ -3519,59 +3700,55 @@
               replicas.filter((replica) => replica.status === "healthy").length,
             0,
           );
-          const endpoint = entries.find((entry) => entry.upstream)?.upstream;
-          const card = add(
-            el(
-              "article",
-              "",
-              "workspace-app-card" + (selected === a.id ? " selected" : ""),
-            ),
+          const metrics = inventoryAppMetrics(a.id);
+          const domain = inventoryRoutes.find(
+            (r) => r.application_id === a.id,
+          )?.domain;
+          const title = domain || a.name;
+          const name = add(
+            el("div", "", "inventory-name"),
             add(
-              el("div", "", "workspace-card-title"),
-              add(
-                el("span", "", "app-icon"),
-                icon(type === "Worker" ? "chart" : "apps", 18),
-              ),
-              add(
-                el("div"),
-                el("strong", a.name),
-                el(
-                  "small",
-                  servers.find((server) => server.id === a.server_id)?.name ||
-                    "Server",
-                ),
-              ),
-              el("span", type, "badge"),
-            ),
-            add(
-              el("div", "", "detail-metrics"),
-              detailMetric(
-                "Healthy replicas",
-                desired ? healthy + " / " + desired : "—",
-              ),
-              detailMetric(
-                "Stable endpoint",
-                endpoint ? el("code", endpoint) : "—",
-              ),
-            ),
-            add(
-              el("div", "", "workspace-card-bottom"),
+              el("div", "", "inventory-name-line"),
               status(a.status),
-              el("span", "Manage ›", "workspace-card-manage"),
+              appLink(a.id, title),
+            ),
+            el(
+              "small",
+              (domain && a.name !== domain ? a.name + " · " : "") +
+                (servers.find((server) => server.id === a.server_id)?.name ||
+                  "Server"),
+              "muted",
             ),
           );
-          card.tabIndex = 0;
-          card.setAttribute("role", "button");
-          card.setAttribute("aria-label", "Manage " + a.name);
-          if (selected === a.id) card.setAttribute("aria-current", "true");
-          card.title = "Updated " + new Date(a.updated_at).toLocaleString();
-          card.onclick = () => openApp(a.id);
-          card.onkeydown = (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              openApp(a.id);
-            }
-          };
+          const throughput =
+            type === "Worker"
+              ? number(metrics.executions) + " runs"
+              : metrics.traffic
+                ? number(metrics.traffic.requests) + " req"
+                : "—";
+          const response =
+            type === "Worker"
+              ? metrics.worker
+                ? workerRuntime(metrics.worker.runtime)
+                : "—"
+              : latency(
+                  metrics.traffic ? averageLatency(metrics.traffic) : null,
+                );
+          const card = tr([
+            name,
+            el("span", type, "badge"),
+            add(
+              el("div", "", "inventory-throughput"),
+              el("strong", throughput),
+              ...(type === "HTTP" ? [trafficSparkline(a.id)] : []),
+            ),
+            response,
+            percent(metrics.resource?.current_cpu),
+            memory(metrics.resource?.current_memory),
+            desired ? healthy + " / " + desired : "—",
+            button("Inspect", () => inspectApp(a.id), "small"),
+          ]);
+          card.className = selected === a.id ? "inventory-selected" : "";
           cards.push(card);
         }
         count.textContent =
@@ -3580,7 +3757,26 @@
               (cards.length === 1 ? " application" : " applications")
             : cards.length + " of " + apps.length + " applications";
         if (cards.length) {
-          results.append(add(el("div", "", "workspace-card-grid"), ...cards));
+          results.append(
+            el(
+              "p",
+              "Last 24 hours · latest CPU and memory sample · worker response shows runtime",
+              "muted inventory-caption",
+            ),
+            table(
+              [
+                "Application",
+                "Type",
+                "Traffic / runs",
+                "Latency / runtime",
+                "CPU",
+                "Memory",
+                "Replicas",
+                "",
+              ],
+              cards,
+            ),
+          );
         } else if (!apps.length)
           results.append(
             add(
@@ -5692,7 +5888,7 @@
                 tr([
                   add(
                     el("div", "", "route-domain"),
-                    el("strong", route.domain),
+                    appLink(route.application_id, route.domain, "Domains"),
                     ...(route.wildcard
                       ? [el("span", "*." + route.domain, "muted")]
                       : []),
