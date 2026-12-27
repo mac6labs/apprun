@@ -2204,6 +2204,10 @@
           grid-template-columns: 1fr;
         }
       }
+      #content:has(.concept-inventory),
+      #content:has(.concept-detail) {
+        padding: 20px 24px 40px;
+      }
       .concept-inventory {
         display: grid;
         gap: 14px;
@@ -2587,6 +2591,266 @@
           display: none;
         }
       }
+      .concept-detail {
+        display: grid;
+        gap: 14px;
+      }
+      .concept-detail-head {
+        display: grid;
+        gap: 11px;
+      }
+      .concept-detail .app-breadcrumb {
+        font-size: 12px;
+        gap: 5px;
+      }
+      .concept-detail .app-breadcrumb button {
+        padding: 0;
+        min-height: 21px;
+      }
+      .concept-detail-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .concept-title-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .concept-title-line h1 {
+        font-size: 30px;
+        line-height: 1.1;
+        letter-spacing: -0.035em;
+      }
+      .concept-identity {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      .concept-identity .identity-meta {
+        gap: 7px;
+        font-size: 12px;
+        flex-wrap: wrap;
+      }
+      .concept-source {
+        overflow-wrap: anywhere;
+      }
+      .concept-page-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .concept-page-actions > button {
+        min-height: 35px;
+        padding: 7px 15px;
+        border-radius: 8px;
+      }
+      .concept-actions > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: auto;
+        min-height: 35px;
+        padding: 7px 13px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: 8px;
+        gap: 14px;
+      }
+      .concept-actions .menu-list {
+        top: calc(100% + 6px);
+        bottom: auto;
+        min-width: 190px;
+        z-index: 20;
+      }
+      .concept-actions .menu-list button {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .concept-kpis {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .concept-kpi {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        display: grid;
+        gap: 8px;
+        padding: 13px 14px;
+      }
+      .concept-kpi-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+      }
+      .concept-kpi-label svg {
+        color: var(--text);
+      }
+      .concept-kpi-value {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .concept-kpi-value strong {
+        font-size: 24px;
+        line-height: 1.15;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .concept-kpi-value .metric-sparkline {
+        width: 54px;
+        height: 23px;
+      }
+      .kpi-check {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--green);
+        color: var(--surface);
+      }
+      .concept-detail .app-page-body {
+        gap: 14px;
+      }
+      .concept-detail .concept-config {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .concept-detail .concept-config .dialog-scroll {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+      }
+      .concept-detail .concept-config .dialog-section {
+        padding: 15px;
+        gap: 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .concept-config .section-heading h3 {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .concept-config .section-heading p:empty {
+        display: none;
+      }
+      .concept-config .section-heading p {
+        font-size: 12px;
+      }
+      .concept-config .modal-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px 12px;
+      }
+      .concept-config .modal-fields label {
+        gap: 5px;
+      }
+      .concept-config .modal-fields label[data-field="name"],
+      .concept-config .modal-fields label[data-field="source"],
+      .concept-config .modal-fields label[data-field="process_kind"],
+      .concept-config .modal-fields label[data-field="kind"] {
+        grid-column: 1 / -1;
+      }
+      .concept-config .modal-fields input,
+      .concept-config .modal-fields select,
+      .concept-config .modal-fields textarea {
+        font-size: 13px;
+        min-height: 34px;
+        padding: 7px 10px;
+        border-radius: 7px;
+        background-color: var(--surface);
+      }
+      .concept-config .modal-fields select {
+        padding-right: 29px;
+      }
+      .concept-config .number-stepper {
+        width: min(100%, 220px);
+        grid-template-columns: 36px minmax(0, 1fr) 36px;
+        gap: 7px;
+      }
+      .concept-config .number-stepper input {
+        height: 37px;
+        font-size: 16px;
+      }
+      .concept-config .number-stepper button {
+        height: 37px;
+        min-height: 37px;
+        font-size: 19px;
+        border-radius: 7px;
+      }
+      .concept-config .dialog-section:first-child .modal-fields > label {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(84px, 24%) minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+      }
+      .concept-config .dialog-section:first-child .field-hint {
+        grid-column: 2;
+      }
+      .concept-config .dialog-section:nth-child(2) .counter-field {
+        display: grid;
+        grid-template-columns: minmax(84px, 24%) 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+      .concept-config
+        .dialog-section:nth-child(2)
+        .counter-field
+        .number-stepper {
+        width: min(100%, 220px);
+      }
+      .concept-config .dialog-section:nth-child(-n + 2) {
+        min-height: 238px;
+      }
+      @media (max-width: 760px) {
+        .concept-config .dialog-section:first-child .modal-fields > label,
+        .concept-config .dialog-section:nth-child(2) .counter-field {
+          grid-template-columns: 1fr;
+        }
+        .concept-config .dialog-section:first-child .field-hint {
+          grid-column: 1;
+        }
+      }
+      .concept-config .dialog-footer {
+        position: static;
+        margin: 0;
+        background: var(--surface);
+        padding: 10px;
+      }
+      .concept-secondary-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      @media (max-width: 1000px) {
+        .concept-kpis {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .concept-kpi-value .metric-sparkline {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        .concept-kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .concept-detail .concept-config .dialog-scroll {
+          grid-template-columns: 1fr;
+        }
+        .concept-kpi-value strong {
+          font-size: 20px;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         button {
           transition: none;
@@ -2708,13 +2972,15 @@
       const icons = {
         check: "M5 12l4 4L19 6",
         refresh: "M20 7v5h-5 M20 12a8 8 0 1 0-2 5.4",
+        clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
+        cpu: "M6 6h12v12H6z M9 9h6v6H9z M9 3v3 M15 3v3 M9 18v3 M15 18v3 M3 9h3 M3 15h3 M18 9h3 M18 15h3",
         dashboard: "M3 3h8v8H3z M14 3h7v5h-7z M14 11h7v10h-7z M3 14h8v7H3z",
         apps: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10",
         server:
           "M4 5h16v6H4z M4 13h16v6H4z M7 8h.01 M7 16h.01 M10 8h7 M10 16h7",
         chart: "M4 19V5 M4 19h16 M8 15v-4 M12 15V7 M16 15v-6 M20 15V5",
         settings:
-          "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.94 3.36-.08-.02a1.65 1.65 0 0 0-1.74.61l-.05.07h-3.96l-.03-.08a1.65 1.65 0 0 0-1.49-1.04l-.1.01-1.98-3.42.06-.06a1.65 1.65 0 0 0 .33-1.82l-.04-.08 1.98-3.42.09.01a1.65 1.65 0 0 0 1.75-.61l.05-.07h3.95l.04.08a1.65 1.65 0 0 0 1.49 1.04l.1-.01 1.97 3.42-.06.06z",
+          "M10 2h4l.6 3a7.5 7.5 0 0 1 1.6.9L19 5l2 3.5-2.2 2a7.5 7.5 0 0 1 0 3l2.2 2-2 3.5-2.8-.9a7.5 7.5 0 0 1-1.6.9l-.6 3h-4l-.6-3a7.5 7.5 0 0 1-1.6-.9L5 19l-2-3.5 2.2-2a7.5 7.5 0 0 1 0-3L3 8.5 5 5l2.8.9a7.5 7.5 0 0 1 1.6-.9L10 2z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
         route:
           "M4 4h5v5H4z M15 15h5v5h-5z M9 6.5h7a3 3 0 0 1 3 3v5.5 M14 11l5 4 3-4",
         copy: "M8 8h12v12H8z M16 8V4H4v12h4",
@@ -3157,8 +3423,9 @@
         Process: "Name this process and choose how it runs.",
         Execution: "Configure ports, scheduling and runtime behavior.",
       };
-      function guideForm(form) {
+      function guideForm(form, compact = false) {
         form.classList.add("guided-form");
+        if (compact) form.classList.add("concept-config");
         const links = el("aside", "", "form-outline");
         links.setAttribute("aria-label", "Form sections");
         links.append(el("span", "Configuration", "outline-label"));
@@ -3192,7 +3459,7 @@
           link.dataset.section = section.id;
           links.append(link);
         }
-        form.prepend(links);
+        if (!compact) form.prepend(links);
         form.addEventListener(
           "invalid",
           (event) => {
@@ -3251,9 +3518,13 @@
         const body = el("div", "", "dialog-scroll");
         const included = new Set();
         for (const [group, names] of groups) {
-          const items = fields.filter((label) =>
-            names.includes(label.dataset.field),
-          );
+          const items = inline?.compact
+            ? names
+                .map((name) =>
+                  fields.find((label) => label.dataset.field === name),
+                )
+                .filter(Boolean)
+            : fields.filter((label) => names.includes(label.dataset.field));
           if (!items.length) continue;
           items.forEach((item) => included.add(item));
           const advanced =
@@ -3284,6 +3555,7 @@
         );
         f.onsubmit = async (e) => {
           e.preventDefault();
+          if (submitButton.disabled) return;
           clearDialogFeedback();
           submitButton.disabled = true;
           submitButton.setAttribute("aria-busy", "true");
@@ -3301,7 +3573,8 @@
           }
         };
         if (inline) {
-          inline.host.append(el("h2", title), f);
+          if (!inline.compact) inline.host.append(el("h2", title));
+          inline.host.append(f);
           return f;
         }
         d.append(f);
@@ -3843,6 +4116,8 @@
             ]),
           ),
         );
+        if (!selected && location.hash === "#/applications" && apps.length)
+          selected = apps[0].id;
         renderApps();
       }
       function usageQuery(id, minutes = 1440) {
@@ -4041,12 +4316,12 @@
         );
         const live = add(
           el("section", "", "inspection-section"),
-          el("h3", "Metrics (" + inventoryPeriodLabel() + ")"),
+          el("h3", "Live metrics (" + inventoryPeriodLabel() + ")"),
         );
         const renderMetrics = (data, scoped = false) => {
           const m = inventoryAppMetrics(id, data);
           live.replaceChildren(
-            el("h3", "Metrics (" + inventoryPeriodLabel() + ")"),
+            el("h3", "Live metrics (" + inventoryPeriodLabel() + ")"),
             railLine(
               isWorker ? "Executions/min" : "Requests/s",
               throughputValue(data, m, isWorker),
@@ -4393,8 +4668,9 @@
         a = {},
         initialKind = "http",
         host = null,
+        editTab = "Overview",
       ) {
-        if (a.id && !host) return openApp(a.id, "Configuration");
+        if (a.id && !host) return openApp(a.id, "Overview");
         const [
           { credentials },
           source,
@@ -4416,6 +4692,7 @@
             )
           : null;
         const hasDefaultProcess = !a.id || !!defaultEntry;
+        const canScale = defaultEntry?.process.mode === "continuous";
         const defaultKind = defaultEntry?.process.kind || initialKind;
         const existingDomains = selectedDomains(allDomains, a.id, a.id);
         const primary = primaryDomain(existingDomains);
@@ -4433,12 +4710,25 @@
               ? "New worker application"
               : "New application",
           [
-            field("process_kind", "Application type", defaultKind, "text", [
-              ["http", "HTTP"],
-              ["worker", "Worker"],
-            ]),
+            field(
+              "process_kind",
+              "Type",
+              defaultKind,
+              "text",
+              a.id
+                ? [
+                    [
+                      defaultKind,
+                      defaultKind === "http" ? "Application" : "Worker",
+                    ],
+                  ]
+                : [
+                    ["http", "HTTP"],
+                    ["worker", "Worker"],
+                  ],
+            ),
             field("primary_domain", "Primary domain name", primary),
-            field("name", "Application name", a.name),
+            field("name", "Name", a.name),
             field(
               "server_id",
               "Server",
@@ -4504,7 +4794,11 @@
               existingPort,
               "8081 or automatic",
             ),
-            counterField("replicas", "Number of replicas"),
+            counterField(
+              "replicas",
+              "Replicas",
+              defaultEntry?.process.desired_replicas || 1,
+            ),
             field(
               "domains",
               "Additional domains",
@@ -4525,7 +4819,7 @@
             field("schedule", "Cron schedule"),
             field("timezone", "Time zone", "UTC"),
             field("timeout_seconds", "Timeout (seconds)", 1800, "number"),
-            field("cpu_limit", "CPU limit", a.cpu_limit, "number"),
+            field("cpu_limit", "CPU limit (vCPU)", a.cpu_limit, "number"),
             field(
               "memory_limit",
               "Memory limit (MB)",
@@ -4606,76 +4900,133 @@
                   });
                 await saveDomains(id, id, existingDomains, customDomains);
               }
+              if (
+                canScale &&
+                v.source !== "compose" &&
+                Number(v.replicas) !== defaultEntry.process.desired_replicas
+              )
+                await api(
+                  "/processes/" + defaultEntry.process.id + "/scale",
+                  "POST",
+                  { replicas: Number(v.replicas) },
+                );
             }
             if (page === "Dashboard") await navigate("Applications");
             else if (!a.id) await applications();
             if (a.id) notify("Configuration saved");
             await openApp(
               id,
-              a.id
-                ? "Configuration"
-                : customDomains.length
-                  ? "Domains"
-                  : "Processes",
+              a.id ? editTab : customDomains.length ? "Domains" : "Processes",
             );
           },
           a.id ? "Save changes" : "Create & deploy",
-          [
-            [
-              "Application details",
-              ["name", "process_kind", "primary_domain", "server_id"],
-            ],
-            [
-              "Source",
-              [
-                "source",
-                "credential_id",
-                "image",
-                "git_url",
-                "git_branch",
-                "auto_deploy",
-                "compose_path",
-                "compose_content",
+          host
+            ? [
+                [
+                  "Configuration",
+                  ["name", "process_kind", "source", "image", "git_url"],
+                ],
+                [
+                  "Resources & scaling",
+                  ["replicas", "cpu_limit", "memory_limit"],
+                ],
+                [
+                  "Source & deployment",
+                  [
+                    "git_branch",
+                    "server_id",
+                    "credential_id",
+                    "compose_path",
+                    "compose_content",
+                    "auto_deploy",
+                  ],
+                ],
+                [
+                  "Domain & networking",
+                  ["primary_domain", "port", "stable_port", "domains"],
+                ],
+                ["Environment variables", ["environment_vars"]],
+                [
+                  "Advanced settings",
+                  [
+                    "build_context",
+                    "dockerfile_path",
+                    "health_path",
+                    "command",
+                  ],
+                ],
+                [
+                  "Worker execution",
+                  ["mode", "schedule", "timezone", "timeout_seconds"],
+                ],
+              ]
+            : [
+                [
+                  "Application details",
+                  ["name", "process_kind", "primary_domain", "server_id"],
+                ],
+                [
+                  "Source",
+                  [
+                    "source",
+                    "credential_id",
+                    "image",
+                    "git_url",
+                    "git_branch",
+                    "auto_deploy",
+                    "compose_path",
+                    "compose_content",
+                  ],
+                ],
+                [
+                  "Worker execution",
+                  ["mode", "schedule", "timezone", "timeout_seconds"],
+                ],
+                ["Replicas", ["replicas"]],
+                ["Networking", ["port", "stable_port", "domains"]],
+                ["Environment variables", ["environment_vars"]],
+                [
+                  "Advanced settings",
+                  [
+                    "build_context",
+                    "dockerfile_path",
+                    "health_path",
+                    "command",
+                  ],
+                ],
+                ["Resources", ["cpu_limit", "memory_limit"]],
               ],
-            ],
-            [
-              "Worker execution",
-              ["mode", "schedule", "timezone", "timeout_seconds"],
-            ],
-            ["Replicas", ["replicas"]],
-            ["Networking", ["port", "stable_port", "domains"]],
-            ["Environment variables", ["environment_vars"]],
-            [
-              "Advanced settings",
-              ["build_context", "dockerfile_path", "health_path", "command"],
-            ],
-            ["Resources", ["cpu_limit", "memory_limit"]],
-          ],
-          host ? { host, cancel: () => openApp(a.id) } : null,
+          host
+            ? { host, compact: true, cancel: () => openApp(a.id, editTab) }
+            : null,
         );
-        guideForm(f);
-        choiceCards(f, "process_kind", [
-          [
-            "http",
-            "HTTP service",
-            "Accept requests through a domain or gateway port.",
-          ],
-          [
-            "worker",
-            "Background worker",
-            "Run jobs without a public HTTP endpoint.",
-          ],
-        ]);
-        choiceCards(f, "source", [
-          ["git", "Git repository", "Build from your source code."],
-          ["image", "Docker image", "Deploy an existing image."],
-          ["compose", "Compose", "Run a multi-service configuration."],
-        ]);
-        choiceCards(f, "mode", [
-          ["continuous", "Continuous", "Keep the worker running."],
-          ["scheduled", "Scheduled", "Run on a cron schedule."],
-          ["on_demand", "On demand", "Run when triggered."],
-        ]);
+        guideForm(f, !!host);
+        if (!host)
+          choiceCards(f, "process_kind", [
+            [
+              "http",
+              "HTTP service",
+              "Accept requests through a domain or gateway port.",
+            ],
+            [
+              "worker",
+              "Background worker",
+              "Run jobs without a public HTTP endpoint.",
+            ],
+          ]);
+        if (!host)
+          choiceCards(f, "source", [
+            ["git", "Git repository", "Build from your source code."],
+            ["image", "Docker image", "Deploy an existing image."],
+            ["compose", "Compose", "Run a multi-service configuration."],
+          ]);
+        if (!host)
+          choiceCards(f, "mode", [
+            ["continuous", "Continuous", "Keep the worker running."],
+            ["scheduled", "Scheduled", "Run on a cron schedule."],
+            ["on_demand", "On demand", "Run when triggered."],
+          ]);
+        if (a.id) f.elements.server_id.disabled = true;
         f.elements.name.placeholder = "e.g. web-api";
         f.elements.git_url.placeholder = "https://github.com/owner/repository";
         f.elements.image.placeholder = "nginx:latest";
@@ -4737,9 +5088,10 @@
               primary_domain: isHttp,
               stable_port: isHttp,
               replicas:
-                !a.id &&
                 v.source !== "compose" &&
-                (v.process_kind === "http" || v.mode === "continuous"),
+                (a.id
+                  ? canScale
+                  : v.process_kind === "http" || v.mode === "continuous"),
               domains: isHttp,
               health_path:
                 !a.id && v.source !== "compose" && v.process_kind === "http",
@@ -4752,7 +5104,7 @@
                 !a.id && v.process_kind === "worker" && v.mode === "scheduled",
               timeout_seconds:
                 !a.id && v.process_kind === "worker" && v.mode !== "continuous",
-              process_kind: !a.id && v.source !== "compose",
+              process_kind: v.source !== "compose" && hasDefaultProcess,
             };
             if (input.name in rules) label.hidden = !rules[input.name];
           }
@@ -4763,6 +5115,7 @@
         };
         update();
         syncModalSections(f);
+        return f;
       }
       function createApp() {
         return applicationModal();
@@ -5101,48 +5454,90 @@
         notify(state.deployed ? "Redeployment queued" : "Deployment queued");
         await openApp(applicationId, "Deployments");
       }
-      function applicationMetricStrip(a, processes, activity) {
-        const metrics = inventoryAppMetrics(a.id, activity);
-        const http =
-          processes.some((e) => e.process.kind === "http") ||
-          a.build_strategy === "docker_compose";
-        const continuous = processes.filter(
-          (e) => e.process.enabled && e.process.mode === "continuous",
-        );
-        const desired = continuous.reduce(
-          (n, e) => n + e.process.desired_replicas,
-          0,
-        );
-        const healthy = continuous.reduce(
-          (n, e) => n + e.replicas.filter((r) => r.status === "healthy").length,
-          0,
-        );
+      function conceptKpi(label, value, glyph, plot) {
         return add(
-          el("div", "", "app-kpi-strip"),
-          metricTiles([
-            http
-              ? ["Requests · 24h", number(metrics.traffic?.requests)]
-              : ["Executions · 24h", number(metrics.executions)],
-            http
-              ? [
-                  "Average latency",
-                  latency(
-                    metrics.traffic ? averageLatency(metrics.traffic) : null,
-                  ),
-                ]
-              : [
-                  "Runtime · 24h",
-                  metrics.worker ? workerRuntime(metrics.worker.runtime) : "—",
-                ],
-            ["CPU · latest", percent(metrics.resource?.current_cpu)],
-            ["Memory · latest", memory(metrics.resource?.current_memory)],
-            ["Healthy replicas", desired ? healthy + " / " + desired : "—"],
-          ]),
+          el("div", "", "concept-kpi"),
+          add(
+            el("div", "", "concept-kpi-label"),
+            icon(glyph, 16),
+            el("span", label),
+          ),
+          add(
+            el("div", "", "concept-kpi-value"),
+            el("strong", value),
+            ...(plot ? [plot] : []),
+          ),
         );
+      }
+      function applicationMetricStrip(a, processes, activity) {
+        const m = inventoryAppMetrics(a.id, activity),
+          worker = appKind(a, processes) === "Worker";
+        const counts = replicaCounts(processes);
+        const strip = add(
+          el("div", "", "concept-kpis"),
+          conceptKpi(
+            worker ? "Executions" : "Requests",
+            throughputValue(activity, m, worker),
+            "chart",
+            worker
+              ? workerSpark(activity, a.id)
+              : sparkline(requestPoints(activity, a.id)),
+          ),
+          conceptKpi(
+            worker ? "Runtime" : "Latency",
+            worker
+              ? m.worker
+                ? workerRuntime(m.worker.runtime)
+                : "—"
+              : latency(m.traffic ? averageLatency(m.traffic) : null),
+            "clock",
+            worker ? null : sparkline(requestPoints(activity, a.id, true)),
+          ),
+          conceptKpi(
+            "CPU",
+            percent(m.resource?.current_cpu),
+            "cpu",
+            sparkline(resourcePoints(activity, "cpu")),
+          ),
+          conceptKpi(
+            "RAM",
+            memory(m.resource?.current_memory),
+            "server",
+            sparkline(resourcePoints(activity, "memory")),
+          ),
+          conceptKpi(
+            "Replicas",
+            counts.desired ? `${counts.healthy} / ${counts.desired}` : "—",
+            "apps",
+            counts.desired && counts.healthy === counts.desired
+              ? add(el("span", "", "kpi-check"), icon("check", 16))
+              : null,
+          ),
+        );
+        strip.title =
+          "Metrics for the last " +
+          inventoryMinutes +
+          " minutes; CPU and RAM use the latest sample";
+        return strip;
+      }
+      function conceptActions(id, deploy, next) {
+        const items = [
+          deploy,
+          ...appTabs
+            .filter((t) => t !== next && t !== "Configuration")
+            .map((t) => button(t, () => openApp(id, t), "ghost small")),
+          button("Reports", () => openReports(id), "ghost small"),
+        ];
+        const menu = actionMenu(items, "Application actions");
+        menu.classList.add("concept-actions");
+        menu
+          .querySelector("summary")
+          .replaceChildren(el("span", "Actions"), el("span", "⌄"));
+        return menu;
       }
       function applicationProcessMetrics(id, processes, activity) {
         return panel(
-          "Process metrics · Last 24 hours",
+          "Process metrics · Last " + inventoryPeriodLabel(),
           table(
             ["Process", "Type", "Executions", "Runtime", "CPU", "Memory", ""],
             processes.map(({ process: p }) => {
@@ -5185,38 +5580,45 @@
               api(base),
               api(base + "/processes"),
               api("/deployments?application_id=" + id),
-              analytics(usageQuery(id)).catch(() => null),
+              analytics(usageQuery(id, inventoryMinutes)).catch(() => null),
             ]);
-          const source =
-            next === "Settings" ? await api(base + "/source") : null;
+          const source = await api(base + "/source").catch(() => null);
           const env =
             next === "Environment" ? (await api(base + "/envs")).env_vars : [];
-          const domains = ["Overview", "Domains"].includes(next)
-            ? (await api(base + "/domains")).domains
-            : [];
+          const domains = (await api(base + "/domains")).domains;
           if (request !== detailRequest) return;
           if (apps.some((app) => app.id === id))
             apps = apps.map((app) => (app.id === id ? a : app));
           processData.set(id, processes);
 
-          const kind =
-            a.build_strategy === "docker_compose"
-              ? "Compose application"
-              : processes.some((x) => x.process.kind === "http")
-                ? processes.some((x) => x.process.kind === "worker")
-                  ? "HTTP + workers"
-                  : "HTTP application"
-                : "Worker application";
+          const kind = appKind(a, processes);
+          const domain = domains.find((d) => d.is_primary) || domains[0];
+          const title = domain?.domain || a.name;
+          const counts = replicaCounts(processes);
           const identity = add(
-            el("div", "", "detail-identity"),
-            add(el("div", "", "app-icon"), icon("apps", 18)),
+            el("div", "", "concept-identity"),
             add(
-              el("div"),
-              el("h1", a.name),
-              add(
-                el("div", "", "identity-meta"),
-                status(a.status),
-                el("span", kind),
+              el("div", "", "concept-title-line"),
+              el("h1", title),
+              el("span", kind, "badge"),
+            ),
+            add(
+              el("div", "", "identity-meta"),
+              status(a.status),
+              ...(counts.desired
+                ? [
+                    el("span", "·"),
+                    el(
+                      "span",
+                      `${counts.healthy} / ${counts.desired} replicas`,
+                    ),
+                  ]
+                : []),
+              el("span", "·"),
+              el(
+                "span",
+                source?.image || a.git_url || a.build_strategy,
+                "concept-source",
               ),
             ),
           );
@@ -5236,19 +5638,6 @@
             deploymentStatus.busy ? "" : "primary",
           );
           if (deploymentStatus.busy) deploy.title = "Deployment in progress";
-          const tabs = el("div", "", "tabs");
-          tabs.setAttribute("role", "tablist");
-          tabs.setAttribute("aria-label", "Application details");
-          for (const t of appTabs) {
-            const b = button(
-              t,
-              () => openApp(id, t),
-              next === t ? "active" : "",
-            );
-            b.setAttribute("role", "tab");
-            b.setAttribute("aria-selected", String(next === t));
-            tabs.append(b);
-          }
           const crumbs = add(
             el("div", "", "app-breadcrumb"),
             button(
@@ -5256,88 +5645,68 @@
               () => navigate("Applications"),
               "ghost small",
             ),
-            el("span", "/"),
-            el("span", a.name),
+            el("span", "›"),
+            el("span", title),
+          );
+          const editing =
+            next === "Overview" ||
+            next === "Configuration" ||
+            (next === "Processes" && processId);
+          const body = el("div", "", "app-page-body");
+          const actions = conceptActions(id, deploy, next);
+          const save = button(
+            "Save changes",
+            () => {
+              const form = body.querySelector(".page-form");
+              if (form) form.requestSubmit();
+            },
+            "primary",
+          );
+          save.disabled = true;
+          const toolbar = add(
+            el("div", "", "concept-page-actions"),
+            actions,
+            ...(editing ? [save] : []),
           );
           const head = add(
-            el("div", "", "app-page-head"),
+            el("div", "", "concept-detail-head"),
             crumbs,
-            add(
-              el("div", "", "app-page-title"),
-              identity,
-              row(
-                deploy,
-                button("Configuration", () => openApp(id, "Configuration")),
-                button("Reports", () => openReports(id)),
-              ),
-            ),
+            add(el("div", "", "concept-detail-title"), identity, toolbar),
             applicationMetricStrip(a, processes, activity),
-            tabs,
           );
-          const body = el("div", "", "app-page-body");
-          body.setAttribute("role", "tabpanel");
-          content.replaceChildren(head, body);
+          content.replaceChildren(
+            add(el("div", "", "concept-detail"), head, body),
+          );
+          if (!editing)
+            body.append(
+              add(
+                el("div", "", "concept-secondary-nav"),
+                ...appTabs
+                  .filter((t) => t !== "Configuration")
+                  .map((t) =>
+                    button(
+                      t,
+                      () => openApp(id, t),
+                      t === next ? "primary small" : "small",
+                    ),
+                  ),
+              ),
+            );
           const current =
             deployments.find((d) => d.status === "running") || deployments[0];
-          if (next === "Overview") {
-            const overview = add(el("div", "", "app-overview-grid"));
-            body.append(overview);
-            overview.append(
-              panel(
-                "Release",
-                add(
-                  el("div", "", "detail-metrics"),
-                  detailMetric(
-                    "Current status",
-                    current ? status(current.status) : "Not deployed",
-                  ),
-                  detailMetric(
-                    "Last deployed",
-                    current
-                      ? new Date(current.started_at).toLocaleString()
-                      : "—",
-                  ),
-                ),
-                el("p", a.git_url || a.build_strategy, "item-subtitle"),
-              ),
-              panel(
-                "Configuration",
-                detailMetric(
-                  "Server",
-                  servers.find((s) => s.id === a.server_id)?.name || "Server",
-                ),
-                detailMetric("Source", a.git_url || a.build_strategy),
-                detailMetric(
-                  "Domains",
-                  domains.length
-                    ? add(
-                        el("div", "", "app-domain-links"),
-                        ...domains.map((d) =>
-                          appLink(id, d.domain, "Domains", d.domain),
-                        ),
-                      )
-                    : "—",
-                ),
-                button(
-                  "Edit configuration",
-                  () => openApp(id, "Configuration"),
-                  "small",
-                ),
-              ),
+          if (next === "Overview" || next === "Configuration") {
+            const form = await applicationModal(a, "http", body, next);
+            if (form?.isConnected) save.disabled = false;
+            const lower = add(
+              el("div", "", "concept-secondary-nav"),
+              ...appTabs
+                .filter((t) => t !== "Overview" && t !== "Configuration")
+                .map((t) => button(t, () => openApp(id, t), "small")),
             );
             body.append(
-              detailSection(
-                "Processes",
-                button("Manage", () => openApp(id, "Processes"), "small"),
-              ),
+              lower,
               applicationProcessMetrics(id, processes, activity),
-              detailList(
-                processes.map((entry) => processCard(id, entry, false)),
-                "No process definitions.",
-              ),
             );
-          } else if (next === "Configuration") {
-            await applicationModal(a, "http", body);
           } else if (next === "Processes") {
             if (processId) {
               const p =
@@ -5351,7 +5720,11 @@
                 body.append(el("p", "Process not found", "muted"));
                 return;
               }
-              await processModal(id, p, body);
+              const form = await processModal(id, p, body);
+              if (form?.isConnected) {
+                save.textContent = p.id ? "Save changes" : "Add process";
+                save.disabled = false;
+              }
               return;
             }
             body.append(applicationProcessMetrics(id, processes, activity));
@@ -5898,34 +6271,41 @@
           },
           p.id ? "Save changes" : "Add process",
           [
-            ["Process", ["name", "kind", "primary_domain", "command"]],
+            ["Configuration", ["name", "kind", "mode", "command"]],
             [
-              "Worker execution",
-              ["mode", "schedule", "timezone", "timeout_seconds"],
+              "Resources & scaling",
+              ["desired_replicas", "cpu_limit", "memory_limit"],
             ],
-            ["Replicas", ["desired_replicas"]],
+            ["Worker execution", ["schedule", "timezone", "timeout_seconds"]],
             [
               "Networking",
-              ["container_port", "stable_port", "health_path", "domains"],
+              [
+                "primary_domain",
+                "container_port",
+                "stable_port",
+                "health_path",
+                "domains",
+              ],
             ],
             ["Environment variables", ["environment_vars"]],
             ["Advanced settings", ["restart_policy", "stop_grace_seconds"]],
-            ["Resources", ["cpu_limit", "memory_limit"]],
           ],
-          { host, cancel: () => openApp(id, "Processes") },
+          { host, compact: true, cancel: () => openApp(id, "Processes") },
         );
         if (p.id) f.elements.kind.disabled = true;
-        guideForm(f);
+        guideForm(f, true);
         configureDomainAndPorts(f, "container_port", existingPort);
-        choiceCards(f, "kind", [
-          ["http", "HTTP service", "Serve incoming requests."],
-          ["worker", "Background worker", "Run jobs in the background."],
-        ]);
-        choiceCards(f, "mode", [
-          ["continuous", "Continuous", "Keep running."],
-          ["scheduled", "Scheduled", "Run on a cron schedule."],
-          ["on_demand", "On demand", "Run when triggered."],
-        ]);
+        if (!p.id)
+          choiceCards(f, "kind", [
+            ["http", "HTTP service", "Serve incoming requests."],
+            ["worker", "Background worker", "Run jobs in the background."],
+          ]);
+        if (!p.id)
+          choiceCards(f, "mode", [
+            ["continuous", "Continuous", "Keep running."],
+            ["scheduled", "Scheduled", "Run on a cron schedule."],
+            ["on_demand", "On demand", "Run when triggered."],
+          ]);
         const toggle = () => {
           const v = { kind: p.kind, ...values(f) };
           f.elements.primary_domain.required = v.kind === "http";
@@ -5955,6 +6335,7 @@
         };
         toggle();
         syncModalSections(f);
+        return f;
       }
       async function workerHistory(p) {
         const { executions } = await api("/workers/" + p.id + "/executions");
