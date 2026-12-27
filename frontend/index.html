@@ -2252,6 +2252,132 @@
           grid-template-columns: minmax(0, 1fr);
         }
       }
+      .domain-highlight {
+        border-color: var(--link);
+        background: var(--surface);
+      }
+      .domain-metrics {
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      }
+      .app-domain-links {
+        display: grid;
+        gap: 4px;
+      }
+      .app-page-head {
+        display: grid;
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+      .app-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .app-page-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .app-page-title .app-icon {
+        width: 48px;
+        height: 48px;
+      }
+      .app-page-title .row {
+        flex-wrap: wrap;
+      }
+      .app-page-head .tabs {
+        padding: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .app-page-head .tabs button {
+        font-size: 13px;
+        padding: 10px 16px;
+      }
+      .app-kpi-strip .analytics-metric {
+        background: var(--surface);
+        padding: 18px;
+      }
+      .app-page-body {
+        display: grid;
+        gap: 18px;
+        min-width: 0;
+      }
+      .app-page-body > .panel,
+      .app-overview-grid > .panel {
+        margin: 0;
+      }
+      .app-overview-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .page-form {
+        max-height: none;
+        overflow: visible;
+      }
+      .page-form:not(.guided-form) .dialog-scroll {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+      }
+      .page-form .dialog-scroll {
+        overflow: visible;
+        max-height: none;
+        padding: 0;
+      }
+      .page-form.guided-form {
+        grid-template-columns: 185px minmax(0, 1fr);
+        align-items: start;
+        gap: 18px;
+      }
+      .page-form.guided-form .dialog-scroll {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+      .page-form .dialog-section {
+        scroll-margin-top: calc(var(--header-height) + 18px);
+        background: var(--surface);
+      }
+      .page-form .dialog-section:has([data-field="environment_vars"]) {
+        grid-column: 1 / -1;
+      }
+      .page-form .form-outline {
+        position: sticky;
+        top: calc(var(--header-height) + 16px);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .page-form .dialog-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 4;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        margin-top: 12px;
+      }
+      @media (max-width: 1150px) {
+        .page-form.guided-form .dialog-scroll {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 760px) {
+        .app-overview-grid,
+        .page-form.guided-form {
+          grid-template-columns: 1fr;
+        }
+        .page-form .form-outline {
+          display: none;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         button {
           transition: none;
@@ -2355,7 +2481,6 @@
       let lastRoute = null,
         page = "Dashboard",
         selected = null,
-        tab = "Overview",
         apps = [],
         servers = [],
         processData = new Map(),
@@ -2902,9 +3027,16 @@
         label.append(grid);
         sync();
       }
-      function modal(title, fields, submit, action = "Save", groups = []) {
-        const d = prepareDialog(title, groups.length > 0);
-        const f = el("form", "", "dialog-form");
+      function modal(
+        title,
+        fields,
+        submit,
+        action = "Save",
+        groups = [],
+        inline = null,
+      ) {
+        const d = inline ? null : prepareDialog(title, groups.length > 0);
+        const f = el("form", "", "dialog-form" + (inline ? " page-form" : ""));
         const body = el("div", "", "dialog-scroll");
         const included = new Set();
         for (const [group, names] of groups) {
@@ -2914,7 +3046,7 @@
           if (!items.length) continue;
           items.forEach((item) => included.add(item));
           const advanced =
-            group === "Resources" || group === "Advanced settings";
+            group === "Advanced settings" || (!inline && group === "Resources");
           const section = el(
             advanced ? "details" : "section",
             "",
@@ -2935,7 +3067,7 @@
           body,
           add(
             el("div", "", "dialog-footer"),
-            button("Cancel", () => d.close()),
+            button("Cancel", () => (inline ? inline.cancel() : d.close())),
             submitButton,
           ),
         );
@@ -2948,7 +3080,7 @@
           submitButton.textContent = "Saving…";
           try {
             await submit(values(f));
-            d.close();
+            if (d) d.close();
           } catch (e) {
             notify(e.message, true);
           } finally {
@@ -2957,6 +3089,10 @@
             submitButton.disabled = false;
           }
         };
+        if (inline) {
+          inline.host.append(el("h2", title), f);
+          return f;
+        }
         d.append(f);
         if (!d.open) d.showModal();
         requestAnimationFrame(() => {
@@ -3084,6 +3220,7 @@
       ];
       const appTabs = [
         "Overview",
+        "Configuration",
         "Processes",
         "Deployments",
         "Environment",
@@ -3091,17 +3228,18 @@
         "Logs",
         "Settings",
       ];
-      function routeHash(pageName, id, section) {
+      function routeHash(pageName, id, section, processId) {
         const parts = [pageName.toLowerCase()];
         if (id)
           parts.push(
             encodeURIComponent(id),
             (section || "Overview").toLowerCase(),
           );
+        if (processId) parts.push(encodeURIComponent(processId));
         return "#/" + parts.join("/");
       }
-      function writeRoute(pageName, id, section) {
-        const hash = routeHash(pageName, id, section);
+      function writeRoute(pageName, id, section, processId) {
+        const hash = routeHash(pageName, id, section, processId);
         if (location.hash !== hash) history.pushState(null, "", hash);
         lastRoute = hash;
       }
@@ -3126,7 +3264,12 @@
           }
           const section =
             appTabs.find((t) => t.toLowerCase() === parts[2]) || "Overview";
-          await openApp(id, section, false);
+          await openApp(
+            id,
+            section,
+            false,
+            parts[3] ? decodeURIComponent(parts[3]) : null,
+          );
         }
       }
       window.addEventListener("popstate", () =>
@@ -3144,7 +3287,8 @@
         detail.hidden = true;
         $("main").classList.remove("with-detail", "with-inspection");
         detail.replaceChildren();
-        if (page === "Applications" && !$("workspace").hidden) renderApps();
+        if (updateRoute && page === "Applications" && !$("workspace").hidden)
+          renderApps();
       }
       $("rail-backdrop").onclick = () => closeDetail();
       document.addEventListener("keydown", (e) => {
@@ -3495,16 +3639,22 @@
         if (id) q.set("application_id", id);
         return q;
       }
-      function appLink(id, label, section = "Overview") {
+      function appLink(id, label, section = "Overview", target = null) {
         const link = el("a", label, "app-link");
-        link.href = routeHash("Applications", id, section);
+        link.href = routeHash("Applications", id, section, target);
         return link;
       }
       function inventoryAppMetrics(id, data = inventoryMetrics) {
         const workers =
           data?.workers.workers.filter((w) => w.application_id === id) || [];
         return {
-          traffic: data?.http.applications.find((a) => a.application_id === id),
+          traffic: data
+            ? data.http.applications.find((a) => a.application_id === id) || {
+                requests: 0,
+                errors: 0,
+                duration_ms: 0,
+              }
+            : null,
           resource: data?.resources.applications.find(
             (a) => a.application_id === id,
           ),
@@ -3525,7 +3675,7 @@
         c.width = 100;
         c.height = 28;
         c.setAttribute("aria-hidden", "true");
-        if (!points.length) return c;
+        if (!points.length) return el("span", "", "inventory-no-sparkline");
         const context = c.getContext("2d");
         const { from, to, resolution } = inventoryMetrics.http;
         const start = Math.floor(from / resolution) * resolution;
@@ -3603,7 +3753,7 @@
           panel(
             "Domains",
             ...(routes.length
-              ? routes.map((r) => appLink(id, r.domain, "Domains"))
+              ? routes.map((r) => appLink(id, r.domain, "Domains", r.domain))
               : [el("p", "No domains configured", "muted")]),
           ),
         );
@@ -3615,6 +3765,7 @@
           heading(
             "Applications",
             row(
+              button("Refresh", applications),
               button("+ New worker", () => applicationModal({}, "worker")),
               button("+ New application", createApp, "primary"),
             ),
@@ -3910,7 +4061,12 @@
           ),
         );
       }
-      async function applicationModal(a = {}, initialKind = "http") {
+      async function applicationModal(
+        a = {},
+        initialKind = "http",
+        host = null,
+      ) {
+        if (a.id && !host) return openApp(a.id, "Configuration");
         const [
           { credentials },
           source,
@@ -4124,11 +4280,12 @@
               }
             }
             if (page === "Dashboard") await navigate("Applications");
-            else await applications();
+            else if (!a.id) await applications();
+            if (a.id) notify("Configuration saved");
             await openApp(
               id,
               a.id
-                ? "Settings"
+                ? "Configuration"
                 : customDomains.length
                   ? "Domains"
                   : "Processes",
@@ -4166,6 +4323,7 @@
             ],
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
+          host ? { host, cancel: () => openApp(a.id) } : null,
         );
         guideForm(f);
         choiceCards(f, "process_kind", [
@@ -4402,57 +4560,12 @@
         ];
         const more = [
           button("Metrics", () => openReports(id, p.id), "small"),
-          button("Environment", () => processEnv(p), "small"),
+          button("Environment", () => processModal(id, p), "small"),
         ];
         if (p.mode === "continuous")
-          actions.push(
-            button(
-              "Scale",
-              () =>
-                modal(
-                  "Scale " + p.name,
-                  [
-                    counterField(
-                      "replicas",
-                      "Number of replicas",
-                      p.desired_replicas,
-                    ),
-                  ],
-                  async (v) => {
-                    await api(base + "/scale", "POST", {
-                      replicas: Number(v.replicas),
-                    });
-                    await refresh();
-                  },
-                ),
-              "small",
-            ),
-          );
+          actions.push(button("Scale", () => processModal(id, p), "small"));
         if (p.kind === "http")
-          more.push(
-            button(
-              "Gateway port",
-              () =>
-                modal(
-                  "Published gateway port",
-                  [
-                    portField(
-                      "port",
-                      "Published gateway port",
-                      "",
-                      "8081 or automatic",
-                    ),
-                  ],
-                  async (v) => {
-                    await api(base + "/port", "POST", {
-                      port: numeric(v.port),
-                    });
-                    await refresh();
-                  },
-                ),
-              "small",
-            ),
-          );
+          more.push(button("Gateway port", () => processModal(id, p), "small"));
         if (p.kind === "worker" && p.mode !== "continuous")
           actions.push(
             button(
@@ -4660,50 +4773,104 @@
         notify(state.deployed ? "Redeployment queued" : "Deployment queued");
         await openApp(applicationId, "Deployments");
       }
-      async function openApp(id, next = "Overview", updateRoute = true) {
-        if (updateRoute) writeRoute("Applications", id, next);
+      function applicationMetricStrip(a, processes, activity) {
+        const metrics = inventoryAppMetrics(a.id, activity);
+        const http =
+          processes.some((e) => e.process.kind === "http") ||
+          a.build_strategy === "docker_compose";
+        const continuous = processes.filter(
+          (e) => e.process.enabled && e.process.mode === "continuous",
+        );
+        const desired = continuous.reduce(
+          (n, e) => n + e.process.desired_replicas,
+          0,
+        );
+        const healthy = continuous.reduce(
+          (n, e) => n + e.replicas.filter((r) => r.status === "healthy").length,
+          0,
+        );
+        return add(
+          el("div", "", "app-kpi-strip"),
+          metricTiles([
+            http
+              ? ["Requests · 24h", number(metrics.traffic?.requests)]
+              : ["Executions · 24h", number(metrics.executions)],
+            http
+              ? [
+                  "Average latency",
+                  latency(
+                    metrics.traffic ? averageLatency(metrics.traffic) : null,
+                  ),
+                ]
+              : [
+                  "Runtime · 24h",
+                  metrics.worker ? workerRuntime(metrics.worker.runtime) : "—",
+                ],
+            ["CPU · latest", percent(metrics.resource?.current_cpu)],
+            ["Memory · latest", memory(metrics.resource?.current_memory)],
+            ["Healthy replicas", desired ? healthy + " / " + desired : "—"],
+          ]),
+        );
+      }
+      function applicationProcessMetrics(id, processes, activity) {
+        return panel(
+          "Process metrics · Last 24 hours",
+          table(
+            ["Process", "Type", "Executions", "Runtime", "CPU", "Memory", ""],
+            processes.map(({ process: p }) => {
+              const worker = activity?.workers.workers.find(
+                (w) => w.process_id === p.id,
+              );
+              const resource = activity?.resources.processes.find(
+                (r) => r.process_id === p.id,
+              );
+              return tr([
+                appLink(id, p.name, "Processes", p.id),
+                p.kind === "worker" ? "Worker" : "HTTP",
+                number(worker?.executions),
+                worker ? workerRuntime(worker.runtime) : "—",
+                percent(resource?.current_cpu),
+                memory(resource?.current_memory),
+                button("Metrics", () => openReports(id, p.id), "small"),
+              ]);
+            }),
+          ),
+        );
+      }
+      async function openApp(
+        id,
+        next = "Overview",
+        updateRoute = true,
+        processId = null,
+      ) {
+        if (page !== "Applications") await navigate("Applications", false);
+        if (updateRoute) writeRoute("Applications", id, next, processId);
+        closeDetail(false);
         const request = ++detailRequest;
-        const sameSite = selected === id && !detail.hidden;
-        selected = id;
-        tab = next;
-        detail.hidden = false;
-        $("rail-backdrop").hidden = false;
-        $("main").classList.add("with-detail");
         const loading = el("p", "Loading…", "muted");
-        const bodyBefore = detail.querySelector(".detail-body");
-        if (sameSite && bodyBefore) {
-          bodyBefore.replaceChildren(loading);
-          for (const b of detail.querySelectorAll(".tabs button")) {
-            b.classList.toggle("active", b.textContent === next);
-            b.setAttribute("aria-selected", String(b.textContent === next));
-          }
-        } else
-          detail.replaceChildren(add(el("div", "", "detail-body"), loading));
-        detail.scrollTop = 0;
+        content.replaceChildren(loading);
+        window.scrollTo(0, 0);
         const base = "/applications/" + id;
         try {
-          const [{ application: a }, { processes }, { deployments }] =
+          const [{ application: a }, { processes }, { deployments }, activity] =
             await Promise.all([
               api(base),
               api(base + "/processes"),
               api("/deployments?application_id=" + id),
+              analytics(usageQuery(id)).catch(() => null),
             ]);
           const source =
             next === "Settings" ? await api(base + "/source") : null;
           const env =
             next === "Environment" ? (await api(base + "/envs")).env_vars : [];
-          const domains =
-            next === "Domains" ? (await api(base + "/domains")).domains : [];
+          const domains = ["Overview", "Domains"].includes(next)
+            ? (await api(base + "/domains")).domains
+            : [];
           if (request !== detailRequest) return;
           if (apps.some((app) => app.id === id))
             apps = apps.map((app) => (app.id === id ? a : app));
           processData.set(id, processes);
-          if (page === "Applications") renderApps();
-          const close = iconButton(
-            "close",
-            "Close application details",
-            closeDetail,
-          );
+
           const kind =
             a.build_strategy === "docker_compose"
               ? "Compose application"
@@ -4717,7 +4884,7 @@
             add(el("div", "", "app-icon"), icon("apps", 18)),
             add(
               el("div"),
-              el("h2", a.name),
+              el("h1", a.name),
               add(
                 el("div", "", "identity-meta"),
                 status(a.status),
@@ -4754,27 +4921,40 @@
             b.setAttribute("aria-selected", String(next === t));
             tabs.append(b);
           }
-          const head = add(
-            el("div", "", "detail-head"),
-            add(el("div", "", "detail-heading"), identity, close),
-            add(
-              el("div", "", "header-actions"),
-              deploy,
-              iconButton("chart", "View application analytics", () =>
-                openReports(id),
-              ),
-              iconButton("logs", "View logs", () => openApp(id, "Logs")),
-              iconButton("edit", "Edit application", () => applicationModal(a)),
+          const crumbs = add(
+            el("div", "", "app-breadcrumb"),
+            button(
+              "Applications",
+              () => navigate("Applications"),
+              "ghost small",
             ),
+            el("span", "/"),
+            el("span", a.name),
+          );
+          const head = add(
+            el("div", "", "app-page-head"),
+            crumbs,
+            add(
+              el("div", "", "app-page-title"),
+              identity,
+              row(
+                deploy,
+                button("Configuration", () => openApp(id, "Configuration")),
+                button("Reports", () => openReports(id)),
+              ),
+            ),
+            applicationMetricStrip(a, processes, activity),
             tabs,
           );
-          const body = el("div", "", "detail-body");
+          const body = el("div", "", "app-page-body");
           body.setAttribute("role", "tabpanel");
-          detail.replaceChildren(head, body);
+          content.replaceChildren(head, body);
           const current =
             deployments.find((d) => d.status === "running") || deployments[0];
           if (next === "Overview") {
-            body.append(
+            const overview = add(el("div", "", "app-overview-grid"));
+            body.append(overview);
+            overview.append(
               panel(
                 "Release",
                 add(
@@ -4792,16 +4972,61 @@
                 ),
                 el("p", a.git_url || a.build_strategy, "item-subtitle"),
               ),
+              panel(
+                "Configuration",
+                detailMetric(
+                  "Server",
+                  servers.find((s) => s.id === a.server_id)?.name || "Server",
+                ),
+                detailMetric("Source", a.git_url || a.build_strategy),
+                detailMetric(
+                  "Domains",
+                  domains.length
+                    ? add(
+                        el("div", "", "app-domain-links"),
+                        ...domains.map((d) =>
+                          appLink(id, d.domain, "Domains", d.domain),
+                        ),
+                      )
+                    : "—",
+                ),
+                button(
+                  "Edit configuration",
+                  () => openApp(id, "Configuration"),
+                  "small",
+                ),
+              ),
+            );
+            body.append(
               detailSection(
                 "Processes",
                 button("Manage", () => openApp(id, "Processes"), "small"),
               ),
+              applicationProcessMetrics(id, processes, activity),
               detailList(
                 processes.map((entry) => processCard(id, entry, false)),
                 "No process definitions.",
               ),
             );
+          } else if (next === "Configuration") {
+            await applicationModal(a, "http", body);
           } else if (next === "Processes") {
+            if (processId) {
+              const p =
+                processId === "new-http"
+                  ? { kind: "http" }
+                  : processId === "new-worker"
+                    ? { kind: "worker" }
+                    : processes.find((entry) => entry.process.id === processId)
+                        ?.process;
+              if (!p) {
+                body.append(el("p", "Process not found", "muted"));
+                return;
+              }
+              await processModal(id, p, body);
+              return;
+            }
+            body.append(applicationProcessMetrics(id, processes, activity));
             body.append(
               detailSection(
                 "Processes",
@@ -4898,59 +5123,32 @@
               ),
               history,
             );
+            if (activeLog) showLogPanel();
             const timer = setInterval(() => {
               if (!history.isConnected) clearInterval(timer);
               else if (!document.hidden) refresh().catch(() => {});
             }, 3000);
           } else if (next === "Environment") {
-            const addVariable = button(
-              "+ Add variable",
-              () =>
-                modal(
-                  "Environment variable",
-                  [
-                    field("key", "Key"),
-                    environmentValueField("value", "Value"),
-                  ],
-                  async (v) => {
-                    await api(base + "/envs", "POST", v);
-                    await openApp(id, next);
-                  },
-                ),
-              "primary small",
-            );
-            body.append(
-              detailSection("Environment variables", addVariable),
-              detailList(
-                env.map((v) =>
-                  add(
-                    el("div", "", "detail-item"),
-                    add(
-                      el("div", "", "item-heading"),
-                      add(el("div"), el("strong", v.key)),
-                      button(
-                        "Remove",
-                        async () => {
-                          await api(
-                            base + "/envs/" + encodeURIComponent(v.key),
-                            "DELETE",
-                          );
-                          await openApp(id, next);
-                        },
-                        "danger small",
-                      ),
-                    ),
-                    environmentValueField("", "Value", v.value, true),
-                  ),
-                ),
-                "No environment variables.",
-              ),
+            const editor = environmentEditor(env);
+            modal(
+              "Environment variables",
+              [editor.block],
+              async () => {
+                await saveEnvironment(base + "/envs", env, editor.read());
+                notify("Environment variables saved");
+                await openApp(id, next);
+              },
+              "Save changes",
+              [],
+              { host: body, cancel: () => openApp(id) },
             );
           } else if (next === "Domains") {
             const http = processes.filter((x) => x.process.kind === "http");
+            const domainEditor = el("div");
             const addDomain = button(
               "+ Add domain",
-              () =>
+              () => {
+                domainEditor.replaceChildren();
                 modal(
                   "Add custom domains",
                   [
@@ -4993,7 +5191,15 @@
                     await openApp(id, next);
                     if (failures.length) notify(failures.join(" · "), true);
                   },
-                ),
+                  "Add domains",
+                  [],
+                  {
+                    host: domainEditor,
+                    cancel: () => domainEditor.replaceChildren(),
+                  },
+                );
+                domainEditor.scrollIntoView({ block: "nearest" });
+              },
               "primary small",
             );
             body.append(
@@ -5008,42 +5214,93 @@
                 "Assign hostnames to an HTTP process. Configure DNS and your reverse proxy using the published routes.",
                 "muted",
               ),
+              domainEditor,
               detailList(
-                domains.map((d) =>
-                  add(
-                    el("div", "", "detail-item"),
-                    add(
-                      el("div", "", "item-heading"),
+                [...domains]
+                  .sort(
+                    (a, b) =>
+                      Number(b.domain === processId) -
+                      Number(a.domain === processId),
+                  )
+                  .map((d) => {
+                    const entry = processes.find(
+                      (e) => e.process.id === (d.process_id || id),
+                    );
+                    return add(
+                      el(
+                        "div",
+                        "",
+                        "detail-item" +
+                          (d.domain === processId ? " domain-highlight" : ""),
+                      ),
                       add(
-                        el("div"),
-                        el("strong", d.domain),
-                        el(
-                          "div",
-                          d.is_primary ? "Primary domain" : "Domain",
-                          "item-subtitle",
+                        el("div", "", "item-heading"),
+                        add(
+                          el("div"),
+                          el("strong", d.domain),
+                          el(
+                            "div",
+                            d.is_primary ? "Primary domain" : "Domain",
+                            "item-subtitle",
+                          ),
+                        ),
+                        button(
+                          "Remove",
+                          async () => {
+                            if (
+                              !(await confirmAction(
+                                "Remove domain",
+                                "Remove " +
+                                  d.domain +
+                                  " from this application?",
+                              ))
+                            )
+                              return;
+                            await api(
+                              base + "/domains/" + encodeURIComponent(d.domain),
+                              "DELETE",
+                            );
+                            await openApp(id, next);
+                          },
+                          "danger small",
                         ),
                       ),
-                      button(
-                        "Remove",
-                        async () => {
-                          if (
-                            !(await confirmAction(
-                              "Remove domain",
-                              "Remove " + d.domain + " from this application?",
-                            ))
-                          )
-                            return;
-                          await api(
-                            base + "/domains/" + encodeURIComponent(d.domain),
-                            "DELETE",
-                          );
-                          await openApp(id, next);
-                        },
-                        "danger small",
+                      add(
+                        el("div", "", "detail-metrics domain-metrics"),
+                        detailMetric(
+                          "HTTP process",
+                          entry?.process.name || "Unassigned",
+                        ),
+                        detailMetric(
+                          "Container port",
+                          entry?.process.container_port,
+                        ),
+                        detailMetric("Published port", entry?.port),
+                        detailMetric(
+                          "Upstream",
+                          entry?.upstream
+                            ? add(
+                                el("div", "", "route-upstream"),
+                                el("code", entry.upstream),
+                                iconButton("copy", "Copy upstream", () =>
+                                  copyUpstream(entry.upstream),
+                                ),
+                              )
+                            : "—",
+                        ),
+                        detailMetric(
+                          "Wildcard",
+                          d.wildcard ? "Enabled" : "Disabled",
+                        ),
+                        detailMetric(
+                          "Route status",
+                          entry?.process.enabled && entry.port
+                            ? "Published"
+                            : "Unavailable",
+                        ),
                       ),
-                    ),
-                  ),
-                ),
+                    );
+                  }),
                 "No domains configured.",
               ),
             );
@@ -5078,7 +5335,7 @@
                 row(
                   button(
                     "Edit application",
-                    () => applicationModal(a),
+                    () => openApp(id, "Configuration"),
                     "primary small",
                   ),
                 ),
@@ -5133,19 +5390,30 @@
           }
         } catch (e) {
           if (request === detailRequest)
-            detail.replaceChildren(
+            content.replaceChildren(
               add(
                 el("div", "", "detail-body"),
                 detailSection(
                   "Application details",
-                  button("Close", closeDetail, "small"),
+                  button(
+                    "Back to applications",
+                    () => navigate("Applications"),
+                    "small",
+                  ),
                 ),
                 el("p", e.message, "muted"),
               ),
             );
         }
       }
-      async function processModal(id, p = {}) {
+      async function processModal(id, p = {}, host = null) {
+        if (!host)
+          return openApp(
+            id,
+            "Processes",
+            true,
+            p.id || (p.kind === "worker" ? "new-worker" : "new-http"),
+          );
         const [{ domains: allDomains }, { env_vars: existingEnv }] =
           await Promise.all([
             api("/applications/" + id + "/domains"),
@@ -5297,6 +5565,7 @@
                 });
               await saveDomains(id, processId, existingDomains, domains);
             }
+            notify(p.id ? "Process configuration saved" : "Process added");
             await openApp(id, "Processes");
           },
           p.id ? "Save changes" : "Add process",
@@ -5315,6 +5584,7 @@
             ["Advanced settings", ["restart_policy", "stop_grace_seconds"]],
             ["Resources", ["cpu_limit", "memory_limit"]],
           ],
+          { host, cancel: () => openApp(id, "Processes") },
         );
         if (p.id) f.elements.kind.disabled = true;
         guideForm(f);
@@ -5357,20 +5627,6 @@
         };
         toggle();
         syncModalSections(f);
-      }
-      async function processEnv(p) {
-        const base = "/processes/" + p.id + "/envs";
-        const { env_vars } = await api(base + "?include_values=true");
-        const editor = environmentEditor(env_vars);
-        modal(
-          p.name + " environment",
-          [editor.block],
-          async () => {
-            await saveEnvironment(base, env_vars, editor.read(), true);
-            notify("Environment variables saved");
-          },
-          "Save changes",
-        );
       }
       async function workerHistory(p) {
         const { executions } = await api("/workers/" + p.id + "/executions");
@@ -5888,7 +6144,12 @@
                 tr([
                   add(
                     el("div", "", "route-domain"),
-                    appLink(route.application_id, route.domain, "Domains"),
+                    appLink(
+                      route.application_id,
+                      route.domain,
+                      "Domains",
+                      route.domain,
+                    ),
                     ...(route.wildcard
                       ? [el("span", "*." + route.domain, "muted")]
                       : []),
