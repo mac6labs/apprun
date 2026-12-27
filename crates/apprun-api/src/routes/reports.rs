@@ -155,12 +155,13 @@ async fn workers(
     #[derive(Serialize, sqlx::FromRow)]
     struct WorkerBucket {
         bucket: i64,
+        application_id: String,
         outcome: String,
         executions: i64,
         runtime: i64,
     }
     let interval = if to - from > 86400 { 3600i64 } else { 300i64 };
-    let series:Vec<WorkerBucket>=sqlx::query_as("SELECT COALESCE(e.started_at,e.scheduled_at,e.finished_at)/? * ? bucket,e.status outcome,COUNT(*) executions,COALESCE(SUM(MAX(0,COALESCE(e.finished_at,?)-e.started_at)),0) runtime FROM worker_executions e JOIN processes p ON p.id=e.process_id JOIN applications a ON a.id=p.application_id WHERE COALESCE(e.started_at,e.scheduled_at,e.finished_at) BETWEEN ? AND ? AND (? IS NULL OR p.application_id=?) AND (? IS NULL OR a.server_id=?) AND (? IS NULL OR p.id=?) GROUP BY bucket,e.status ORDER BY bucket LIMIT 10000")
+    let series:Vec<WorkerBucket>=sqlx::query_as("SELECT COALESCE(e.started_at,e.scheduled_at,e.finished_at)/? * ? bucket,p.application_id,e.status outcome,COUNT(*) executions,COALESCE(SUM(MAX(0,COALESCE(e.finished_at,?)-e.started_at)),0) runtime FROM worker_executions e JOIN processes p ON p.id=e.process_id JOIN applications a ON a.id=p.application_id WHERE COALESCE(e.started_at,e.scheduled_at,e.finished_at) BETWEEN ? AND ? AND (? IS NULL OR p.application_id=?) AND (? IS NULL OR a.server_id=?) AND (? IS NULL OR p.id=?) GROUP BY bucket,p.application_id,e.status ORDER BY bucket LIMIT 10000")
         .bind(interval).bind(interval).bind(to).bind(from).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).fetch_all(&state.db).await.map_err(internal)?;
     Ok(Json(
         json!({"workers":rows,"series":series,"resolution":interval}),

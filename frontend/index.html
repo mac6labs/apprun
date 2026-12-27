@@ -2204,52 +2204,261 @@
           grid-template-columns: 1fr;
         }
       }
-      .inventory-caption {
-        margin: 0 0 10px;
+      .concept-inventory {
+        display: grid;
+        gap: 14px;
+      }
+      .inventory-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .inventory-header h1 {
+        font-size: 30px;
+        line-height: 1.1;
+        margin-bottom: 3px;
+      }
+      .inventory-header p {
         font-size: 12px;
       }
-      .inventory-name {
-        min-width: 160px;
-        display: grid;
-        gap: 4px;
-      }
-      .inventory-name-line {
+      .inventory-toolbar {
         display: flex;
         align-items: center;
         gap: 8px;
+        flex-wrap: wrap;
       }
-      .inventory-name-line .status {
-        font-size: 10px;
+      .inventory-toolbar select {
+        width: auto;
+        min-height: 34px;
+        font-size: 12px;
+      }
+      .inventory-toolbar button {
+        min-height: 34px;
+        font-size: 12px;
+        padding: 6px 13px;
+        border-radius: 9px;
+      }
+      .inventory-toolbar .inventory-refresh {
+        width: 34px;
+        padding: 0;
+      }
+      .inventory-filters {
+        display: flex;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .inventory-filters label {
+        font-size: 11px;
+      }
+      .inventory-filters input,
+      .inventory-filters select {
+        min-height: 34px;
+        padding-block: 6px;
+      }
+      .inventory-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+      }
+      .inventory-layout.inspecting {
+        grid-template-columns: minmax(0, 1fr) minmax(290px, 28%);
+      }
+      .inventory-results {
+        min-width: 0;
+      }
+      .inventory-results .table-wrap {
+        background: var(--surface);
+        border-radius: 10px;
+        box-shadow: none;
+      }
+      .inventory-results table {
+        min-width: 710px;
+        table-layout: auto;
+      }
+      .inventory-results th {
+        background: var(--panel);
+        color: var(--text);
+        font-size: 12px;
+      }
+      .inventory-results th,
+      .inventory-results td {
+        padding: 9px 12px;
+        height: 43px;
+        white-space: nowrap;
+      }
+      .inventory-results th:first-child {
+        width: 24%;
+      }
+      .inventory-results th:nth-child(3) {
+        width: 24%;
+      }
+      .inventory-results td {
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .inventory-results td .status {
+        font-size: 11px;
+        border-radius: 5px;
+        padding: 4px 7px;
+      }
+      .inventory-results td .status::before {
+        display: none;
+      }
+      .inventory-name-line {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        min-width: 115px;
+      }
+      .inventory-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+        flex-shrink: 0;
+      }
+      .inventory-dot.healthy,
+      .inventory-dot.running {
+        background: var(--green);
+      }
+      .inventory-dot.failed,
+      .inventory-dot.stopped {
+        background: var(--danger);
+      }
+      .inventory-dot.degraded {
+        background: var(--primary-hover);
       }
       .app-link {
         font-weight: 650;
-        text-decoration: none;
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 2px;
         overflow-wrap: anywhere;
       }
-      .app-link:hover {
-        text-decoration: underline;
+      .inventory-type {
+        display: inline-block;
+        padding: 3px 7px;
+        background: var(--panel);
+        color: var(--text);
+        font-size: 11px;
+        border-radius: 4px;
       }
       .inventory-throughput {
         display: flex;
+        justify-content: space-between;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
       }
-      .inventory-sparkline {
-        width: 70px;
+      .metric-sparkline {
+        width: 76px;
         height: 24px;
+        display: block;
+        flex: 0 0 auto;
       }
-      .inventory-selected {
+      .empty-sparkline {
+        background: none;
+      }
+      .inventory-row {
+        cursor: pointer;
+      }
+      .inventory-row:hover,
+      .inventory-row.inventory-selected {
         background: var(--selected-row);
       }
-      main.with-inspection {
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
+      .inventory-row .icon {
+        color: var(--muted);
+        width: 24px;
+        height: 24px;
+        min-height: 24px;
       }
-      .with-inspection .detail-head .row {
+      #detail.concept-inspection {
+        position: sticky;
+        top: calc(var(--header-height) + 12px);
+        width: auto;
+        height: auto;
+        max-height: calc(100dvh - var(--header-height) - 24px);
+        inset-inline: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: none;
+        overflow: auto;
+      }
+      .inspection-header {
+        padding: 14px 14px 11px;
+        display: flex;
+        align-items: center;
         justify-content: space-between;
+        gap: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .inspection-header h2 {
+        font-size: 16px;
+        overflow-wrap: anywhere;
+      }
+      .inspection-header .row {
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .inspection-section {
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--border);
+        display: grid;
+        gap: 9px;
+      }
+      .inspection-section h3 {
+        font-size: 13px;
+        margin-bottom: 3px;
+      }
+      .inspection-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        min-width: 0;
+      }
+      .inspection-line > span {
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .inspection-value {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        min-width: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+      .inspection-value strong {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .inspection-value .metric-sparkline {
+        width: 68px;
+        height: 20px;
+      }
+      .inspection-footer {
+        padding: 12px 14px;
+      }
+      .inspection-footer button {
+        width: 100%;
+        min-height: 34px;
+        border-radius: 9px;
       }
       @media (max-width: 1100px) {
-        main.with-inspection {
+        .inventory-layout.inspecting {
           grid-template-columns: minmax(0, 1fr);
+        }
+        #detail.concept-inspection {
+          position: static;
+          max-height: none;
         }
       }
       .domain-highlight {
@@ -2485,6 +2694,7 @@
         servers = [],
         processData = new Map(),
         inventoryMetrics = null,
+        inventoryMinutes = 15,
         inventoryRoutes = [],
         appType = "",
         appStatus = "",
@@ -2497,6 +2707,7 @@
         noticeTimer;
       const icons = {
         check: "M5 12l4 4L19 6",
+        refresh: "M20 7v5h-5 M20 12a8 8 0 1 0-2 5.4",
         dashboard: "M3 3h8v8H3z M14 3h7v5h-7z M14 11h7v10h-7z M3 14h8v7H3z",
         apps: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10",
         server:
@@ -3287,6 +3498,8 @@
         detail.hidden = true;
         $("main").classList.remove("with-detail", "with-inspection");
         detail.replaceChildren();
+        detail.className = "";
+        $("main").append(detail);
         if (updateRoute && page === "Applications" && !$("workspace").hidden)
           renderApps();
       }
@@ -3617,7 +3830,7 @@
         [apps, servers, inventoryMetrics, inventoryRoutes] = await Promise.all([
           api("/applications").then((r) => r.applications),
           api("/servers").then((r) => r.servers),
-          analytics(usageQuery()).catch(() => null),
+          analytics(usageQuery(null, inventoryMinutes)).catch(() => null),
           api("/route-inventory")
             .then((r) => r.routes)
             .catch(() => []),
@@ -3632,9 +3845,9 @@
         );
         renderApps();
       }
-      function usageQuery(id) {
+      function usageQuery(id, minutes = 1440) {
         const q = new URLSearchParams({
-          from: String(Math.floor(Date.now() / 1000) - 86400),
+          from: String(Math.floor(Date.now() / 1000) - minutes * 60),
         });
         if (id) q.set("application_id", id);
         return q;
@@ -3666,112 +3879,287 @@
             : null,
         };
       }
-      function trafficSparkline(id) {
-        const points =
-          inventoryMetrics?.http.series.filter(
-            (p) => p.application_id === id,
-          ) || [];
-        const c = el("canvas", "", "inventory-sparkline");
-        c.width = 100;
-        c.height = 28;
+      function sparkline(points, color = "--green", width = 112) {
+        const c = el("canvas", "", "metric-sparkline");
+        c.width = width * 2;
+        c.height = 48;
         c.setAttribute("aria-hidden", "true");
-        if (!points.length) return el("span", "", "inventory-no-sparkline");
-        const context = c.getContext("2d");
-        const { from, to, resolution } = inventoryMetrics.http;
-        const start = Math.floor(from / resolution) * resolution;
-        const values = new Map(points.map((p) => [p.bucket, p.requests]));
-        const max = Math.max(1, ...values.values());
-        context.strokeStyle = getComputedStyle(document.documentElement)
-          .getPropertyValue("--green")
-          .trim();
-        context.lineWidth = 1.5;
-        context.beginPath();
-        for (let at = start; at <= to; at += resolution) {
-          const x = 2 + ((at - start) * 96) / Math.max(1, to - start);
-          const y = 26 - ((values.get(at) || 0) * 24) / max;
-          if (at === start) context.moveTo(x, y);
-          else context.lineTo(x, y);
+        const valid = points.filter((p) => p.value != null);
+        if (!valid.length)
+          return el("span", "", "metric-sparkline empty-sparkline");
+        const ctx = c.getContext("2d");
+        const css = getComputedStyle(document.documentElement);
+        const end = points.at(-1).bucket,
+          start = points[0].bucket;
+        const max = Math.max(1, ...valid.map((p) => p.value));
+        const x = (p) =>
+          4 + ((p.bucket - start) * (c.width - 8)) / Math.max(1, end - start);
+        const y = (p) => 44 - (p.value * 40) / max;
+        ctx.strokeStyle = css.getPropertyValue(color).trim();
+        ctx.lineWidth = 2.5;
+        let previous = null;
+        for (const p of points) {
+          if (p.value == null) {
+            previous = null;
+            continue;
+          }
+          ctx.beginPath();
+          if (previous) {
+            ctx.moveTo(x(previous), y(previous));
+            ctx.lineTo(x(p), y(p));
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.arc(x(p), y(p), 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          previous = p;
         }
-        context.stroke();
         return c;
       }
-      function inspectApp(id) {
+      function requestPoints(data, id, latencyMode = false) {
+        if (!data) return [];
+        const h = data.http;
+        const points = new Map(
+          h.series
+            .filter((p) => p.application_id === id)
+            .map((p) => [p.bucket, p]),
+        );
+        if (!points.size) return [];
+        const result = [];
+        for (
+          let at = Math.floor(h.from / h.resolution) * h.resolution;
+          at <= h.to;
+          at += h.resolution
+        ) {
+          const point = points.get(at);
+          result.push({
+            bucket: at,
+            value: latencyMode
+              ? point?.requests
+                ? averageLatency(point)
+                : null
+              : (point?.requests || 0) / h.resolution,
+          });
+        }
+        return result;
+      }
+      function resourcePoints(data, field) {
+        return (data?.resources.series || []).map((p) => ({
+          bucket: p.bucket,
+          value: p[field],
+        }));
+      }
+      function appKind(a, entries) {
+        return a.build_strategy === "docker_compose"
+          ? "Compose"
+          : entries.some((e) => e.process.kind === "http")
+            ? "App"
+            : entries.some((e) => e.process.kind === "worker")
+              ? "Worker"
+              : "App";
+      }
+      function replicaCounts(entries) {
+        const continuous = entries.filter(
+          (e) => e.process.enabled && e.process.mode === "continuous",
+        );
+        return {
+          desired: continuous.reduce(
+            (n, e) => n + e.process.desired_replicas,
+            0,
+          ),
+          healthy: continuous.reduce(
+            (n, e) =>
+              n + e.replicas.filter((r) => r.status === "healthy").length,
+            0,
+          ),
+        };
+      }
+      function appHealth(a, entries) {
+        const { desired, healthy } = replicaCounts(entries);
+        if (a.status === "failed") return "failed";
+        if (a.status === "stopped") return "stopped";
+        if (a.status === "running" && desired && healthy < desired)
+          return "degraded";
+        if (a.status === "running") return "healthy";
+        return a.status;
+      }
+      function throughputValue(data, metrics, isWorker) {
+        if (!data) return "—";
+        const seconds = Math.max(1, data.http.to - data.http.from);
+        return isWorker
+          ? number((metrics.executions * 60) / seconds, 2) + " /min"
+          : number((metrics.traffic?.requests || 0) / seconds, 2) + " r/s";
+      }
+      function railLine(label, value, chart) {
+        return add(
+          el("div", "", "inspection-line"),
+          el("span", label),
+          add(
+            el("div", "", "inspection-value"),
+            ...(chart ? [chart] : []),
+            value instanceof Node ? value : el("strong", value ?? "—"),
+          ),
+        );
+      }
+      async function inspectApp(id) {
         const a = apps.find((a) => a.id === id);
         if (!a) return;
         selected = id;
         detail.hidden = false;
-        $("rail-backdrop").hidden = false;
-        $("main").classList.add("with-detail", "with-inspection");
+        detail.parentElement.classList.add("inspecting");
         const entries = processData.get(id) || [];
-        const metrics = inventoryAppMetrics(id);
+        const type = appKind(a, entries);
+        const isWorker = type === "Worker";
         const routes = inventoryRoutes.filter((r) => r.application_id === id);
-        const header = add(
-          el("div", "", "detail-head"),
-          row(
-            el("h2", a.name),
-            iconButton("close", "Close inspection", () => closeDetail()),
-          ),
-          row(
-            status(a.status),
-            el(
-              "span",
-              servers.find((s) => s.id === a.server_id)?.name || "Server",
-              "muted",
-            ),
-          ),
-          button("Open application", () => openApp(id), "primary"),
+        const title = routes[0]?.domain || a.name;
+        const counts = replicaCounts(entries);
+        const head = add(
+          el("div", "", "inspection-header"),
+          add(el("div", "", "row"), el("h2", title), el("span", type, "badge")),
+          iconButton("close", "Close inspection", () => closeDetail()),
         );
-        const body = add(
-          el("div", "", "detail-body"),
-          panel(
-            "Overview",
-            detailMetric("Source", a.git_url || a.build_strategy),
-            detailMetric("Processes", entries.length),
-            detailMetric("Updated", new Date(a.updated_at).toLocaleString()),
-          ),
-          panel(
-            "Metrics · Last 24 hours",
-            add(
-              el("div", "", "detail-metrics"),
-              detailMetric("Requests", number(metrics.traffic?.requests)),
-              detailMetric(
-                "Avg latency",
-                latency(
-                  metrics.traffic ? averageLatency(metrics.traffic) : null,
-                ),
-              ),
-              detailMetric("CPU", percent(metrics.resource?.current_cpu)),
-              detailMetric("Memory", memory(metrics.resource?.current_memory)),
-              detailMetric("Worker executions", number(metrics.executions)),
-              detailMetric(
-                "Worker runtime",
-                metrics.worker ? workerRuntime(metrics.worker.runtime) : "—",
-              ),
-            ),
-            button("View reports", () => openReports(id), "small"),
-          ),
-          panel(
-            "Domains",
-            ...(routes.length
-              ? routes.map((r) => appLink(id, r.domain, "Domains", r.domain))
-              : [el("p", "No domains configured", "muted")]),
+        const overview = add(
+          el("section", "", "inspection-section"),
+          el("h3", "Overview"),
+          railLine("Status", status(appHealth(a, entries))),
+          railLine(
+            "Replicas",
+            counts.desired ? `${counts.healthy} / ${counts.desired}` : "—",
           ),
         );
-        detail.replaceChildren(header, body);
+        const sourceLine = railLine("Source", a.git_url || "—");
+        overview.append(
+          sourceLine,
+          railLine("Deployed", el("span", "—")),
+          railLine(
+            "Domain",
+            routes.length
+              ? appLink(id, routes[0].domain, "Domains", routes[0].domain)
+              : "—",
+          ),
+        );
+        const live = add(
+          el("section", "", "inspection-section"),
+          el("h3", "Metrics (" + inventoryPeriodLabel() + ")"),
+        );
+        const renderMetrics = (data, scoped = false) => {
+          const m = inventoryAppMetrics(id, data);
+          live.replaceChildren(
+            el("h3", "Metrics (" + inventoryPeriodLabel() + ")"),
+            railLine(
+              isWorker ? "Executions/min" : "Requests/s",
+              throughputValue(data, m, isWorker),
+              isWorker
+                ? workerSpark(data, id)
+                : sparkline(requestPoints(data, id)),
+            ),
+            railLine(
+              isWorker ? "Runtime" : "Latency",
+              isWorker
+                ? m.worker
+                  ? workerRuntime(m.worker.runtime)
+                  : "—"
+                : latency(m.traffic ? averageLatency(m.traffic) : null),
+              isWorker ? null : sparkline(requestPoints(data, id, true)),
+            ),
+            railLine(
+              "CPU",
+              percent(m.resource?.current_cpu),
+              sparkline(scoped ? resourcePoints(data, "cpu") : []),
+            ),
+            railLine(
+              "RAM",
+              memory(m.resource?.current_memory),
+              sparkline(scoped ? resourcePoints(data, "memory") : []),
+            ),
+          );
+        };
+        renderMetrics(inventoryMetrics);
+        detail.replaceChildren(
+          head,
+          overview,
+          live,
+          add(
+            el("div", "", "inspection-footer"),
+            button("Open application", () => openApp(id), "primary"),
+          ),
+        );
         renderApplicationCards();
+        const [data, source, releases] = await Promise.all([
+          analytics(usageQuery(id, inventoryMinutes)).catch(() => null),
+          api("/applications/" + id + "/source").catch(() => null),
+          api("/deployments?application_id=" + id).catch(() => null),
+        ]);
+        if (selected !== id || !live.isConnected) return;
+        if (data) renderMetrics(data, true);
+        if (source?.image)
+          sourceLine.replaceWith(railLine("Image", source.image));
+        const latest = releases?.deployments.find(
+          (d) => d.status === "running",
+        );
+        if (latest)
+          overview.children[4].replaceWith(
+            railLine("Deployed", new Date(latest.started_at).toLocaleString()),
+          );
+      }
+      function workerSpark(data, id) {
+        const buckets = new Map();
+        for (const p of (data?.workers.series || []).filter(
+          (p) => p.application_id === id,
+        ))
+          buckets.set(p.bucket, (buckets.get(p.bucket) || 0) + p.executions);
+        return sparkline(
+          [...buckets]
+            .sort((a, b) => a[0] - b[0])
+            .map(([bucket, value]) => ({ bucket, value })),
+        );
+      }
+      function inventoryPeriodLabel() {
+        return inventoryMinutes === 15
+          ? "15m"
+          : inventoryMinutes === 60
+            ? "1h"
+            : "24h";
       }
       function renderApps() {
-        content.replaceChildren(
-          heading(
-            "Applications",
-            row(
-              button("Refresh", applications),
-              button("+ New worker", () => applicationModal({}, "worker")),
-              button("+ New application", createApp, "primary"),
-            ),
+        const currentSelection = selected;
+        const period = el("select");
+        period.setAttribute("aria-label", "Metrics period");
+        for (const [value, label] of [
+          [15, "Last 15 minutes"],
+          [60, "Last hour"],
+          [1440, "Last 24 hours"],
+        ])
+          period.append(
+            new Option(label, String(value), false, inventoryMinutes === value),
+          );
+        period.onchange = () => {
+          inventoryMinutes = Number(period.value);
+          applications().catch((e) => notify(e.message, true));
+        };
+        const toolbar = add(
+          el("div", "", "inventory-toolbar"),
+          period,
+          iconButton(
+            "refresh",
+            "Refresh applications",
+            applications,
+            "inventory-refresh",
           ),
+          button("+ New Application", createApp, "primary"),
         );
-        const filters = row(
+        const intro = add(
+          el("div", "", "inventory-header"),
+          add(
+            el("div"),
+            el("h1", "Applications"),
+            el("p", "Operational view · latest metrics", "muted"),
+          ),
+          toolbar,
+        );
+        const filters = add(
+          el("div", "", "inventory-filters"),
           sectionSearch("Search applications", applicationSearch, (value) => {
             applicationSearch = value;
             renderApplicationCards();
@@ -3789,48 +4177,58 @@
             ["stopped", "Stopped"],
             ["failed", "Failed"],
           ]),
+          button("+ New worker", () => applicationModal({}, "worker"), "small"),
         );
-        filters.classList.add("filter-bar");
         filters.onchange = (e) => {
           if (e.target.name === "type") appType = e.target.value;
           else if (e.target.name === "status") appStatus = e.target.value;
           else return;
           renderApplicationCards();
         };
+        filters.hidden = !(applicationSearch || appType || appStatus);
+        toolbar.insertBefore(
+          button(
+            "Filters",
+            () => {
+              filters.hidden = !filters.hidden;
+            },
+            "small",
+          ),
+          toolbar.firstChild,
+        );
         const count = el("span", "", "inventory-count muted");
         count.id = "app-count";
         filters.append(count);
-        const results = el("div");
+        const results = el("div", "", "inventory-results");
         results.id = "app-results";
-        content.append(filters, results);
+        const layout = add(el("div", "", "inventory-layout"), results, detail);
+        detail.className = "concept-inspection";
+        detail.hidden = true;
+        content.replaceChildren(
+          add(el("div", "", "concept-inventory"), intro, filters, layout),
+        );
         renderApplicationCards();
+        if (currentSelection && apps.some((a) => a.id === currentSelection))
+          inspectApp(currentSelection).catch((e) => notify(e.message, true));
         if (activeLog) showLogPanel();
       }
       function renderApplicationCards() {
-        const results = $("app-results");
-        const count = $("app-count");
+        const results = $("app-results"),
+          count = $("app-count");
         if (!results || !count) return;
         const filter = applicationSearch.trim().toLowerCase();
-        results.replaceChildren();
-        const cards = [];
+        const rows = [];
         for (const a of apps) {
-          const entries = processData.get(a.id) || [];
-          const kinds = entries.map(({ process }) => process.kind);
-          const type =
-            a.build_strategy === "docker_compose"
-              ? "Compose"
-              : kinds.includes("http")
-                ? "HTTP"
-                : kinds.includes("worker")
-                  ? "Worker"
-                  : "No processes";
+          const entries = processData.get(a.id) || [],
+            type = appKind(a, entries),
+            kinds = entries.map((e) => e.process.kind);
+          const domains = inventoryRoutes
+            .filter((r) => r.application_id === a.id)
+            .map((r) => r.domain);
           if (
-            ![
-              a.name,
-              ...inventoryRoutes
-                .filter((r) => r.application_id === a.id)
-                .map((r) => r.domain),
-            ].some((name) => name.toLowerCase().includes(filter)) ||
+            ![a.name, ...domains].some((n) =>
+              n.toLowerCase().includes(filter),
+            ) ||
             (appType &&
               !(appType === "compose"
                 ? type === "Compose"
@@ -3838,126 +4236,56 @@
             (appStatus && a.status !== appStatus)
           )
             continue;
-          const continuous = entries.filter(
-            ({ process }) => process.enabled && process.mode === "continuous",
-          );
-          const desired = continuous.reduce(
-            (n, { process }) => n + process.desired_replicas,
-            0,
-          );
-          const healthy = continuous.reduce(
-            (n, { replicas }) =>
-              n +
-              replicas.filter((replica) => replica.status === "healthy").length,
-            0,
-          );
-          const metrics = inventoryAppMetrics(a.id);
-          const domain = inventoryRoutes.find(
-            (r) => r.application_id === a.id,
-          )?.domain;
-          const title = domain || a.name;
+          const m = inventoryAppMetrics(a.id),
+            health = appHealth(a, entries),
+            isWorker = type === "Worker";
           const name = add(
-            el("div", "", "inventory-name"),
-            add(
-              el("div", "", "inventory-name-line"),
-              status(a.status),
-              appLink(a.id, title),
-            ),
-            el(
-              "small",
-              (domain && a.name !== domain ? a.name + " · " : "") +
-                (servers.find((server) => server.id === a.server_id)?.name ||
-                  "Server"),
-              "muted",
-            ),
+            el("div", "", "inventory-name-line"),
+            el("span", "", "inventory-dot " + health),
+            appLink(a.id, domains[0] || a.name),
           );
-          const throughput =
-            type === "Worker"
-              ? number(metrics.executions) + " runs"
-              : metrics.traffic
-                ? number(metrics.traffic.requests) + " req"
-                : "—";
-          const response =
-            type === "Worker"
-              ? metrics.worker
-                ? workerRuntime(metrics.worker.runtime)
-                : "—"
-              : latency(
-                  metrics.traffic ? averageLatency(metrics.traffic) : null,
-                );
-          const card = tr([
+          const item = tr([
             name,
-            el("span", type, "badge"),
+            el("span", type, "inventory-type " + type.toLowerCase()),
             add(
               el("div", "", "inventory-throughput"),
-              el("strong", throughput),
-              ...(type === "HTTP" ? [trafficSparkline(a.id)] : []),
+              el("span", throughputValue(inventoryMetrics, m, isWorker)),
+              isWorker
+                ? workerSpark(inventoryMetrics, a.id)
+                : sparkline(requestPoints(inventoryMetrics, a.id)),
             ),
-            response,
-            percent(metrics.resource?.current_cpu),
-            memory(metrics.resource?.current_memory),
-            desired ? healthy + " / " + desired : "—",
-            button("Inspect", () => inspectApp(a.id), "small"),
+            isWorker
+              ? "—"
+              : latency(m.traffic ? averageLatency(m.traffic) : null),
+            percent(m.resource?.current_cpu),
+            memory(m.resource?.current_memory),
+            status(health),
+            iconButton("more", "Inspect " + a.name, () => inspectApp(a.id)),
           ]);
-          card.className = selected === a.id ? "inventory-selected" : "";
-          cards.push(card);
+          item.className =
+            "inventory-row" + (selected === a.id ? " inventory-selected" : "");
+          item.onclick = (e) => {
+            if (!e.target.closest("a,button"))
+              inspectApp(a.id).catch((e) => notify(e.message, true));
+          };
+          rows.push(item);
         }
-        count.textContent =
-          cards.length === apps.length
-            ? cards.length +
-              (cards.length === 1 ? " application" : " applications")
-            : cards.length + " of " + apps.length + " applications";
-        if (cards.length) {
-          results.append(
-            el(
-              "p",
-              "Last 24 hours · latest CPU and memory sample · worker response shows runtime",
-              "muted inventory-caption",
-            ),
-            table(
-              [
-                "Application",
-                "Type",
-                "Traffic / runs",
-                "Latency / runtime",
-                "CPU",
-                "Memory",
-                "Replicas",
-                "",
-              ],
-              cards,
-            ),
-          );
-        } else if (!apps.length)
-          results.append(
-            add(
-              el("section", "", "panel empty-state"),
-              add(el("div", "", "app-icon"), icon("apps", 18)),
-              el("h2", "No applications yet"),
-              el(
-                "p",
-                "Deploy a Git repository, Docker image or Compose application.",
-              ),
-              button("+ New application", createApp, "primary"),
-            ),
-          );
-        else
-          results.append(
-            add(
-              el("section", "", "panel empty-state"),
-              el("h2", "No matching applications"),
-              button(
-                "Clear filters",
-                () => {
-                  applicationSearch = "";
-                  appType = "";
-                  appStatus = "";
-                  renderApps();
-                },
-                "ghost",
-              ),
-            ),
-          );
+        count.textContent = rows.length + " / " + apps.length + " applications";
+        results.replaceChildren(
+          table(
+            [
+              "Name",
+              "Type",
+              "Throughput",
+              "Latency",
+              "CPU",
+              "RAM",
+              "Health",
+              "",
+            ],
+            rows,
+          ),
+        );
       }
       function parseDomains(value) {
         const domains = [
