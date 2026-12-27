@@ -407,6 +407,35 @@
       #shell {
         min-height: calc(100dvh - var(--header-height));
       }
+      #workspace:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+      }
+      #workspace #shell {
+        flex: 1;
+        min-height: 0;
+      }
+      .app-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 18px 16px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .app-footer a {
+        text-decoration: none;
+      }
+      .app-footer a:hover {
+        text-decoration: underline;
+      }
+      .app-footer .heart {
+        color: var(--link);
+      }
       #nav {
         display: flex;
         align-items: center;
@@ -2195,6 +2224,19 @@
           <aside id="detail" hidden></aside>
         </main>
       </div>
+      <footer class="app-footer">
+        <span>(c) 2027 -</span>
+        <a
+          href="https://github.com/mac6labs/apprun"
+          target="_blank"
+          rel="noopener noreferrer"
+          >AppRun</a
+        >
+        <span>with <span class="heart" aria-label="love">♥</span></span>
+        <a href="https://github.com/mac6labs" target="_blank" rel="noopener noreferrer"
+          ><strong>mac6:labs</strong></a
+        >
+      </footer>
     </div>
     <div id="rail-backdrop" class="rail-backdrop" hidden></div>
     <dialog id="dialog"></dialog>
