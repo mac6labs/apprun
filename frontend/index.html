@@ -342,6 +342,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        text-decoration: none;
         font-size: 21px;
         letter-spacing: -0.045em;
         font-weight: 750;
@@ -357,6 +358,11 @@
         color: var(--nav-text);
         flex-shrink: 0;
         margin-right: 12px;
+      }
+      #workspace > header .brand:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+        border-radius: var(--radius);
       }
       .search-box {
         position: relative;
@@ -2189,7 +2195,9 @@
     </section>
     <div id="workspace" hidden>
       <header>
-        <div class="brand"><img src="/favicon.svg" alt="" /> cloud.apprun</div>
+        <a class="brand" href="#/dashboard" aria-label="cloud.apprun home"
+          ><img src="/favicon.svg" alt="" /> cloud.apprun</a
+        >
         <nav id="nav" aria-label="Main navigation">
           <button data-page="Dashboard" data-icon="dashboard">Dashboard</button>
           <button data-page="Applications" data-icon="apps">
