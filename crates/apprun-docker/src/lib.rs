@@ -258,6 +258,13 @@ impl DockerClient {
         Ok(containers.into_iter().map(|c| self.summary_to_info(c)).collect())
     }
 
+    pub async fn running_container_summaries(&self) -> Result<Vec<ContainerSummary>> {
+        Ok(self.client.list_containers(Some(ListContainersOptions::<String> {
+            all: false,
+            ..Default::default()
+        })).await?)
+    }
+
     // Inspect container details
     pub async fn inspect_container(&self, id: &str) -> Result<ContainerInspectResponse> {
         let options = InspectContainerOptions { size: false };
@@ -538,7 +545,8 @@ impl DockerClient {
 
         let options = StatsOptions {
             stream: false,
-            one_shot: true,
+            // Docker needs two observations for a meaningful CPU delta.
+            one_shot: false,
         };
 
         let mut stream = self.client.stats(id, Some(options));

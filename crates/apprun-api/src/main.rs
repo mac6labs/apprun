@@ -210,6 +210,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
     services::process_runtime::spawn_reconciler(state.clone());
     services::workers::spawn_scheduler(state.clone());
     services::managed_proxy::spawn(state.clone());
+    services::resource_metrics::spawn(state.clone());
     routes::runtime_logs::spawn_cleanup(state.clone());
     routes::webhooks::spawn_auto_deploy(state.clone());
 
