@@ -55,7 +55,7 @@ COPY config/ ./config/
 
 VOLUME ["/data"]
 
-EXPOSE 3001
+EXPOSE 3001 3080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:3001/api/v1/health || exit 1

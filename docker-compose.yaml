@@ -4,6 +4,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3001:3001"
+      # One HTTP port for every app, used by a reverse proxy such as caddy.daddy.
+      # For a proxy on another host, listen on an address it can reach.
+      - "${APPRUN_INGRESS_LISTEN:-127.0.0.1:3080}:3080"
     volumes:
       - ployer-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
@@ -19,7 +22,9 @@ services:
       APPRUN_APP_NETWORK: "apprun"
       APPRUN_GATEWAY_BIND: "0.0.0.0"
       APPRUN_GATEWAY_HOST: "apprun"
+      APPRUN_INGRESS_PORT: "3080"
       APPRUN_PUBLIC_URL: "${APPRUN_PUBLIC_URL:-http://localhost:3001}"
+      APPRUN_GITHUB_URL: "${APPRUN_GITHUB_URL:-https://github.com}"
     networks:
       - apprun
 volumes:

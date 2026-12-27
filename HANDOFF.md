@@ -2,7 +2,7 @@
 
 Status: **Design specification / approved direction; implementation pending.**
 
-AppRun is the working name for a lightweight, open-source, self-hosted application runtime evolved from Ployer. This document is the architectural handoff, not a claim that the features below have already shipped. Do not begin the architectural refactor without explicit approval. Preserve the existing working build and related fixes until the migration is ready.
+AppRun is the working name for a lightweight, open-source, self-hosted application runtime evolved from an earlier project. This document is the architectural handoff, not a claim that the features below have already shipped. Do not begin the architectural refactor without explicit approval. Preserve the existing working build and related fixes until the migration is ready.
 
 ## 1. Product goal and constraints
 
@@ -133,7 +133,7 @@ AppRun's own container may listen on many application ports, but Docker does not
 
 ## 5. Releases, rolling deployment and rollback
 
-Current Ployer's deployment path uses a fixed latest image tag and replaces a single named container, then points its Caddy configuration at an ephemeral published host port. The new process/replica model deliberately changes this.
+The original deployment path uses a fixed latest image tag and replaces a single named container, then points its Caddy configuration at an ephemeral published host port. The new process/replica model deliberately changes this.
 
 1. Build a versioned image and record a release (commit, image ID or digest, build output). Do not overwrite the only known-good image.
 2. For every affected HTTP process, start new replica(s) on the private network without binding the stable host endpoint directly.
@@ -210,7 +210,7 @@ Proxy modes:
 - **Managed Caddy (optional):** retain and refactor upstream's Caddy integration into an explicit mode. Use a safe, scoped integration with the existing proxy; do not assume that Caddy is installed inside AppRun's container or that its local config files are available. Avoid rewriting unrelated proxy configuration.
 - **None:** no automatic reverse proxy changes; direct reachable endpoints still work.
 
-The current Ployer client writes apps.caddy and invokes caddy reload locally; the runtime image does not contain the Caddy binary. Merely changing the admin URL does not solve that coupling. Decouple all startup reconciliation, deployment, domain and dashboard settings paths from mandatory Caddy access. Never expose the Caddy Admin API publicly; use a restricted private connection if a managed integration is enabled. Route discovery is independent of whether direct Caddy integration is enabled.
+The original client writes apps.caddy and invokes caddy reload locally; the runtime image does not contain the Caddy binary. Merely changing the admin URL does not solve that coupling. Decouple all startup reconciliation, deployment, domain and dashboard settings paths from mandatory Caddy access. Never expose the Caddy Admin API publicly; use a restricted private connection if a managed integration is enabled. Route discovery is independent of whether direct Caddy integration is enabled.
 
 ## 8. Single-file frontend
 
@@ -328,7 +328,7 @@ All changes require appropriate authorization. Use asynchronous execution/job ID
 
 ## 11. Configuration and distribution
 
-Proposed environment variables (not yet supported; document migrations from the existing PLOYER_ variables during implementation):
+Proposed environment variables (not yet supported; document migrations from the existing legacy variables during implementation):
 
 ~~~yaml
 APPRUN_PORT: "3001"

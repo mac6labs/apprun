@@ -40,6 +40,12 @@ async fn cancel(
     State(state): State<SharedState>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
+    // A failed run waiting for its retry is "cancelled" by dropping the retry.
+    let dropped = sqlx::query("UPDATE worker_executions SET retry_at=NULL WHERE id=? AND retry_at IS NOT NULL")
+        .bind(&id).execute(&state.db).await.map_err(internal)?;
+    if dropped.rows_affected() > 0 {
+        return Ok(StatusCode::ACCEPTED);
+    }
     let r=sqlx::query("UPDATE worker_executions SET status='cancelling' WHERE id=? AND status IN ('queued','running')").bind(id).execute(&state.db).await.map_err(internal)?;
     if r.rows_affected() == 0 {
         return Err((StatusCode::CONFLICT, "Execution is not active".into()));

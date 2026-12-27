@@ -14,6 +14,21 @@ pub struct Deployment {
     pub image_tag: String,
     pub started_at: DateTime<Utc>,
     pub finished_at: Option<DateTime<Utc>>,
+    /// What started it: "manual", "push" or "rollback".
+    #[serde(default)]
+    pub trigger: Option<String>,
+    #[serde(default)]
+    pub branch: Option<String>,
+    #[serde(default)]
+    pub commit_author: Option<String>,
+    /// GitHub account of the author, when known.
+    #[serde(default)]
+    pub commit_login: Option<String>,
+    #[serde(default)]
+    pub commit_avatar: Option<String>,
+    /// Plain explanation of why the deploy failed.
+    #[serde(default)]
+    pub failure: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

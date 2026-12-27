@@ -32,6 +32,9 @@ pub fn app_deploy_router() -> Router<SharedState> {
 #[derive(Debug, Deserialize)]
 struct ListDeploymentsQuery {
     application_id: Option<String>,
+    /// Leave out build logs, for pages that refresh the whole list.
+    #[serde(default)]
+    summary: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -110,7 +113,7 @@ async fn trigger_deployment(
 
     // Trigger deployment
     let deployment = deployment_service
-        .deploy(application, private_key)
+        .deploy(application, private_key, "manual")
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
@@ -125,10 +128,16 @@ async fn list_deployments(
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
     let repo = DeploymentRepository::new(state.db.clone());
-    let deployments = repo
+    let mut deployments = repo
         .list(query.application_id.as_deref())
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    if query.summary {
+        for deployment in &mut deployments {
+            deployment.build_log = None;
+        }
+    }
 
     Ok(Json(ListDeploymentsResponse { deployments }))
 }
@@ -239,6 +248,9 @@ async fn rollback(
             return Err((StatusCode::CONFLICT, error.to_string()));
         }
     };
+    sqlx::query("UPDATE deployments SET trigger='rollback',branch=?,commit_message=COALESCE(?,commit_message),commit_author=?,commit_login=?,commit_avatar=? WHERE id=?")
+        .bind(&d.branch).bind(&d.commit_message).bind(&d.commit_author).bind(&d.commit_login).bind(&d.commit_avatar).bind(&release.id)
+        .execute(&state.db).await.map_err(super::processes::internal)?;
     tokio::spawn(async move {
         let result = async {
             repo.update_status(&release.id, apprun_core::models::DeploymentStatus::Deploying).await?;
@@ -249,8 +261,8 @@ async fn rollback(
             ).await
         }.await;
         if let Err(error) = result {
+            crate::services::deployment::record_failure(&repo, &release.id, &error).await;
             let _ = repo.update_status(&release.id, apprun_core::models::DeploymentStatus::Failed).await;
-            let _ = repo.append_log(&release.id, &format!("Rollback: {error}")).await;
         } else {
             let _ = repo.append_log(&release.id, "Rollback completed").await;
         }

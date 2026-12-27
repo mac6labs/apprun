@@ -1,6 +1,10 @@
 # Dashboard Domain
 
-Ployer installs onto whatever address it can reach the server by. Give it an IP
+> This page describes the original installer-based setup, where Caddy runs on the
+> host. The current console no longer has these settings. For the current ones, see
+> [DOCUMENTATION.md](../DOCUMENTATION.md).
+
+AppRun installs onto whatever address it can reach the server by. Give it an IP
 and it serves the dashboard on `<server-ip>.nip.io` — a free wildcard-DNS
 service that resolves any `1.2.3.4.nip.io` name back to `1.2.3.4`, so you get a
 working HTTPS URL without owning a domain.
@@ -29,16 +33,16 @@ this one.
 
 ### 2. Check the server IP
 
-**Settings → Dashboard Domain** shows the public IPv4 Ployer detected on
+**Settings → Dashboard Domain** shows the public IPv4 AppRun detected on
 startup. That's the address any DNS record must point at. Override it if the
 detected value is wrong — behind NAT, on a floating IP, or on a multi-homed host.
 
 ### 3. Set the domain
 
-Enter a bare hostname (`ployer.yourdomain.com` — no `https://`, no `*.`) and hit
+Enter a bare hostname (`apprun.yourdomain.com` — no `https://`, no `*.`) and hit
 **Set Domain**.
 
-With a token configured and **Create the A record in Cloudflare** ticked, Ployer:
+With a token configured and **Create the A record in Cloudflare** ticked, AppRun:
 
 1. finds the zone that owns the hostname (longest suffix match, so
    `a.b.example.com` prefers a `b.example.com` zone),
@@ -48,7 +52,7 @@ With a token configured and **Create the A record in Cloudflare** ticked, Ployer
 
 Without a token it does step 3 and tells you exactly which record to add.
 
-Once DNS resolves, `https://ployer.yourdomain.com` serves the dashboard and Caddy
+Once DNS resolves, `https://apprun.yourdomain.com` serves the dashboard and Caddy
 issues a Let's Encrypt certificate for it.
 
 ---
@@ -59,7 +63,7 @@ Switching does **not** retire the original `<ip>.nip.io` address. Both hostnames
 stay on the dashboard's site block:
 
 ```caddy
-ployer.yourdomain.com, 3.144.143.144.nip.io {
+apprun.yourdomain.com, 3.144.143.144.nip.io {
     reverse_proxy localhost:3001
 }
 ```
@@ -74,27 +78,27 @@ it leaves Cloudflare records untouched.
 
 ### The base Caddyfile, not apps.caddy
 
-App routes live in `/opt/ployer/apps.caddy` and are rewritten on every deploy
+App routes live in `apps.caddy`, in the install folder, and are rewritten on every deploy
 (see [wildcard-domains.md](wildcard-domains.md)). The dashboard's own hostname
-lives one level up, in `/opt/ployer/Caddyfile`, which `install.sh` writes. Ployer
+lives one level up, in the main `Caddyfile`, which the installer writes. AppRun
 regenerates that file from the same template, preserving the `import` of
 `apps.caddy`, and saves the previous version as `Caddyfile.bak`.
 
-### Persisted to ployer.env
+### Saved to the environment file
 
-`PLOYER_BASE_DOMAIN`, `PLOYER_PUBLIC_URL` and `PLOYER_ALLOWED_ORIGINS` in
-`/opt/ployer/ployer.env` are rewritten too — every other line, including the JWT
+The base domain, public URL and allowed origins in the installer's environment
+file are rewritten too — every other line, including the JWT
 secret and Cloudflare token, is left byte-for-byte intact. This matters on
-upgrades: the installer reads `PLOYER_BASE_DOMAIN` back and keeps it, so a
+upgrades: the installer reads the base domain back and keeps it, so a
 self-update won't drop you onto a re-detected nip.io address.
 
 Caddy picks up the new hostname on reload, so the dashboard is reachable there
-immediately. Restarting Ployer (`systemctl restart ployer`) additionally
+immediately. Restarting AppRun additionally
 refreshes the CORS allow-list from the new value.
 
 ### Why records are DNS-only
 
-Ployer writes `proxied: false`. Caddy terminates TLS on your server, so routing
+AppRun writes `proxied: false`. Caddy terminates TLS on your server, so routing
 the hostname through Cloudflare's orange-cloud proxy would break both the HTTP-01
 challenge for this domain and the DNS-01 wildcard flow the same token serves.
 
@@ -113,7 +117,7 @@ Type the IP into **Server public IP** and retry.
 
 **New domain shows the login page over HTTP but not HTTPS.**
 Caddy hasn't finished issuing the certificate. Check DNS resolves to the server
-(`dig +short ployer.yourdomain.com`) and watch `sudo journalctl -u caddy -f`.
+(`dig +short apprun.yourdomain.com`) and watch `sudo journalctl -u caddy -f`.
 
 **Certificate isn't issued.**
 Confirm the record is **grey cloud** (DNS only) in Cloudflare. An orange-clouded
@@ -122,8 +126,8 @@ Caddy.
 
 **Locked out after a typo.**
 The nip.io address still works — open it and set the domain again. If the base
-Caddyfile itself is broken, `sudo cp /opt/ployer/Caddyfile.bak
-/opt/ployer/Caddyfile && sudo systemctl reload caddy` restores the previous one.
+Caddyfile itself is broken, copy `Caddyfile.bak` over `Caddyfile` in the install
+folder and run `sudo systemctl reload caddy` to restore the previous one.
 
 ---
 
@@ -131,11 +135,12 @@ Caddyfile itself is broken, `sudo cp /opt/ployer/Caddyfile.bak
 
 ```bash
 # DNS
-dig +short ployer.yourdomain.com
+dig +short apprun.yourdomain.com
 
 # HTTPS + cert (tls=0 means the certificate verified)
-curl -o /dev/null -w 'http=%{http_code} tls=%{ssl_verify_result}\n' https://ployer.yourdomain.com/
+curl -o /dev/null -w 'http=%{http_code} tls=%{ssl_verify_result}\n' https://apprun.yourdomain.com/
 
 # What Caddy is serving the dashboard on
-grep -A2 'reverse_proxy localhost:3001' /opt/ployer/Caddyfile
+# (run this in the install folder)
+grep -A2 'reverse_proxy localhost:3001' Caddyfile
 ```

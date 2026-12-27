@@ -265,6 +265,9 @@ async fn handle_github_webhook(
     let incoming_repo = crate::services::webhook::github_repository(&payload.repository_url);
     let duplicate: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM webhook_deliveries WHERE webhook_id=? AND branch=? AND commit_sha=? AND status='success')")
         .bind(&webhook.id).bind(&payload.branch).bind(&payload.commit_sha).fetch_one(&state.db).await.map_err(super::processes::internal)?;
+    // The GitHub App may already have announced this push.
+    let duplicate = duplicate || sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM github_pushes WHERE application_id=? AND commit_sha=? AND status<>'skipped' AND received_at>unixepoch()-3600)")
+        .bind(app_id).bind(&payload.commit_sha).fetch_one(&state.db).await.map_err(super::processes::internal)?;
     let should_deploy = application.auto_deploy && application.git_branch == payload.branch
         && configured_repo.is_some() && configured_repo == incoming_repo && !duplicate;
     let (status, deployment_id): (_, Option<String>) = if should_deploy {
@@ -373,7 +376,7 @@ async fn handle_gitlab_webhook(
             state.ws_broadcast.clone(),
         );
 
-        match deploy_service.deploy(application.clone(), private_key).await {
+        match deploy_service.deploy(application.clone(), private_key, "push").await {
             Ok(deployment) => {
                 tracing::info!("Auto-deploy triggered for app {} via GitLab webhook", app_id);
                 (WebhookDeliveryStatus::Success, Some(deployment.id))
@@ -424,7 +427,7 @@ pub fn spawn_auto_deploy(state: SharedState) {
 }
 async fn drain_auto_deploy(state: &SharedState) -> anyhow::Result<()> {
     let Some(docker) = state.docker.clone() else { return Ok(()) };
-    let pending: Vec<(String,String,String,String,String)> = sqlx::query_as(
+    let pending: Vec<(String,Option<String>,String,String,String)> = sqlx::query_as(
         "SELECT application_id,webhook_id,branch,repository_url,commit_sha FROM auto_deploy_pending q
          WHERE NOT EXISTS(SELECT 1 FROM deployments d WHERE d.application_id=q.application_id AND d.status IN ('queued','cloning','building','deploying'))"
     ).fetch_all(&state.db).await?;
@@ -437,23 +440,28 @@ async fn drain_auto_deploy(state: &SharedState) -> anyhow::Result<()> {
             let repo = app.git_url.as_deref().and_then(crate::services::webhook::github_repository);
             if app.auto_deploy && app.git_branch == branch && repo.is_some()
                 && repo == crate::services::webhook::github_repository(&repository_url)
-                && webhook.is_some_and(|w| w.id == webhook_id && w.enabled && w.provider == WebhookProvider::GitHub) {
+                && webhook_id.as_ref().is_none_or(|id| webhook.is_some_and(|w| w.id == *id && w.enabled && w.provider == WebhookProvider::GitHub)) {
                 let key = apprun_db::repositories::DeployKeyRepository::new(state.db.clone()).find_by_application(&application_id).await?
                     .map(|key| crypto::decrypt(&key.private_key_encrypted, &state.config.get_secret_key())).transpose()?;
                 let service = DeploymentService::new(state.db.clone(), state.gateway.clone(), docker.clone(),
                     (state.config.gateway.proxy_mode == "managed_caddy").then(|| Arc::new(state.caddy.clone())),
                     state.config.server.base_domain.clone(), state.config.get_secret_key(), state.ws_broadcast.clone());
-                match service.deploy(app, key).await {
+                match service.deploy(app, key, "push").await {
                     Ok(deployment) => deployment_id = Some(deployment.id),
                     Err(error) if error.to_string().contains("already in progress") => continue,
                     Err(error) => { tracing::warn!("Auto-deploy failed for {application_id}: {error}"); failed = true; }
                 }
             }
         }
+        if webhook_id.is_none() {
+            sqlx::query("UPDATE github_pushes SET deployment_id=?,status=? WHERE application_id=? AND commit_sha=? AND status='queued'")
+                .bind(&deployment_id).bind(if failed { "failed" } else if deployment_id.is_some() { "success" } else { "skipped" })
+                .bind(&application_id).bind(&commit).execute(&state.db).await?;
+        }
         sqlx::query("UPDATE webhook_deliveries SET deployment_id=?,status=? WHERE webhook_id=? AND commit_sha=? AND status='success' AND deployment_id IS NULL")
             .bind(&deployment_id).bind(if failed { "failed" } else if deployment_id.is_some() { "success" } else { "skipped" })
             .bind(&webhook_id).bind(&commit).execute(&state.db).await?;
-        sqlx::query("DELETE FROM auto_deploy_pending WHERE application_id=? AND webhook_id=? AND commit_sha=?")
+        sqlx::query("DELETE FROM auto_deploy_pending WHERE application_id=? AND webhook_id IS ? AND commit_sha=?")
             .bind(&application_id).bind(&webhook_id).bind(&commit).execute(&state.db).await?;
     }
     Ok(())

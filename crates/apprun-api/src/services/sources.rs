@@ -8,6 +8,8 @@ pub struct Source {
     pub build_context: String,
     pub credential_id: Option<String>,
     pub compose_path: Option<String>,
+    /// JSON argument list, run once per deploy before traffic moves.
+    pub release_command: Option<String>,
 }
 impl Default for Source {
     fn default() -> Self {
@@ -16,16 +18,17 @@ impl Default for Source {
             build_context: ".".into(),
             credential_id: None,
             compose_path: None,
+            release_command: None,
         }
     }
 }
 impl Source {
     pub async fn load(db: &SqlitePool, id: &str) -> Result<Self> {
-        Ok(sqlx::query_as("SELECT image,build_context,credential_id,compose_path FROM application_sources WHERE application_id=?").bind(id).fetch_optional(db).await?.unwrap_or_default())
+        Ok(sqlx::query_as("SELECT image,build_context,credential_id,compose_path,release_command FROM application_sources WHERE application_id=?").bind(id).fetch_optional(db).await?.unwrap_or_default())
     }
     pub async fn save(&self, db: &SqlitePool, id: &str) -> Result<()> {
-        sqlx::query("INSERT INTO application_sources(application_id,image,build_context,credential_id,compose_path) VALUES(?,?,?,?,?) ON CONFLICT(application_id) DO UPDATE SET image=excluded.image,build_context=excluded.build_context,credential_id=excluded.credential_id,compose_path=excluded.compose_path")
-        .bind(id).bind(&self.image).bind(&self.build_context).bind(&self.credential_id).bind(&self.compose_path).execute(db).await?;
+        sqlx::query("INSERT INTO application_sources(application_id,image,build_context,credential_id,compose_path,release_command) VALUES(?,?,?,?,?,?) ON CONFLICT(application_id) DO UPDATE SET image=excluded.image,build_context=excluded.build_context,credential_id=excluded.credential_id,compose_path=excluded.compose_path,release_command=excluded.release_command")
+        .bind(id).bind(&self.image).bind(&self.build_context).bind(&self.credential_id).bind(&self.compose_path).bind(&self.release_command).execute(db).await?;
         Ok(())
     }
     pub async fn credential(

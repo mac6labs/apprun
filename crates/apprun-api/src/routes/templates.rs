@@ -186,7 +186,7 @@ async fn install_template(
     );
 
     let deployment = deployment_service
-        .deploy_compose(application.clone())
+        .deploy_compose(application.clone(), "manual")
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 

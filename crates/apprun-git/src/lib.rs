@@ -14,6 +14,20 @@ pub struct CommitInfo {
     pub timestamp: i64,
 }
 
+/// Says what to check, without repeating the URL, which may hold a password.
+fn clone_problem(error: &git2::Error) -> String {
+    let message = error.message();
+    let refused = matches!(error.code(), git2::ErrorCode::Auth | git2::ErrorCode::NotFound)
+        || ["401", "403", "404", "authentication", "credential"].iter().any(|v| message.contains(v));
+    if refused {
+        "The repository can't be read. Check its URL, and that AppRun has access to it.".into()
+    } else if matches!(error.class(), git2::ErrorClass::Net) {
+        "The Git server can't be reached.".into()
+    } else {
+        "The repository couldn't be cloned.".into()
+    }
+}
+
 impl GitService {
     pub fn new() -> Self {
         Self
@@ -95,9 +109,10 @@ impl GitService {
         }
         let mut fetch = FetchOptions::new();
         fetch.remote_callbacks(callbacks);
-        let repo = git2::build::RepoBuilder::new().fetch_options(fetch).clone(url, dest)?;
+        let repo = git2::build::RepoBuilder::new().fetch_options(fetch).clone(url, dest).map_err(|e| anyhow!(clone_problem(&e)))?;
         let object = repo.revparse_single(&format!("refs/remotes/origin/{reference}"))
-            .or_else(|_| repo.revparse_single(&format!("refs/tags/{reference}")))?;
+            .or_else(|_| repo.revparse_single(&format!("refs/tags/{reference}")))
+            .map_err(|_| anyhow!("The repository has no branch or tag named \"{reference}\"."))?;
         let commit = object.peel_to_commit()?;
         repo.checkout_tree(commit.as_object(), Some(git2::build::CheckoutBuilder::default().force()))?;
         repo.set_head_detached(commit.id())?;

@@ -28,7 +28,6 @@ pub struct Application {
 pub enum BuildStrategy {
     #[default]
     Dockerfile,
-    Nixpacks,
     DockerCompose,
 }
 
@@ -36,7 +35,6 @@ impl BuildStrategy {
     pub fn as_str(&self) -> &str {
         match self {
             BuildStrategy::Dockerfile => "dockerfile",
-            BuildStrategy::Nixpacks => "nixpacks",
             BuildStrategy::DockerCompose => "docker_compose",
         }
     }
@@ -53,7 +51,6 @@ impl BuildStrategy {
     pub fn from_db_str(s: &str) -> Self {
         match s {
             "dockerfile" => BuildStrategy::Dockerfile,
-            "nixpacks" => BuildStrategy::Nixpacks,
             "docker_compose" => BuildStrategy::DockerCompose,
             _ => BuildStrategy::Dockerfile,
         }

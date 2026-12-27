@@ -23,6 +23,7 @@ pub async fn auth_middleware(
                 | "/api/v1/auth/login"
                 | "/api/v1/webhooks/github"
                 | "/api/v1/webhooks/gitlab"
+                | "/api/v1/webhooks/github-app"
                 | "/api/v1/internal/tls-ask"
         )
     {

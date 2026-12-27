@@ -157,6 +157,23 @@ mod tests {
     }
 
     #[test]
+    fn finds_the_repository_in_github_urls_only() {
+        let web = "https://github.com";
+        for url in [
+            "https://github.com/Owner/My.Repo", "https://github.com/owner/my.repo.git/",
+            "git@github.com:owner/my.repo.git", "ssh://git@github.com/owner/my.repo",
+        ] {
+            assert_eq!(repository_on(web, url).as_deref(), Some("owner/my.repo"), "{url}");
+        }
+        for url in [
+            "https://github.com.evil.com/a/b", "https://gitlab.com/a/b", "https://github.com/a",
+            "https://github.com/a/b/c", "https://github.com:8443/a/b", "git@other.com:a/b", "",
+        ] {
+            assert_eq!(repository_on(web, url), None, "{url}");
+        }
+    }
+
+    #[test]
     fn test_gitlab_signature_verification() {
         let secret = "my-token";
         assert!(verify_gitlab_signature(secret, "my-token").is_ok());
@@ -209,20 +226,25 @@ mod tests {
 }
 
 
-/// Compare GitHub HTTPS and SSH clone URLs without accepting an unrelated host.
+/// "owner/name" for a GitHub HTTPS or SSH clone URL, or None for another host.
 pub fn github_repository(url: &str) -> Option<String> {
+    repository_on(super::github::web_url(), url)
+}
+fn repository_on(web: &str, url: &str) -> Option<String> {
+    let site = reqwest::Url::parse(web).ok()?;
+    let host = site.host_str()?;
     let normalized = url.trim().trim_end_matches('/').to_lowercase();
-    let path = if let Some(path) = normalized.strip_prefix("git@github.com:") {
+    let path = if let Some(path) = normalized.strip_prefix(&format!("git@{host}:")) {
         path.to_owned()
     } else {
         let parsed = reqwest::Url::parse(&normalized).ok()?;
-        if parsed.host_str()? != "github.com" || !matches!(parsed.scheme(), "https" | "http" | "ssh") {
+        let same_port = parsed.scheme() == "ssh" || parsed.port() == site.port();
+        if parsed.host_str()? != host || !same_port || !matches!(parsed.scheme(), "https" | "http" | "ssh") {
             return None;
         }
         parsed.path().trim_matches('/').to_owned()
     };
-    let path = path.trim_end_matches(".git");
-    if path.split('/').count() == 2 && path.split('/').all(|part| !part.is_empty()) {
-        Some(path.to_owned())
-    } else { None }
+    let path = path.strip_suffix(".git").unwrap_or(&path);
+    let valid = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+    (path.split('/').count() == 2 && path.split('/').all(valid)).then(|| path.to_owned())
 }

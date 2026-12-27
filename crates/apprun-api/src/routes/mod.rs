@@ -1,4 +1,7 @@
+pub mod backups;
+pub mod caddy_daddy;
 pub mod credentials;
+pub mod github;
 pub mod database;
 pub mod reports;
 pub mod runtime_logs;
@@ -36,7 +39,10 @@ pub fn api_router() -> Router<SharedState> {
         .merge(reports::router())
         .merge(runtime_logs::router())
         .merge(gateway::router())
+        .merge(caddy_daddy::router())
         .merge(credentials::router())
+        .merge(github::router())
+        .merge(backups::router())
         .merge(database::router())
         .merge(deployments::app_deploy_router())
         .merge(domains::router())

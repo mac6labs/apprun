@@ -51,6 +51,7 @@ struct CreateApplicationRequest {
     credential_id: Option<String>,
     compose_content: Option<String>,
     compose_path: Option<String>,
+    release_command: Option<Vec<String>>,
     process_kind: Option<String>,
     hostnames: Option<Vec<String>>,
     published_port: Option<u16>,
@@ -86,6 +87,18 @@ struct UpdateApplicationRequest {
     credential_id: Option<String>,
     compose_content: Option<String>,
     compose_path: Option<String>,
+    release_command: Option<Vec<String>>,
+}
+
+/// An empty command means none.
+fn command_json(command: Vec<String>) -> Result<Option<String>, (StatusCode, String)> {
+    if command.is_empty() {
+        return Ok(None);
+    }
+    if command[0].trim().is_empty() || command.iter().any(|v| v.contains('\0')) {
+        return Err((StatusCode::BAD_REQUEST, "Enter a valid release command".into()));
+    }
+    serde_json::to_string(&command).map(Some).map_err(super::processes::internal)
 }
 
 #[derive(Debug, Deserialize)]
@@ -150,6 +163,7 @@ async fn create_application(
         }
     }
 
+    let release_command = command_json(req.release_command.unwrap_or_default())?;
     let hostnames = req.hostnames.unwrap_or_default();
     let uses_gateway = !hostnames.is_empty() || req.published_port.is_some();
     if uses_gateway && (req.process_kind.as_deref() == Some("worker") || req.build_strategy.as_str() == "docker_compose") {
@@ -174,7 +188,7 @@ async fn create_application(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    let source = crate::services::sources::Source { image: req.image.filter(|v|!v.is_empty()), build_context: req.build_context.filter(|v|!v.is_empty()).unwrap_or_else(||".".into()), credential_id:req.credential_id.filter(|v|!v.is_empty()),compose_path:req.compose_path.filter(|v|!v.is_empty()) };
+    let source = crate::services::sources::Source { image: req.image.filter(|v|!v.is_empty()), build_context: req.build_context.filter(|v|!v.is_empty()).unwrap_or_else(||".".into()), credential_id:req.credential_id.filter(|v|!v.is_empty()),compose_path:req.compose_path.filter(|v|!v.is_empty()), release_command };
     source.save(&state.db,&app.id).await.map_err(super::processes::internal)?;
     if let Some(compose)=req.compose_content.filter(|v|!v.is_empty()) {sqlx::query("UPDATE applications SET compose_content=? WHERE id=?").bind(compose).bind(&app.id).execute(&state.db).await.map_err(super::processes::internal)?;}
     if req.process_kind.as_deref()==Some("worker") {sqlx::query("UPDATE processes SET kind='worker',name='worker',container_port=NULL WHERE id=?").bind(&app.id).execute(&state.db).await.map_err(super::processes::internal)?;}
@@ -248,6 +262,7 @@ async fn update_application(
         validation::port(p)?;
     }
 
+    let release_command = req.release_command.map(command_json).transpose()?;
     let repo = ApplicationRepository::new(state.db.clone());
 
     // Get existing application
@@ -278,6 +293,7 @@ async fn update_application(
     if let Some(v)=req.build_context {source.build_context=v;}
     if let Some(v)=req.credential_id {source.credential_id=if v.is_empty(){None}else{Some(v)};}
     if let Some(v)=req.compose_path {source.compose_path=if v.is_empty(){None}else{Some(v)};}
+    if let Some(v)=release_command {source.release_command=v;}
     source.save(&state.db,&id).await.map_err(super::processes::internal)?;
     if let Some(compose)=req.compose_content {sqlx::query("UPDATE applications SET compose_content=? WHERE id=?").bind(compose).bind(&id).execute(&state.db).await.map_err(super::processes::internal)?;}
     sqlx::query("UPDATE processes SET container_port=CASE WHEN kind='http' THEN ? ELSE NULL END,cpu_limit=?,memory_limit=? WHERE id=?").bind(port.map(i64::from)).bind(cpu_limit).bind(memory_limit).bind(&id).execute(&state.db).await.map_err(super::processes::internal)?;
@@ -556,7 +572,7 @@ async fn update_expose(
         .ok_or_else(|| (StatusCode::INTERNAL_SERVER_ERROR, "application disappeared".to_string()))?;
 
     let deployment = deployment_service
-        .deploy_compose(updated)
+        .deploy_compose(updated, "manual")
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 

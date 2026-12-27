@@ -11,6 +11,38 @@ use std::sync::Arc;
 use tokio::sync::broadcast;
 use tracing::error;
 
+/// Starts a section of the deploy log. The console splits the log on these.
+fn section(title: &str) -> String {
+    format!("==> {} {title}", chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ"))
+}
+
+/// Closes what a restart cut off: deployments, their files and release commands.
+pub async fn recover(state: &crate::app_state::SharedState) -> Result<()> {
+    let closed = DeploymentRepository::new(state.db.clone()).close_interrupted().await?;
+    if closed > 0 {
+        tracing::warn!("{closed} deployment(s) were interrupted by a restart");
+    }
+    let _ = tokio::fs::remove_dir_all("/tmp/apprun-builds").await;
+    if let Some(docker) = &state.docker {
+        if let Err(e) = super::process_runtime::remove_interrupted_releases(&state.db, docker).await {
+            tracing::warn!("Interrupted release commands: {e}");
+        }
+    }
+    Ok(())
+}
+
+/// Records a failed deploy so its page can say what to do about it.
+pub async fn record_failure(repo: &DeploymentRepository, id: &str, error: &anyhow::Error) {
+    if let Some(failure) = error.downcast_ref::<super::process_runtime::StartFailure>() {
+        if !failure.output.is_empty() {
+            let _ = repo.append_log(id, &format!("Last output from \"{}\":", failure.process)).await;
+            let _ = repo.append_log(id, &failure.output.join("\n")).await;
+        }
+    }
+    let _ = repo.append_log(id, &format!("ERROR: {error}")).await;
+    let _ = repo.set_failure(id, &error.to_string()).await;
+}
+
 pub struct DeploymentService {
     db: SqlitePool,
     gateway: super::gateway::Gateway,
@@ -47,7 +79,7 @@ impl DeploymentService {
 
     /// Trigger a new deployment for an application
     pub async fn deploy(
-        &self, mut application: Application, private_key: Option<String>,
+        &self, mut application: Application, private_key: Option<String>, trigger: &str,
     ) -> Result<Deployment> {
         let local:bool=sqlx::query_scalar("SELECT is_local FROM servers WHERE id=?").bind(&application.server_id).fetch_one(&self.db).await?;
         if !local { return Err(anyhow!("Remote process deployments require a gateway on the target server")); }
@@ -58,12 +90,14 @@ impl DeploymentService {
                 let credential=source.credential(&self.db,&self.secret_key).await?;
                 let key=credential.as_ref().filter(|c|c.kind=="ssh_key").map(|c|c.secret.as_str()).or(private_key.as_deref());
                 let token=credential.as_ref().filter(|c|c.kind=="git_token").map(|c|c.secret.as_str());
+                let granted=if credential.is_none() && key.is_none() {super::github::access(&self.db,&self.secret_key,url).await?} else {None};
+                let (url,token)=match &granted {Some((url,token))=>(url.as_str(),Some(token.as_str())),None=>(url.as_str(),token)};
                 self.git.clone_authenticated(url,&root,&application.git_branch,key,token)?;
                 let file=super::sources::safe_path(&root,source.compose_path.as_deref().unwrap_or("compose.yml"))?;
                 application.compose_content=Some(tokio::fs::read_to_string(file).await?);
                 let _=tokio::fs::remove_dir_all(root).await;
             }
-            return self.deploy_compose(application).await;
+            return self.deploy_compose(application, trigger).await;
         }
 
         let deployment_repo = DeploymentRepository::new(self.db.clone());
@@ -81,6 +115,8 @@ impl DeploymentService {
             .await?;
 
         let deployment_id = deployment.id.clone();
+        let branch = source.image.is_none().then_some(application.git_branch.as_str());
+        deployment_repo.set_origin(&deployment_id, trigger, branch).await?;
 
         // Spawn deployment task in background
         let db = self.db.clone();
@@ -94,7 +130,8 @@ impl DeploymentService {
         let docker_for_cleanup = docker.clone();
         let cleanup_tag = image_tag.clone();
         tokio::spawn(async move {
-            if let Err(e) = Self::execute_deployment(
+            // Run separately, so a crash is reported instead of leaving the deploy open.
+            let result = tokio::spawn(Self::execute_deployment(
                 db.clone(),
                 gateway,
                 docker,
@@ -106,9 +143,10 @@ impl DeploymentService {
                 application.clone(),
                 private_key,
                 image_tag,
-            )
+            ))
             .await
-            {
+            .unwrap_or_else(|_| Err(anyhow!("AppRun hit an internal error during this deploy. See its server log.")));
+            if let Err(e) = result {
                 error!("Deployment failed: {}", e);
                 let repo = DeploymentRepository::new(db.clone());
                 if repo.find_by_id(&deployment_id).await.ok().flatten().is_some_and(|d| d.status == DeploymentStatus::Cancelled) {
@@ -117,8 +155,8 @@ impl DeploymentService {
                     let _ = docker_for_cleanup.inner().remove_image(&cleanup_tag, None, None).await;
                     return;
                 }
+                record_failure(&repo, &deployment_id, &e).await;
                 let _ = repo.update_status(&deployment_id, DeploymentStatus::Failed).await;
-                let _ = repo.append_log(&deployment_id, &format!("ERROR: {}", e)).await;
                 let _ = tokio::fs::remove_dir_all(format!("/tmp/apprun-builds/{deployment_id}")).await;
                 let active = repo.get_latest_running(&application.id).await.ok().flatten().is_some();
                 let _ = ApplicationRepository::new(db).update_status(&application.id, if active { AppStatus::Running } else { AppStatus::Failed }).await;
@@ -177,36 +215,49 @@ impl DeploymentService {
         let mut context_path=None;
         if let Some(image)=source.image.as_deref().filter(|v|!v.is_empty()) {
             deployment_repo.update_status(&deployment_id, DeploymentStatus::Building).await?;
-            send_log("Pulling release image".into()).await;
+            send_log(section("Pull image")).await;
+            send_log(format!("Pulling {image}")).await;
             if let Some(c)=credential.as_ref().filter(|c|c.kind=="registry") {
                 let registry=image.split('/').next().filter(|v|v.contains('.')||v.contains(':')||*v=="localhost").unwrap_or("docker.io");
                 if c.server.as_deref()!=Some(registry){return Err(anyhow!("Registry credential does not match image registry"));}
             }
             let auth=credential.as_ref().filter(|c|c.kind=="registry").map(|c|bollard::auth::DockerCredentials{username:c.username.clone(),password:Some(c.secret.clone()),serveraddress:c.server.clone(),..Default::default()});
-            docker.pull_release(image,&image_tag,auth).await?;
+            docker.pull_release(image,&image_tag,auth).await.map_err(|e|anyhow!("The image {image} couldn't be pulled: {e}"))?;
         } else if let Some(git_url)=&application.git_url {
             deployment_repo.update_status(&deployment_id,DeploymentStatus::Cloning).await?;
-            send_log("Cloning repository".into()).await;
+            send_log(section("Get source")).await;
             let clone_dir=PathBuf::from(format!("/tmp/apprun-builds/{}",deployment_id));
             tokio::fs::create_dir_all(&clone_dir).await?;
             let key=credential.as_ref().filter(|c|c.kind=="ssh_key").map(|c|c.secret.as_str()).or(private_key.as_deref());
             let token=credential.as_ref().filter(|c|c.kind=="git_token").map(|c|c.secret.as_str());
-            if token.is_some() && !git_url.starts_with("https://") {return Err(anyhow!("Git token requires HTTPS"));}
-            git.clone_authenticated(git_url,&clone_dir,&application.git_branch,key,token).map_err(|_|anyhow!("Repository clone failed"))?;
+            if token.is_some() && !git_url.starts_with("https://") {return Err(anyhow!("A Git token only works with an https:// repository URL."));}
+            // A credential chosen for this service wins over the GitHub connection.
+            let granted=if key.is_none() && token.is_none() {
+                super::github::access(&db,&secret_key,git_url).await.unwrap_or_else(|e| {tracing::warn!("GitHub access: {e}"); None})
+            } else {None};
+            let (url,token)=match granted {Some((url,token))=>(url,Some(token)),None=>(git_url.clone(),token.map(str::to_owned))};
+            let (dir,branch,key)=(clone_dir.clone(),application.git_branch.clone(),key.map(str::to_owned));
+            tokio::task::spawn_blocking(move||git.clone_authenticated(&url,&dir,&branch,key.as_deref(),token.as_deref())).await??;
             let commit=git.get_latest_commit(&clone_dir)?;
-            sqlx::query("UPDATE deployments SET commit_sha=?,commit_message=? WHERE id=?").bind(commit.sha).bind(commit.message).bind(&deployment_id).execute(&db).await?;
-            let context=super::sources::safe_path(&clone_dir,&source.build_context)?;
-            let dockerfile=application.dockerfile_path.as_deref().unwrap_or("Dockerfile");
-            super::sources::safe_path(&context,dockerfile)?;
+            send_log(format!("Commit {} on {}",commit.sha.get(..8).unwrap_or(&commit.sha),application.git_branch)).await;
+            sqlx::query("UPDATE deployments SET commit_sha=?,commit_message=?,commit_author=? WHERE id=?").bind(&commit.sha).bind(commit.message).bind(commit.author).bind(&deployment_id).execute(&db).await?;
+            tokio::spawn(super::github::describe_commit(db.clone(),secret_key,deployment_id.clone(),git_url.clone(),commit.sha));
+            let context=super::sources::safe_path(&clone_dir,&source.build_context).map_err(|_|anyhow!("The build context {} isn't in the repository.",source.build_context))?;
+            let dockerfile=application.dockerfile_path.as_deref().filter(|v|!v.is_empty()).unwrap_or("Dockerfile");
+            super::sources::safe_path(&context,dockerfile).map_err(|_|anyhow!("{dockerfile} isn't in the repository. Add it, or set its path in the service's settings."))?;
             deployment_repo.update_status(&deployment_id,DeploymentStatus::Building).await?;
-            let mut logs=docker.build_image(&context,Some(dockerfile),&image_tag).await?;
+            send_log(section("Build image")).await;
+            let secrets=super::process_runtime::environment(&db,&application.id,&secret_key).await?;
+            let mut logs=docker.build_image(&context,Some(dockerfile),&image_tag,secrets).await?;
             let mut timer = tokio::time::interval(std::time::Duration::from_secs(1));
             loop {
                 tokio::select! {
                     line = logs.recv() => match line {
                         Some(line) => {
-                            send_log(line.trim().to_string()).await;
-                            if line.starts_with("ERROR:") { return Err(anyhow!("Docker image build failed")); }
+                            if let Some(problem) = line.strip_prefix("ERROR: ") {
+                                return Err(anyhow!("The image didn't build. {problem}"));
+                            }
+                            send_log(line).await;
                         }
                         None => break,
                     },
@@ -220,10 +271,16 @@ impl DeploymentService {
             context_path=Some(clone_dir);
         } else {return Err(anyhow!("Application requires a Git repository or image"));}
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Deploying).await?;
+        if let Some(command)=source.release_command.as_deref().map(serde_json::from_str::<Vec<String>>).transpose()?.filter(|v|!v.is_empty()) {
+            send_log(section("Release command")).await;
+            send_log(format!("Running {}",command.join(" "))).await;
+            super::process_runtime::release_command(&db,&docker,&gateway.config.network,&application.id,&deployment_id,&image_tag,command,&secret_key,&send_log).await?;
+        }
+        send_log(section("Start new release")).await;
         super::process_runtime::rollout(&db, &docker, &gateway, &application.id, &deployment_id, &image_tag, &secret_key).await?;
         deployment_repo.update_status(&deployment_id, DeploymentStatus::Running).await?;
         ApplicationRepository::new(db.clone()).update_status(&application.id, AppStatus::Running).await?;
-        send_log("Deployment completed successfully".into()).await;
+        send_log("The new release is live".into()).await;
         let _ = ws_broadcast.send(WsEvent::DeploymentStatus { deployment_id: deployment_id.clone(), app_id: application.id.clone(), status: DeploymentStatus::Running });
         if let Some(path)=context_path {let _=tokio::fs::remove_dir_all(path).await;}
         Ok(())
@@ -231,7 +288,7 @@ impl DeploymentService {
 
     /// Trigger a deployment for an application installed from a service
     /// template. Uses the compose YAML stored on the application row.
-    pub async fn deploy_compose(&self, application: Application) -> Result<Deployment> {
+    pub async fn deploy_compose(&self, application: Application, trigger: &str) -> Result<Deployment> {
         let local:bool=sqlx::query_scalar("SELECT is_local FROM servers WHERE id=?").bind(&application.server_id).fetch_one(&self.db).await?;
         if !local{return Err(anyhow!("Remote Compose deployment is not supported on the local Docker engine"));}
         let compose_yaml = application
@@ -252,6 +309,7 @@ impl DeploymentService {
             .await?;
 
         let deployment_id = deployment.id.clone();
+        deployment_repo.set_origin(&deployment_id, trigger, None).await?;
         let db = self.db.clone();
         let docker = self.docker.clone();
         let ws_broadcast = self.ws_broadcast.clone();
@@ -271,8 +329,8 @@ impl DeploymentService {
                 error!("Compose deployment failed: {}", e);
                 let repo = DeploymentRepository::new(db.clone());
                 if repo.find_by_id(&deployment_id).await.ok().flatten().is_some_and(|d| d.status == DeploymentStatus::Cancelled) { return; }
+                record_failure(&repo, &deployment_id, &e).await;
                 let _ = repo.update_status(&deployment_id, DeploymentStatus::Failed).await;
-                let _ = repo.append_log(&deployment_id, &format!("ERROR: {}", e)).await;
                 let _ = ApplicationRepository::new(db)
                     .update_status(&app.id, AppStatus::Failed)
                     .await;

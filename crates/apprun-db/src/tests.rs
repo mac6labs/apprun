@@ -141,7 +141,7 @@ async fn application_update_port() {
 
     let app = repo.create(
         "port-app", &server_id, None, "main",
-        BuildStrategy::Nixpacks, None, None, false, None, None,
+        BuildStrategy::Dockerfile, None, None, false, None, None,
     ).await.unwrap();
     assert_eq!(app.port, None);
 
@@ -349,4 +349,50 @@ async fn deploy_key_delete() {
 
     key_repo.delete(&app.id).await.unwrap();
     assert!(key_repo.find_by_application(&app.id).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn restart_releases_services_stuck_in_a_deploy() {
+    let pool = test_pool().await;
+    let (_, server_id) = create_test_server(pool.clone()).await;
+    let apps = ApplicationRepository::new(pool.clone());
+    let deployments = DeploymentRepository::new(pool.clone());
+    let mut ids = Vec::new();
+    for name in ["live", "first", "idle"] {
+        let app = apps
+            .create(name, &server_id, None, "main", BuildStrategy::Dockerfile, None, None, false, None, None)
+            .await
+            .unwrap();
+        ids.push(app.id);
+    }
+    // "live" already has a release, "first" is on its first deploy.
+    let live = deployments.create(&ids[0], &server_id, None, None, "a:1").await.unwrap();
+    deployments.update_status(&live.id, DeploymentStatus::Running).await.unwrap();
+    let mut cut_off = Vec::new();
+    for id in &ids[..2] {
+        cut_off.push(deployments.create(id, &server_id, None, None, "a:2").await.unwrap().id);
+        sqlx::query("UPDATE applications SET status='building' WHERE id=?").bind(id).execute(&pool).await.unwrap();
+    }
+
+    assert_eq!(deployments.close_interrupted().await.unwrap(), 2);
+    assert_eq!(deployments.close_interrupted().await.unwrap(), 0);
+
+    let status = |id: String| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query_scalar::<_, String>("SELECT status FROM applications WHERE id=?")
+                .bind(id).fetch_one(&pool).await.unwrap()
+        }
+    };
+    assert_eq!(status(ids[0].clone()).await, "running");
+    assert_eq!(status(ids[1].clone()).await, "failed");
+    assert_eq!(status(ids[2].clone()).await, "idle");
+    for id in cut_off {
+        let d = deployments.find_by_id(&id).await.unwrap().unwrap();
+        assert_eq!(d.status, DeploymentStatus::Failed);
+        assert!(d.failure.unwrap().contains("restarted"));
+        assert!(d.build_log.unwrap().contains("restarted"));
+    }
+    // The service can be deployed again.
+    deployments.create(&ids[0], &server_id, None, None, "a:3").await.unwrap();
 }

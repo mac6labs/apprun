@@ -72,6 +72,8 @@ struct Input {
     timeout_seconds: Option<i64>,
     restart_policy: Option<String>,
     stop_grace_seconds: Option<i64>,
+    max_retries: Option<i64>,
+    retry_delay_seconds: Option<i64>,
     env_vars: Option<HashMap<String, String>>,
     published_port: Option<u16>,
     hostnames: Option<Vec<String>>,
@@ -122,6 +124,15 @@ fn apply(p: &mut Process, input: Input) -> Result<(), Error> {
     }
     if let Some(v) = input.stop_grace_seconds {
         p.stop_grace_seconds = v;
+    }
+    if let Some(v) = input.max_retries {
+        p.max_retries = v;
+    }
+    if let Some(v) = input.retry_delay_seconds {
+        p.retry_delay_seconds = v;
+    }
+    if !(0..=20).contains(&p.max_retries) || !(1..=86_400).contains(&p.retry_delay_seconds) {
+        return Err(invalid("Retry up to 20 times, waiting between 1 second and 24 hours"));
     }
     if !matches!(
         p.restart_policy.as_str(),
@@ -192,6 +203,8 @@ async fn create(
         timeout_seconds: 1800,
         restart_policy: "unless-stopped".into(),
         stop_grace_seconds: 10,
+        max_retries: 0,
+        retry_delay_seconds: 60,
         active_release_id: None,
     };
     let env_vars = input.env_vars.take().unwrap_or_default();

@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS applications (
     server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
     git_url TEXT,
     git_branch TEXT NOT NULL DEFAULT 'main',
-    build_strategy TEXT NOT NULL DEFAULT 'nixpacks',
+    build_strategy TEXT NOT NULL DEFAULT 'dockerfile',
     dockerfile_path TEXT,
     port INTEGER,
     status TEXT NOT NULL DEFAULT 'idle',

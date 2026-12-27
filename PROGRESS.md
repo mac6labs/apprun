@@ -1,4 +1,4 @@
-# Ployer — Development Progress
+# AppRun — Development Progress
 
 A lightweight Coolify alternative built with Rust + SvelteKit + Caddy, targeting <50MB RAM.
 
@@ -16,20 +16,20 @@ A lightweight Coolify alternative built with Rust + SvelteKit + Caddy, targeting
 ## Project Structure
 
 ```
-ployer/
+apprun/
 ├── Cargo.toml                     # Workspace root
 ├── config/default.toml            # Default configuration
 ├── migrations/
 │   ├── 001_initial.sql            # Initial schema (9 core tables)
 │   └── 002_webhooks.sql           # Webhook tables (webhooks, webhook_deliveries)
 ├── crates/
-│   ├── ployer-core/               # Domain models, config, error types
-│   ├── ployer-db/                 # SQLite pool + migrations
-│   ├── ployer-docker/             # Docker client (bollard)
-│   ├── ployer-proxy/              # Caddy Admin API client (reqwest)
-│   ├── ployer-git/                # Git clone (git2)
-│   ├── ployer-server/             # System stats (sysinfo)
-│   └── ployer-api/                # Axum HTTP server (binary entry point)
+│   ├── apprun-core/               # Domain models, config, error types
+│   ├── apprun-db/                 # SQLite pool + migrations
+│   ├── apprun-docker/             # Docker client (bollard)
+│   ├── apprun-proxy/              # Caddy Admin API client (reqwest)
+│   ├── apprun-git/                # Git clone (git2)
+│   ├── apprun-server/             # System stats (sysinfo)
+│   └── apprun-api/                # Axum HTTP server (binary entry point)
 │       └── src/
 │           ├── main.rs            # CLI + server startup
 │           ├── app_state.rs       # SharedState (db, docker, caddy, ws)
@@ -146,13 +146,13 @@ SQLite WAL mode enabled for concurrent reads.
 - Cargo workspace with 7 crates, all compiling clean
 - Domain models: User, Server, Application, Deployment, Domain, EnvironmentVariable, DeployKey, HealthCheck, WsEvent
 - AppConfig with defaults (server, database, auth, docker, caddy)
-- PloyerError enum with thiserror
+- Error enum with thiserror
 - SQLite connection pool (WAL mode, foreign keys) + migration runner
 - DockerClient stub (bollard — connect, ping)
 - CaddyClient stub (reqwest — ping)
 - GitService stub (git2 — clone)
 - ServerManager stub (sysinfo — local CPU/RAM stats)
-- Axum server with CLI (clap): `ployer start`, `ployer migrate`
+- Axum server with CLI (clap): `apprun start`, `apprun migrate`
 - SharedState: SqlitePool, DockerClient, CaddyClient, AppConfig, broadcast::Sender<WsEvent>
 - GET `/api/v1/health` — returns status, version, service checks
 - SvelteKit frontend: adapter-static, dark theme, sidebar nav, dashboard, stub pages
@@ -168,7 +168,7 @@ SQLite WAL mode enabled for concurrent reads.
 ### Phase 1: Auth + User Management — COMPLETE
 
 **Completed:**
-- UserRepository and ApiKeyRepository in ployer-db with CRUD operations
+- UserRepository and ApiKeyRepository in apprun-db with CRUD operations
 - Password hashing with argon2 (hash_password, verify_password)
 - JWT token generation/validation with jsonwebtoken
 - AuthService with first-user-is-admin logic
@@ -193,7 +193,7 @@ SQLite WAL mode enabled for concurrent reads.
 ### Phase 2: Server Management — COMPLETE
 
 **Completed:**
-- ServerRepository in ployer-db with full CRUD operations (create, find_by_id, list, update, update_status, delete, find_local)
+- ServerRepository in apprun-db with full CRUD operations (create, find_by_id, list, update, update_status, delete, find_local)
 - Server API endpoints: list, create, get, update, delete, validate, resources
 - Auth helper function `extract_user_id()` for protected routes
 - Local server auto-detection on startup (registers hostname as local server)
@@ -253,7 +253,7 @@ SQLite WAL mode enabled for concurrent reads.
 ### Phase 4: Application CRUD + Git — COMPLETE
 
 **Completed:**
-- ApplicationRepository, EnvVarRepository, DeployKeyRepository in ployer-db with full CRUD operations
+- ApplicationRepository, EnvVarRepository, DeployKeyRepository in apprun-db with full CRUD operations
 - Enhanced GitService with SSH deploy key generation (RSA 4096)
 - Git operations: clone with SSH auth, pull with fast-forward merge, commit info retrieval, branch checkout
 - Encryption service with AES-256-GCM for sensitive data (environment variables, SSH private keys)
@@ -312,7 +312,7 @@ SQLite WAL mode enabled for concurrent reads.
 
 **Verified:**
 - Deployment creation and execution working end-to-end
-- Docker images built with tag format `ployer-{app-name}:{deployment-id}`
+- Docker images built with tag format `apprun-{app-name}:{deployment-id}`
 - Containers created with name format `{app-name}-{deployment-id}`
 - Build logs stored in database and streamed via WebSocket
 - Deployment history accessible via API and UI
@@ -473,7 +473,7 @@ SQLite WAL mode enabled for concurrent reads.
   - Default format is human-readable
 - HTTP request tracing via `TraceLayer` (method, path, status, latency)
 - CLI `reset-password` command
-  - `ployer reset-password --email <email> --password <new>`
+  - `apprun reset-password --email <email> --password <new>`
   - Validates password length, hashes with Argon2, updates DB directly
   - `UserRepository::update_password()` method added
 - Frontend toast notification system
@@ -488,5 +488,5 @@ SQLite WAL mode enabled for concurrent reads.
 - Validation returns 400 with descriptive messages on bad input
 - Graceful shutdown logs "Server shut down gracefully" on SIGTERM
 - `LOG_FORMAT=json cargo run -- start` produces JSON log lines
-- `ployer reset-password --email admin@example.com --password newpass123` works
+- `apprun reset-password --email admin@example.com --password newpass123` works
 - Toast notifications appear and auto-dismiss after configured duration

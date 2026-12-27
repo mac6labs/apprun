@@ -19,6 +19,11 @@ pub struct Process {
     pub timeout_seconds: i64,
     pub restart_policy: String,
     pub stop_grace_seconds: i64,
+    /// How many times a failed job runs again.
+    #[serde(default)]
+    pub max_retries: i64,
+    #[serde(default)]
+    pub retry_delay_seconds: i64,
     pub active_release_id: Option<String>,
 }
 
@@ -32,4 +37,8 @@ pub struct Replica {
     pub status: String,
     pub started_at: i64,
     pub restart_count: i64,
+    /// What this replica is checked on. The process may have newer settings,
+    /// which apply from the next deploy.
+    pub health_path: Option<String>,
+    pub container_port: Option<i64>,
 }

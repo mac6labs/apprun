@@ -16,4 +16,7 @@ pub mod resource_metrics;
 
 pub mod sources;
 
+pub mod backups;
+pub mod caddy_daddy;
+pub mod github;
 pub mod managed_proxy;

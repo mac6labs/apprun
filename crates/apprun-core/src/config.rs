@@ -91,11 +91,13 @@ pub struct GatewayConfig {
     pub advertised_host: String,
     pub range_start: u16,
     pub range_end: u16,
+    /// One HTTP port for every app, chosen by the Host header. 0 turns it off.
+    pub ingress_port: u16,
     pub network: String,
 }
 impl Default for GatewayConfig {
     fn default() -> Self {
-        Self { proxy_mode: "external".into(), bind: "127.0.0.1".into(), advertised_host: "localhost".into(), range_start: 20000, range_end: 29999, network: "apprun".into() }
+        Self { proxy_mode: "external".into(), bind: "127.0.0.1".into(), advertised_host: "localhost".into(), range_start: 20000, range_end: 29999, ingress_port: 3080, network: "apprun".into() }
     }
 }
 
@@ -165,6 +167,7 @@ impl AppConfig {
         if let Ok(v) = env("GATEWAY_HOST") { cfg.gateway.advertised_host = v; }
         if let Ok(v) = env("PORT_RANGE_START") { if let Ok(p) = v.parse() { cfg.gateway.range_start = p; } }
         if let Ok(v) = env("PORT_RANGE_END") { if let Ok(p) = v.parse() { cfg.gateway.range_end = p; } }
+        if let Ok(v) = env("INGRESS_PORT") { if let Ok(p) = v.parse() { cfg.gateway.ingress_port = p; } }
         if let Ok(v) = env("APP_NETWORK") { cfg.gateway.network = v; }
         cfg
     }

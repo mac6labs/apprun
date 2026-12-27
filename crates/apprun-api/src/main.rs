@@ -143,6 +143,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
         anyhow::bail!("Set APPRUN_JWT_SECRET to a persistent random secret (or the existing legacy encryption secret)");
     }
     if !matches!(config.gateway.proxy_mode.as_str(),"external"|"none"|"managed_caddy") || config.gateway.range_start>config.gateway.range_end || config.gateway.range_start==0 {anyhow::bail!("Invalid gateway configuration");}
+    if config.gateway.ingress_port != 0 && (config.gateway.ingress_port == config.server.port || (config.gateway.range_start..=config.gateway.range_end).contains(&config.gateway.ingress_port)) {anyhow::bail!("APPRUN_INGRESS_PORT must differ from the console port and stay outside the gateway port range");}
     let administrator_password = std::env::var("APPRUN_ADMIN_PASSWORD").map_err(|_| anyhow::anyhow!("Set APPRUN_ADMIN_PASSWORD in the environment"))?;
     middleware::validation::password(&administrator_password).map_err(|(_,message)| anyhow::anyhow!("APPRUN_ADMIN_PASSWORD: {message}"))?;
     let restored = apprun_db::backup::apply_pending(&config.database.url).await?;
@@ -205,11 +206,15 @@ async fn start_server(config: AppConfig) -> Result<()> {
     let state = app_state::AppState::new(pool.clone(), docker, caddy, config);
 
     sqlx::query("UPDATE replicas SET status='starting' WHERE status='healthy'").execute(&state.db).await?;
-    sqlx::query("UPDATE deployments SET status='failed',finished_at=? WHERE status IN ('queued','cloning','building','deploying')").bind(chrono::Utc::now().to_rfc3339()).execute(&state.db).await?;
+    services::deployment::recover(&state).await?;
     state.gateway.restore().await?;
+    state.gateway.listen_ingress().await;
     services::process_runtime::spawn_reconciler(state.clone());
     services::workers::spawn_scheduler(state.clone());
     services::managed_proxy::spawn(state.clone());
+    services::caddy_daddy::spawn(state.clone());
+    services::github::spawn(state.clone());
+    services::backups::spawn(state.clone());
     services::resource_metrics::spawn(state.clone());
     routes::runtime_logs::spawn_cleanup(state.clone());
     routes::webhooks::spawn_auto_deploy(state.clone());

@@ -28,9 +28,19 @@ pub struct Execution {
     pub container_id: Option<String>,
     pub exit_code: Option<i64>,
     pub logs: String,
+    /// 1 for the first run, then one more for each retry.
+    pub attempt: i64,
+    /// When a failed run will be tried again.
+    pub retry_at: Option<i64>,
 }
 
+/// Starts a run now, or records one for its schedule slot.
 pub async fn enqueue(state: &SharedState, p: &Process, scheduled: Option<i64>) -> Result<String> {
+    let trigger = if scheduled.is_some() { "scheduled" } else { "manual" };
+    start(state, p, scheduled, trigger, 1).await
+}
+
+async fn start(state: &SharedState, p: &Process, scheduled: Option<i64>, trigger: &str, attempt: i64) -> Result<String> {
     if !p.enabled || p.kind != "worker" || p.mode == "continuous" {
         return Err(anyhow!("Worker is not enabled for executions"));
     }
@@ -39,17 +49,12 @@ pub async fn enqueue(state: &SharedState, p: &Process, scheduled: Option<i64>) -
         .as_deref()
         .ok_or_else(|| anyhow!("Deploy the worker first"))?;
     let id = uuid::Uuid::new_v4().to_string();
-    let trigger = if scheduled.is_some() {
-        "scheduled"
-    } else {
-        "manual"
-    };
     // Re-check the current process inside INSERT so a stale scheduler snapshot
     // cannot enqueue work after the process has been disabled or offboarded.
-    let result = sqlx::query("INSERT OR IGNORE INTO worker_executions(id,process_id,release_id,trigger,scheduled_at,status)
-        SELECT ?,id,active_release_id,?,?,'queued' FROM processes
+    let result = sqlx::query("INSERT OR IGNORE INTO worker_executions(id,process_id,release_id,trigger,scheduled_at,attempt,status)
+        SELECT ?,id,active_release_id,?,?,?,'queued' FROM processes
         WHERE id=? AND enabled=1 AND kind='worker' AND mode<>'continuous' AND active_release_id=?")
-        .bind(&id).bind(trigger).bind(scheduled).bind(&p.id).bind(release)
+        .bind(&id).bind(trigger).bind(scheduled).bind(attempt).bind(&p.id).bind(release)
         .execute(&state.db).await?;
     if result.rows_affected() == 0 {
         if let Some(slot) = scheduled {
@@ -62,6 +67,9 @@ pub async fn enqueue(state: &SharedState, p: &Process, scheduled: Option<i64>) -
             "Execution already active or schedule already recorded"
         ));
     }
+    // A new run replaces a retry that is still waiting.
+    sqlx::query("UPDATE worker_executions SET retry_at=NULL WHERE process_id=? AND retry_at IS NOT NULL")
+        .bind(&p.id).execute(&state.db).await?;
     let state = state.clone();
     let id_copy = id.clone();
     tokio::spawn(async move {
@@ -72,8 +80,41 @@ pub async fn enqueue(state: &SharedState, p: &Process, scheduled: Option<i64>) -
 async fn run(state: SharedState, id: String) {
     if let Err(e) = execute(&state, &id).await {
         tracing::warn!("Worker execution {}: {}", id, e);
-        let _=sqlx::query("UPDATE worker_executions SET status='failed',finished_at=unixepoch(),logs=? WHERE id=? AND status IN ('queued','running','cancelling')").bind(e.to_string()).bind(id).execute(&state.db).await;
+        let _=sqlx::query("UPDATE worker_executions SET status='failed',finished_at=unixepoch(),logs=? WHERE id=? AND status IN ('queued','running','cancelling')").bind(e.to_string()).bind(&id).execute(&state.db).await;
     }
+    if let Err(e) = plan_retry(&state.db, &id).await {
+        tracing::warn!("Worker retry {}: {}", id, e);
+    }
+}
+
+/// Sets when a failed run is tried again. Cancelled runs are not.
+async fn plan_retry(db: &sqlx::SqlitePool, id: &str) -> Result<()> {
+    sqlx::query("UPDATE worker_executions SET retry_at=(SELECT unixepoch()+p.retry_delay_seconds FROM processes p WHERE p.id=worker_executions.process_id)
+        WHERE id=? AND status IN ('failed','timed_out') AND attempt<=(SELECT p.max_retries FROM processes p WHERE p.id=worker_executions.process_id AND p.enabled=1)")
+        .bind(id).execute(db).await?;
+    Ok(())
+}
+
+async fn run_due_retries(state: &SharedState) -> Result<()> {
+    let due: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT id,process_id,attempt FROM worker_executions WHERE retry_at<=unixepoch()",
+    )
+    .fetch_all(&state.db)
+    .await?;
+    for (id, process, attempt) in due {
+        let claimed = sqlx::query("UPDATE worker_executions SET retry_at=NULL WHERE id=? AND retry_at IS NOT NULL")
+            .bind(&id).execute(&state.db).await?.rows_affected();
+        if claimed == 0 {
+            continue;
+        }
+        if let Some(p) = ProcessRepository::new(state.db.clone()).find(&process).await? {
+            // Fails when the worker was stopped or is already running again.
+            if let Err(e) = start(state, &p, None, "retry", attempt + 1).await {
+                tracing::info!("Retry of {id} dropped: {e}");
+            }
+        }
+    }
+    Ok(())
 }
 async fn execute(state: &SharedState, id: &str) -> Result<()> {
     let e: Execution = sqlx::query_as("SELECT * FROM worker_executions WHERE id=?")
@@ -174,6 +215,16 @@ pub fn spawn_scheduler(state: SharedState) {
             let state = state.clone();
             tokio::spawn(run(state, id));
         }
+        let retries = state.clone();
+        tokio::spawn(async move {
+            let mut timer = tokio::time::interval(Duration::from_secs(2));
+            loop {
+                timer.tick().await;
+                if let Err(e) = run_due_retries(&retries).await {
+                    tracing::warn!("Worker retries: {e}");
+                }
+            }
+        });
         let mut timer = tokio::time::interval(Duration::from_secs(15));
         loop {
             timer.tick().await;
@@ -201,4 +252,33 @@ pub fn spawn_scheduler(state: SharedState) {
             .await;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn retries_failures_up_to_the_limit() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        for sql in [
+            "CREATE TABLE processes(id TEXT,max_retries INTEGER,retry_delay_seconds INTEGER,enabled INTEGER)",
+            "CREATE TABLE worker_executions(id TEXT,process_id TEXT,status TEXT,attempt INTEGER,retry_at INTEGER)",
+            "INSERT INTO processes VALUES('p',2,90,1),('off',2,90,0),('none',0,90,1)",
+            "INSERT INTO worker_executions VALUES
+                ('first','p','failed',1,NULL),('second','p','timed_out',2,NULL),('last','p','failed',3,NULL),
+                ('fine','p','success',1,NULL),('stopped','p','cancelled',1,NULL),
+                ('disabled','off','failed',1,NULL),('unset','none','failed',1,NULL)",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        let ids: Vec<String> = sqlx::query_scalar("SELECT id FROM worker_executions").fetch_all(&db).await.unwrap();
+        for id in ids {
+            plan_retry(&db, &id).await.unwrap();
+        }
+        let planned: Vec<(String, i64)> = sqlx::query_as("SELECT id,retry_at-unixepoch() FROM worker_executions WHERE retry_at IS NOT NULL ORDER BY id")
+            .fetch_all(&db).await.unwrap();
+        assert_eq!(planned.iter().map(|v| v.0.as_str()).collect::<Vec<_>>(), ["first", "second"]);
+        assert!(planned.iter().all(|v| (89..=90).contains(&v.1)));
+    }
 }

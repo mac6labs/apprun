@@ -2,10 +2,13 @@
 
 AppRun is a lightweight, self-hosted application runtime built with Rust, Axum, SQLite and Docker. It embeds its management console in one executable.
 
-- Deploy Git repositories, Docker images and supported Compose stacks.
+- Deploy Git repositories with a [Dockerfile](docs/dockerfiles.md), or Docker images.
+- Connect GitHub to pick repositories from a list and deploy on every push.
 - Define HTTP and worker processes sharing an immutable release image.
 - Allocate stable HTTP gateway ports and scale healthy replicas manually.
-- Run continuous, scheduled and on-demand workers.
+- Run continuous, scheduled and on-demand workers, with retries.
+- Run a release command, such as a database migration, before each release goes live.
+- Back up the AppRun database to S3-compatible storage on a schedule.
 - Manage reusable credentials, servers, domains and deployment webhooks.
 - View gateway traffic, worker activity and deployment logs in the console with light and dark themes.
 
@@ -34,19 +37,21 @@ Keep the secret stable across restarts because it protects stored credentials an
 
 ## Database backup
 
-Use Settings → Database to export a consistent SQLite snapshot or import a backup. An import restarts AppRun and saves the previous database alongside the active file. Keep the original `APPRUN_JWT_SECRET` to decrypt restored credentials.
+Use Settings → Database to export a consistent SQLite snapshot or import a backup. An import restarts AppRun and saves the previous database alongside the active file. For scheduled copies, set up [automatic backups](DOCUMENTATION.md#automatic-backups) to S3 or S3-compatible storage. Keep the original `APPRUN_JWT_SECRET` to decrypt restored credentials.
 
 ## Networking
 
 The default external proxy mode requires no Caddy service. AppRun reserves stable gateway ports on its application network. A reverse proxy connected to the `apprun` Docker network can route requests to `apprun:<stable-port>`. The Compose example publishes only the management port; application gateway ports remain on the private network.
 
+[caddy.daddy](DOCUMENTATION.md#caddydaddy) is the main proxy integration. Connect it in **Settings** and AppRun adds and removes your domains for you over HTTP, even when it runs on another server.
+
 Enable the read-only route discovery API by setting a randomly generated `APPRUN_ROUTE_TOKEN`. An external proxy manager can fetch `GET /api/v1/routes` using that token as a bearer credential and compare the returned revision or ETag.
 
 ## Configuration and migration
 
-See [Documentation](DOCUMENTATION.md) for environment variables, migration from Ployer, credentials, process management, proxy modes and reporting coverage. [HANDOFF.md](HANDOFF.md) records the intended architecture and the [mockup gallery](docs/mockups/index.html) records the approved design.
+See [Documentation](DOCUMENTATION.md) for environment variables, migration from earlier versions, credentials, process management, proxy modes and reporting coverage. [HANDOFF.md](HANDOFF.md) records the intended architecture and the [mockup gallery](docs/mockups/index.html) records the approved design.
 
-Use the existing Ployer database and its original secret when upgrading. AppRun supports legacy `PLOYER_*` environment-variable names. Existing legacy applications are migrated to an HTTP process definition; deploy them into the gateway before switching external proxy routes.
+When upgrading, use the existing database and its original secret. Environment variables with the older prefix still work. Existing legacy applications are migrated to an HTTP process definition; deploy them into the gateway before switching external proxy routes.
 
 ## License
 

@@ -17,24 +17,7 @@ pub async fn config(
     name: String,
     ephemeral: bool,
 ) -> Result<ContainerConfig> {
-    let mut env = HashMap::new();
-    for v in EnvVarRepository::new(db.clone())
-        .list_by_application(&p.application_id)
-        .await?
-    {
-        env.insert(
-            v.key,
-            apprun_core::crypto::decrypt(&v.value_encrypted, secret)?,
-        );
-    }
-    let overrides: Vec<(String, String)> =
-        sqlx::query_as("SELECT key,value_encrypted FROM process_environment WHERE process_id=?")
-            .bind(&p.id)
-            .fetch_all(db)
-            .await?;
-    for (key, value) in overrides {
-        env.insert(key, apprun_core::crypto::decrypt(&value, secret)?);
-    }
+    let env = variables(db, &p.application_id, &p.id, secret).await?;
     let env = env.into_iter().map(|(k, v)| format!("{k}={v}")).collect();
     let command = p
         .command
@@ -58,6 +41,199 @@ pub async fn config(
         }),
     })
 }
+/// Why a new replica was given up on, with the last lines it printed.
+#[derive(Debug)]
+pub struct StartFailure {
+    pub reason: String,
+    pub process: String,
+    pub output: Vec<String>,
+}
+impl std::fmt::Display for StartFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.reason)
+    }
+}
+impl std::error::Error for StartFailure {}
+
+/// How long a new replica has to become healthy.
+const START_CHECKS: u32 = 20;
+/// How long a release command may take.
+const RELEASE_TIMEOUT: Duration = Duration::from_secs(1800);
+/// Marks release command containers, so ones cut off by a restart are removed.
+pub const RELEASE_LABEL: &str = "apprun.release-command";
+
+async fn cancelled(db: &SqlitePool, deployment: &str) -> Result<bool> {
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM deployments WHERE id=?")
+        .bind(deployment)
+        .fetch_optional(db)
+        .await?;
+    Ok(status.is_none_or(|v| v == "cancelled"))
+}
+
+/// The process whose settings and variables stand for the whole service.
+async fn primary_process(db: &SqlitePool, application: &str) -> Result<Option<Process>> {
+    Ok(sqlx::query_as("SELECT * FROM processes WHERE application_id=? ORDER BY id=application_id DESC,name LIMIT 1")
+        .bind(application)
+        .fetch_optional(db)
+        .await?)
+}
+
+/// Variables a release command and image builds see.
+pub async fn environment(
+    db: &SqlitePool,
+    application: &str,
+    secret: &[u8; 32],
+) -> Result<HashMap<String, String>> {
+    let id = primary_process(db, application).await?.map(|p| p.id).unwrap_or_default();
+    variables(db, application, &id, secret).await
+}
+
+async fn variables(
+    db: &SqlitePool,
+    application: &str,
+    process: &str,
+    secret: &[u8; 32],
+) -> Result<HashMap<String, String>> {
+    let mut env = HashMap::new();
+    for v in EnvVarRepository::new(db.clone()).list_by_application(application).await? {
+        env.insert(v.key, apprun_core::crypto::decrypt(&v.value_encrypted, secret)?);
+    }
+    let overrides: Vec<(String, String)> =
+        sqlx::query_as("SELECT key,value_encrypted FROM process_environment WHERE process_id=?")
+            .bind(process)
+            .fetch_all(db)
+            .await?;
+    for (key, value) in overrides {
+        env.insert(key, apprun_core::crypto::decrypt(&value, secret)?);
+    }
+    Ok(env)
+}
+
+/// Runs a command once in the new image, while the current release keeps
+/// serving. Any failure stops the deploy.
+#[allow(clippy::too_many_arguments)]
+pub async fn release_command<F, Fut>(
+    db: &SqlitePool,
+    docker: &DockerClient,
+    network: &str,
+    application: &str,
+    deployment: &str,
+    image: &str,
+    command: Vec<String>,
+    secret: &[u8; 32],
+    log: F,
+) -> Result<()>
+where
+    F: Fn(String) -> Fut,
+    Fut: std::future::Future<Output = ()>,
+{
+    let Some(process) = primary_process(db, application).await? else {
+        log("No process to run the release command for".into()).await;
+        return Ok(());
+    };
+    docker.ensure_network(network).await?;
+    let name = format!("apprun-release-{deployment}");
+    let mut config = config(db, &process, image, secret, network, name, true).await?;
+    config.cmd = Some(command);
+    let labels = HashMap::from([
+        (RELEASE_LABEL.into(), deployment.into()),
+        ("apprun.application".into(), application.into()),
+        ("apprun.service".into(), "release command".into()),
+    ]);
+    let container = docker.create_labeled_container(config, labels).await?;
+    let result = watch_release(db, docker, deployment, &container, &log).await;
+    // Its output is already in the deploy log.
+    let _ = docker
+        .inner()
+        .remove_container(&container, Some(bollard::container::RemoveContainerOptions { force: true, v: true, ..Default::default() }))
+        .await;
+    result
+}
+
+async fn watch_release<F, Fut>(
+    db: &SqlitePool,
+    docker: &DockerClient,
+    deployment: &str,
+    container: &str,
+    log: &F,
+) -> Result<()>
+where
+    F: Fn(String) -> Fut,
+    Fut: std::future::Future<Output = ()>,
+{
+    const KEPT: &str = "The current release was not changed.";
+    docker
+        .start_container(container)
+        .await
+        .map_err(|e| anyhow!("The release command couldn't start: {e}. {KEPT}"))?;
+    let options = bollard::container::LogsOptions::<String> {
+        follow: true,
+        stdout: true,
+        stderr: true,
+        ..Default::default()
+    };
+    let mut output = Box::pin(docker.inner().logs(container, Some(options)));
+    let mut open = true;
+    let mut partial = String::new();
+    let started = std::time::Instant::now();
+    let mut timer = tokio::time::interval(Duration::from_secs(1));
+    let code = loop {
+        tokio::select! {
+            chunk = output.next(), if open => match chunk {
+                Some(Ok(chunk)) => {
+                    partial.push_str(&String::from_utf8_lossy(chunk.as_ref()));
+                    while let Some(end) = partial.find('\n') {
+                        let line: String = partial.drain(..=end).collect();
+                        log(line.trim_end().to_owned()).await;
+                    }
+                }
+                _ => open = false,
+            },
+            _ = timer.tick() => {
+                if cancelled(db, deployment).await? {
+                    return Err(anyhow!("Deployment cancelled"));
+                }
+                if started.elapsed() > RELEASE_TIMEOUT {
+                    return Err(anyhow!("The release command didn't finish within {} minutes. {KEPT}", RELEASE_TIMEOUT.as_secs() / 60));
+                }
+                // Read all output before looking at the result.
+                if open { continue; }
+                let state = docker.inspect_container(container).await?.state.unwrap_or_default();
+                if !state.running.unwrap_or(false) { break state.exit_code.unwrap_or(-1); }
+            }
+        }
+    };
+    if !partial.trim().is_empty() {
+        log(partial.trim_end().to_owned()).await;
+    }
+    if code != 0 {
+        return Err(anyhow!("The release command failed with exit code {code}. {KEPT}"));
+    }
+    Ok(())
+}
+
+/// Removes release command containers left by a restart.
+pub async fn remove_interrupted_releases(db: &SqlitePool, docker: &DockerClient) -> Result<()> {
+    // Another AppRun may share this Docker host, so only touch known services.
+    let own: Vec<String> = sqlx::query_scalar("SELECT id FROM applications").fetch_all(db).await?;
+    let containers = docker
+        .inner()
+        .list_containers(Some(bollard::container::ListContainersOptions::<String> {
+            all: true,
+            filters: HashMap::from([("label".to_owned(), vec![RELEASE_LABEL.to_owned()])]),
+            ..Default::default()
+        }))
+        .await?;
+    let is_own = |c: &bollard::models::ContainerSummary| {
+        let application = c.labels.as_ref().and_then(|l| l.get("apprun.application"));
+        application.is_some_and(|id| own.contains(id))
+    };
+    for id in containers.into_iter().filter(is_own).filter_map(|c| c.id) {
+        docker.remove_container(&id, true).await?;
+    }
+    Ok(())
+}
+
 async fn address(
     docker: &DockerClient,
     p: &Process,
@@ -65,13 +241,12 @@ async fn address(
     network: &str,
 ) -> Result<Option<String>> {
     let inspected = docker.inspect_container(container).await?;
-    if !inspected
-        .state
-        .as_ref()
-        .and_then(|s| s.running)
-        .unwrap_or(false)
-    {
-        return Err(anyhow!("Container is not running"));
+    let state = inspected.state.as_ref();
+    if !state.and_then(|s| s.running).unwrap_or(false) {
+        return Err(match state.and_then(|s| s.exit_code) {
+            Some(code) => anyhow!("The container stopped with exit code {code}."),
+            None => anyhow!("The container is not running."),
+        });
     }
     if p.kind == "worker" {
         return Ok(None);
@@ -101,12 +276,29 @@ async fn ready(
             .timeout(Duration::from_secs(2))
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
+        let port = p.container_port.unwrap_or_default();
+        let check = format!("AppRun requested {} on port {port}", p.health_path);
         let res = client
             .get(format!("http://{address}{}", p.health_path))
             .send()
-            .await?;
-        if !res.status().is_success() {
-            return Err(anyhow!("Health check returned {}", res.status()));
+            .await
+            .map_err(|e| {
+                if e.is_timeout() {
+                    anyhow!("{check} and got no answer within 2 seconds.")
+                } else {
+                    anyhow!("{check}, but nothing is listening there. The app must listen on 0.0.0.0:{port}.")
+                }
+            })?;
+        let status = res.status();
+        if !status.is_success() {
+            let advice = if status.is_redirection() {
+                "Set the health path to one that answers without redirecting."
+            } else if status.is_client_error() {
+                "Set the health path to one that returns a 2xx response."
+            } else {
+                "Check the app's output below."
+            };
+            return Err(anyhow!("{check} and got {status}. {advice}"));
         }
     }
     Ok(address)
@@ -131,21 +323,32 @@ async fn spawn(
     ]);
     let container = docker.create_labeled_container(config, labels).await?;
     let result=async {
-        sqlx::query("INSERT INTO replicas(id,process_id,release_id,container_id,status) VALUES(?,?,?,?,'starting')").bind(&id).bind(&p.id).bind(release).bind(&container).execute(db).await?;
+        sqlx::query("INSERT INTO replicas(id,process_id,release_id,container_id,status,health_path,container_port) VALUES(?,?,?,?,'starting',?,?)").bind(&id).bind(&p.id).bind(release).bind(&container).bind(&p.health_path).bind(p.container_port).execute(db).await?;
         docker.start_container(&container).await?;
         let mut last=anyhow!("Replica not ready");
-        for _ in 0..20 {
+        for _ in 0..START_CHECKS {
             tokio::time::sleep(Duration::from_secs(1)).await;
             match ready(docker,p,&container,&gateway.config.network).await {
                 Ok(address)=>{
                     sqlx::query("UPDATE replicas SET address=?,status='healthy' WHERE id=?").bind(&address).bind(&id).execute(db).await?;
                     if p.kind=="worker"{sqlx::query("INSERT INTO worker_runtime(replica_id,process_id,started_at) VALUES(?,?,unixepoch())").bind(&id).bind(&p.id).execute(db).await?;}
-                    return Ok(Replica{id:id.clone(),process_id:p.id.clone(),release_id:release.into(),container_id:container.clone(),address,status:"healthy".into(),started_at:chrono::Utc::now().timestamp(),restart_count:0});
+                    return Ok(Replica{id:id.clone(),process_id:p.id.clone(),release_id:release.into(),container_id:container.clone(),address,status:"healthy".into(),started_at:chrono::Utc::now().timestamp(),restart_count:0,health_path:Some(p.health_path.clone()),container_port:p.container_port});
                 },Err(e)=>last=e,
             }
         }
         Err(last)
     }.await;
+    let result = match result {
+        Ok(replica) => Ok(replica),
+        Err(error) => {
+            let output = docker.runtime_log_lines(&container, 20).await.unwrap_or_default();
+            Err(anyhow::Error::new(StartFailure {
+                reason: format!("\"{}\" didn't become healthy within {START_CHECKS} seconds. {error}", p.name),
+                process: p.name.clone(),
+                output: output.into_iter().map(|line| line.message).collect(),
+            }))
+        }
+    };
     if result.is_err() {
         let _ = docker.remove_container(&container, true).await;
         let _ = sqlx::query("DELETE FROM replicas WHERE id=?")
@@ -249,11 +452,7 @@ pub async fn rollout(
     secret: &[u8; 32],
 ) -> Result<()> {
     let _lock = gateway.operations.lock().await;
-    let deployment_status: String = sqlx::query_scalar("SELECT status FROM deployments WHERE id=?")
-        .bind(release)
-        .fetch_one(db)
-        .await?;
-    if deployment_status == "cancelled" {
+    if cancelled(db, release).await? {
         return Err(anyhow!("Deployment cancelled"));
     }
     docker.ensure_network(&gateway.config.network).await?;
@@ -271,19 +470,19 @@ pub async fn rollout(
             old.extend(repo.replicas(&p.id).await?);
             if p.enabled && p.mode=="continuous" {
                 for _ in 0..p.desired_replicas {
-                    let status: String = sqlx::query_scalar("SELECT status FROM deployments WHERE id=?").bind(release).fetch_one(db).await?;
-                    if status == "cancelled" { return Err(anyhow!("Deployment cancelled")); }
+                    if cancelled(db, release).await? { return Err(anyhow!("Deployment cancelled")); }
                     created.push(spawn(db,docker,gateway,p,release,image,secret).await?);
                 }
             }
         }
         let mut tx=db.begin().await?;
-        let status:String=sqlx::query_scalar("SELECT status FROM deployments WHERE id=?").bind(release).fetch_one(&mut *tx).await?;
-        if status=="cancelled"{return Err(anyhow!("Deployment cancelled"));}
+        // Write first. SQLite refuses a transaction that reads and then writes
+        // if another one wrote in between, which would undo a good release.
+        let container=created.first().map(|r|r.container_id.as_str());
+        let switched=sqlx::query("UPDATE deployments SET status='running',finished_at=?,container_id=? WHERE id=? AND status<>'cancelled'").bind(chrono::Utc::now().to_rfc3339()).bind(container).bind(release).execute(&mut *tx).await?.rows_affected();
+        if switched==0{return Err(anyhow!("Deployment cancelled"));}
         for p in &processes {sqlx::query("UPDATE processes SET active_release_id=?,container_port=? WHERE id=?").bind(release).bind(p.container_port).bind(&p.id).execute(&mut *tx).await?;}
         sqlx::query("UPDATE deployments SET status='rolled_back' WHERE application_id=? AND status='running' AND id<>?").bind(application).bind(release).execute(&mut *tx).await?;
-        let container=created.first().map(|r|r.container_id.as_str());
-        sqlx::query("UPDATE deployments SET status='running',finished_at=?,container_id=? WHERE id=?").bind(chrono::Utc::now().to_rfc3339()).bind(container).bind(release).execute(&mut *tx).await?;
         sqlx::query("UPDATE applications SET status='running',updated_at=? WHERE id=?").bind(chrono::Utc::now().to_rfc3339()).bind(application).execute(&mut *tx).await?;
         tx.commit().await?;
         Ok(())
@@ -360,7 +559,12 @@ async fn reconcile_process(state: &SharedState, p: &Process) -> Result<()> {
                             .await?;
                     }
                 }
-                let result = ready(docker, p, &r.container_id, &state.gateway.config.network).await;
+                let mut live = p.clone();
+                if let Some(path) = &r.health_path {
+                    live.health_path = path.clone();
+                }
+                live.container_port = r.container_port.or(p.container_port);
+                let result = ready(docker, &live, &r.container_id, &state.gateway.config.network).await;
                 let (status, address) = match result {
                     Ok(a) => ("healthy", a),
                     Err(_) => ("unhealthy", None),

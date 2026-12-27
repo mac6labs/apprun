@@ -4,7 +4,7 @@ use bollard::container::{
     LogsOptions, RemoveContainerOptions, StartContainerOptions, StatsOptions, StopContainerOptions,
     UpdateContainerOptions,
 };
-use bollard::image::{BuildImageOptions, PruneImagesOptions};
+use bollard::image::PruneImagesOptions;
 use bollard::models::{
     ContainerInspectResponse, ContainerSummary, HostConfig, HostConfigLogConfig, PortBinding,
     RestartPolicy, RestartPolicyNameEnum,
@@ -21,6 +21,7 @@ use tokio::sync::mpsc;
 use tracing::{info, warn};
 use tar::Builder;
 
+mod buildkit;
 mod runtime_logs;
 pub use runtime_logs::{RuntimeLogLine, RuntimeLogSource};
 
@@ -35,6 +36,8 @@ const MANAGED_CONTAINER_PREFIX: &str = "ployer-";
 
 pub struct DockerClient {
     client: Docker,
+    /// Path of the Docker socket, for builds, which need their own connections.
+    socket: String,
     runtime_logs: runtime_logs::RuntimeLogSettings,
 }
 
@@ -108,7 +111,7 @@ impl DockerClient {
     pub fn new(socket_path: &str) -> Result<Self> {
         let client = Docker::connect_with_socket(socket_path, 120, bollard::API_DEFAULT_VERSION)?;
         info!("Docker client connected via {}", socket_path);
-        Ok(Self { client, runtime_logs: runtime_logs::RuntimeLogSettings::from_env() })
+        Ok(Self { client, socket: socket_path.trim_start_matches("unix://").to_owned(), runtime_logs: runtime_logs::RuntimeLogSettings::from_env() })
     }
 
     pub fn inner(&self) -> &Docker {
@@ -122,55 +125,34 @@ impl DockerClient {
         }
     }
 
-    /// Build a Docker image from a context directory
-    /// Returns a channel that streams build log lines
+    /// Build an image with BuildKit from a context directory. Returns a channel
+    /// of progress lines. A line starting with "ERROR:" ends a failed build.
     pub async fn build_image(
         &self,
         context_path: &Path,
         dockerfile_path: Option<&str>,
         tag: &str,
+        secrets: HashMap<String, String>,
     ) -> Result<mpsc::Receiver<String>> {
         info!("Building Docker image: {} from {:?}", tag, context_path);
-
-        // Create a tar archive of the build context
-        let tar_data = Self::create_build_context_tar(context_path)?;
-
-        let options = BuildImageOptions {
-            dockerfile: dockerfile_path.unwrap_or("Dockerfile").to_string(),
-            t: tag.to_string(),
-            rm: true, // Remove intermediate containers
-            pull: true, // Always pull the latest base image
-            ..Default::default()
-        };
-
-        // Clone the client to avoid borrowing self in the spawned task
-        let client = self.client.clone();
+        let path = context_path.to_owned();
+        let context = tokio::task::spawn_blocking(move || Self::create_build_context_tar(&path)).await??;
+        let socket = self.socket.clone();
+        let dockerfile = dockerfile_path.unwrap_or("Dockerfile").to_string();
+        let tag = tag.to_string();
         let (tx, rx) = mpsc::channel(100);
-
-        // Spawn a task to process the build stream
         tokio::spawn(async move {
-            let mut stream = client.build_image(options, None, Some(tar_data.into()));
-            while let Some(result) = stream.next().await {
-                match result {
-                    Ok(info) => {
-                        // Extract log message from BuildInfo
-                        if let Some(stream) = info.stream {
-                            if tx.send(stream).await.is_err() { break; }
-                        } else if let Some(error) = info.error {
-                            if tx.send(format!("ERROR: {}", error)).await.is_err() { break; }
-                        } else if let Some(status) = info.status {
-                            if tx.send(status).await.is_err() { break; }
-                        }
-                    }
-                    Err(e) => {
-                        warn!("Build stream error: {}", e);
-                        if tx.send(format!("ERROR: {}", e)).await.is_err() { break; }
-                        break;
-                    }
-                }
+            let build = buildkit::Build {
+                socket: &socket,
+                context: context.into(),
+                dockerfile: &dockerfile,
+                tag: &tag,
+                secrets,
+            };
+            if let Err(e) = buildkit::run(build, &tx).await {
+                let _ = tx.send(format!("ERROR: {e:#}")).await;
             }
         });
-
         Ok(rx)
     }
 
@@ -209,6 +191,8 @@ impl DockerClient {
         let mut tar_data = Vec::new();
         {
             let mut tar = Builder::new(&mut tar_data);
+            // Copy links as links, so one can't pull in files from outside the repository.
+            tar.follow_symlinks(false);
             tar.append_dir_all(".", context_path)?;
             tar.finish()?;
         }

@@ -122,6 +122,79 @@ impl Gateway {
         Ok(())
     }
 }
+impl Gateway {
+    /// Opens the port shared by every app. An external proxy on any host can
+    /// forward all domains here, instead of needing one open port per app.
+    pub async fn listen_ingress(&self) {
+        let port = self.config.ingress_port;
+        if port == 0 {
+            return;
+        }
+        let listener = match TcpListener::bind((self.config.bind.as_str(), port)).await {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::error!("Shared app port {} is unavailable: {}", port, e);
+                return;
+            }
+        };
+        let state = Arc::new(Ingress {
+            gateway: self.clone(),
+            targets: Default::default(),
+        });
+        tokio::spawn(async move {
+            if let Err(e) =
+                axum::serve(listener, Router::new().fallback(ingress).with_state(state)).await
+            {
+                tracing::error!("Shared app port failed: {}", e);
+            }
+        });
+    }
+}
+struct Ingress {
+    gateway: Gateway,
+    /// Keeps each app's round-robin position between requests.
+    targets: std::sync::Mutex<HashMap<String, Arc<ListenerState>>>,
+}
+fn request_host(req: &Request) -> String {
+    req.headers()
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('.')
+        .to_lowercase()
+}
+async fn ingress(State(state): State<Arc<Ingress>>, req: Request) -> Response {
+    let host = request_host(&req);
+    // An exact domain wins, then the most specific wildcard.
+    let process: Option<String> = match sqlx::query_scalar("SELECT p.id FROM domains d JOIN processes p ON p.id=COALESCE(d.process_id,d.application_id) WHERE p.kind='http' AND (d.domain=?1 OR (d.wildcard=1 AND substr(?1,-length(d.domain)-1)='.'||d.domain)) ORDER BY d.domain=?1 DESC,length(d.domain) DESC LIMIT 1")
+        .bind(&host).fetch_optional(&state.gateway.db).await {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::error!("Ingress lookup: {}", e);
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+    };
+    let Some(process) = process else {
+        return (StatusCode::NOT_FOUND, "No app uses this domain").into_response();
+    };
+    let target = state
+        .targets
+        .lock()
+        .unwrap()
+        .entry(process.clone())
+        .or_insert_with(|| {
+            Arc::new(ListenerState {
+                gateway: state.gateway.clone(),
+                process,
+                next: AtomicUsize::new(0),
+            })
+        })
+        .clone();
+    proxy(State(target), req).await
+}
 struct ListenerState {
     gateway: Gateway,
     process: String,
@@ -154,17 +227,19 @@ fn strip_headers(headers: &mut HeaderMap, upgrade: bool) {
         headers.remove(header::UPGRADE);
     }
 }
+/// Answered by AppRun itself, so it can tell whether a domain really leads here.
+pub const CHECK_PATH: &str = "/.well-known/apprun-check";
+pub fn check_answer(process: &str) -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(&Sha256::digest(format!("apprun-check:{process}"))[..16])
+}
+
 async fn proxy(State(state): State<Arc<ListenerState>>, req: Request) -> Response {
+    if req.uri().path() == CHECK_PATH {
+        return check_answer(&state.process).into_response();
+    }
     let start = std::time::Instant::now();
-    let host = req
-        .headers()
-        .get(header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default()
-        .split(':')
-        .next()
-        .unwrap_or_default()
-        .to_lowercase();
+    let host = request_host(&req);
     let method = req.method().to_string();
     let response = forward(&state, req).await;
     state.gateway.traffic.record(super::traffic::Sample {

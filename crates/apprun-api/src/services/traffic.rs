@@ -45,12 +45,17 @@ impl Traffic {
     }
 }
 async fn write_batch(db: &SqlitePool, batch: &[Sample]) -> anyhow::Result<()> {
-    let mut tx = db.begin().await?;
+    // Read before the transaction starts: SQLite refuses one that reads and
+    // then writes if another connection wrote in between.
+    let mut resolved = Vec::with_capacity(batch.len());
     for s in batch {
-        let app:Option<(String,String)>=sqlx::query_as("SELECT a.id,a.server_id FROM processes p JOIN applications a ON a.id=p.application_id WHERE p.id=?").bind(&s.process).fetch_optional(&mut *tx).await?;
+        let app:Option<(String,String)>=sqlx::query_as("SELECT a.id,a.server_id FROM processes p JOIN applications a ON a.id=p.application_id WHERE p.id=?").bind(&s.process).fetch_optional(db).await?;
         let Some((app, server)) = app else { continue };
-        let domain:Option<String>=sqlx::query_scalar("SELECT domain FROM domains WHERE COALESCE(process_id,application_id)=? AND (domain=? OR (wildcard=1 AND ? LIKE '%.' || domain)) ORDER BY length(domain) DESC LIMIT 1").bind(&s.process).bind(&s.host).bind(&s.host).fetch_optional(&mut *tx).await?;
-        let domain = domain.unwrap_or_default();
+        let domain:Option<String>=sqlx::query_scalar("SELECT domain FROM domains WHERE COALESCE(process_id,application_id)=? AND (domain=? OR (wildcard=1 AND ? LIKE '%.' || domain)) ORDER BY length(domain) DESC LIMIT 1").bind(&s.process).bind(&s.host).bind(&s.host).fetch_optional(db).await?;
+        resolved.push((s, app, server, domain.unwrap_or_default()));
+    }
+    let mut tx = db.begin().await?;
+    for (s, app, server, domain) in resolved {
         sqlx::query("INSERT INTO http_access_logs VALUES(?,?,?,?,?,?,?,?,?)")
             .bind(uuid::Uuid::new_v4().to_string())
             .bind(&s.process)

@@ -4,7 +4,6 @@ use super::*;
 fn build_strategy_round_trips() {
     for (variant, s) in [
         (BuildStrategy::Dockerfile, "dockerfile"),
-        (BuildStrategy::Nixpacks, "nixpacks"),
         (BuildStrategy::DockerCompose, "docker_compose"),
     ] {
         assert_eq!(variant.as_str(), s);
