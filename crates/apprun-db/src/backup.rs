@@ -19,7 +19,7 @@ fn suffix(path: &Path, suffix: &str) -> PathBuf {
 pub fn database_path(url: &str) -> Result<PathBuf> {
     let path = SqliteConnectOptions::from_str(url)?
         .get_filename()
-        .into_owned();
+        .to_path_buf();
     if path.as_os_str().is_empty() || path == Path::new(":memory:") {
         bail!("Database import requires a persistent SQLite database file");
     }

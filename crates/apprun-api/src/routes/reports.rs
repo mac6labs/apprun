@@ -70,11 +70,11 @@ async fn http(
         60i64
     };
     let where_sql=" FROM http_traffic h LEFT JOIN applications a ON a.id=h.application_id WHERE resolution=? AND bucket>=? AND bucket<=? AND (? IS NULL OR h.application_id=?) AND (? IS NULL OR h.server_id=?) AND (? IS NULL OR h.process_id=?) AND (? IS NULL OR h.domain=?)";
-    let total:Total=sqlx::query_as(&format!("SELECT COALESCE(SUM(requests),0) requests,COALESCE(SUM(errors),0) errors,COALESCE(SUM(duration_ms),0) duration_ms{where_sql}"))
+    let total:Total=sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT COALESCE(SUM(requests),0) requests,COALESCE(SUM(errors),0) errors,COALESCE(SUM(duration_ms),0) duration_ms{where_sql}")))
         .bind(resolution).bind(from/resolution*resolution).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).bind(&f.domain).bind(&f.domain).fetch_one(&state.db).await.map_err(internal)?;
-    let series:Vec<Bucket>=sqlx::query_as(&format!("SELECT bucket,h.application_id,COALESCE(a.name,h.application_id) application,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY bucket,h.application_id ORDER BY bucket LIMIT 10000"))
+    let series:Vec<Bucket>=sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT bucket,h.application_id,COALESCE(a.name,h.application_id) application,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY bucket,h.application_id ORDER BY bucket LIMIT 10000")))
         .bind(resolution).bind(from/resolution*resolution).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).bind(&f.domain).bind(&f.domain).fetch_all(&state.db).await.map_err(internal)?;
-    let sites:Vec<Site>=sqlx::query_as(&format!("SELECT domain,COALESCE(a.name,h.application_id) application,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY domain,h.application_id ORDER BY requests DESC LIMIT 30"))
+    let sites:Vec<Site>=sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT domain,COALESCE(a.name,h.application_id) application,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY domain,h.application_id ORDER BY requests DESC LIMIT 30")))
         .bind(resolution).bind(from/resolution*resolution).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).bind(&f.domain).bind(&f.domain).fetch_all(&state.db).await.map_err(internal)?;
     #[derive(Serialize, sqlx::FromRow)]
     struct ApplicationTraffic {
@@ -84,7 +84,7 @@ async fn http(
         errors: i64,
         duration_ms: i64,
     }
-    let applications: Vec<ApplicationTraffic> = sqlx::query_as(&format!("SELECT h.application_id,COALESCE(a.name,h.application_id) application,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY h.application_id ORDER BY requests DESC"))
+    let applications: Vec<ApplicationTraffic> = sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT h.application_id,COALESCE(a.name,h.application_id) application,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY h.application_id ORDER BY requests DESC")))
         .bind(resolution).bind(from/resolution*resolution).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).bind(&f.domain).bind(&f.domain).fetch_all(&state.db).await.map_err(internal)?;
     #[derive(Serialize, sqlx::FromRow)]
     struct TrafficTrend {
@@ -93,7 +93,7 @@ async fn http(
         errors: i64,
         duration_ms: i64,
     }
-    let trend: Vec<TrafficTrend> = sqlx::query_as(&format!("SELECT bucket,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY bucket ORDER BY bucket"))
+    let trend: Vec<TrafficTrend> = sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT bucket,SUM(requests) requests,SUM(errors) errors,SUM(duration_ms) duration_ms{where_sql} GROUP BY bucket ORDER BY bucket")))
         .bind(resolution).bind(from/resolution*resolution).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).bind(&f.domain).bind(&f.domain).fetch_all(&state.db).await.map_err(internal)?;
     let histogram:Vec<(i64,i64)>=sqlx::query_as("SELECT upper_ms,SUM(count) FROM http_latency_histogram WHERE resolution=? AND bucket>=? AND bucket<=? AND (? IS NULL OR application_id=?) AND (? IS NULL OR server_id=?) AND (? IS NULL OR process_id=?) AND (? IS NULL OR domain=?) GROUP BY upper_ms ORDER BY upper_ms")
         .bind(resolution).bind(from/resolution*resolution).bind(to).bind(&f.application_id).bind(&f.application_id).bind(&f.server_id).bind(&f.server_id).bind(&f.process_id).bind(&f.process_id).bind(&f.domain).bind(&f.domain).fetch_all(&state.db).await.map_err(internal)?;
@@ -222,7 +222,7 @@ async fn resource_summary(
            FROM summary s LEFT JOIN applications a ON a.id=s.application_id
            LEFT JOIN processes p ON p.id=s.process_id ORDER BY peak_memory DESC"
     );
-    sqlx::query_as(&sql)
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(from)
         .bind(to)
         .bind(&f.application_id)

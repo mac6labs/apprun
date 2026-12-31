@@ -1,14 +1,16 @@
 use crate::{
     app_state::SharedState,
     auth::password::{hash_password, verify_password},
+    middleware::rate_limit,
 };
 use apprun_db::repositories::UserRepository;
 use axum::{
-    extract::State,
+    extract::{ConnectInfo, State},
     http::{header, HeaderMap, StatusCode},
     routing::{get, post},
-    Json, Router,
+    Extension, Json, Router,
 };
+use std::net::SocketAddr;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -103,14 +105,17 @@ pub async fn initialize(
 
 async fn login(
     State(state): State<SharedState>,
+    peer: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: HeaderMap,
     Json(req): Json<Password>,
 ) -> Result<(HeaderMap, Json<Value>), Error> {
-    state.login_limiter.check().map_err(|_| {
-        (
+    let visitor = rate_limit::visitor(peer.map(|p| p.0 .0), &headers);
+    if !state.login_limiter.allow(visitor) {
+        return Err((
             StatusCode::TOO_MANY_REQUESTS,
-            "Try again in a minute".into(),
-        )
-    })?;
+            "Too many attempts. Try again in a minute".into(),
+        ));
+    }
     if req.password.len() > 128 {
         return Err(denied());
     }

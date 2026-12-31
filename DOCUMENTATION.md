@@ -4,7 +4,7 @@
 
 Run `./local-run.sh` to build and start a local image from a checkout. For a published-image deployment, create `.env` with a persistent secret and run `docker compose pull && docker compose up -d`. The Compose file uses `ghcr.io/mac6labs/apprun:latest`, the newest release; `APPRUN_IMAGE` selects a different [version](#versions-and-releases). The image is built from the Rust workspace and contains the embedded management HTML. AppRun needs Docker API access and a persistent database directory.
 
-The management console defaults to port 3001, published only to loopback by the supplied Compose file. Configure `APPRUN_PUBLIC_URL=https://your-management-host` when using TLS so the session cookie is marked Secure. Serve the management interface over a private network or authenticated TLS. Mount SSH known-hosts information when using Git SSH credentials; libgit2 verifies certificates and host keys.
+The management console defaults to port 3001, published only to loopback by the supplied Compose file. Configure `APPRUN_PUBLIC_URL=https://your-management-host` when using TLS so the session cookie is marked Secure. Serve the management interface over a private network or authenticated TLS. Each visitor gets 5 sign-in attempts a minute. Behind a proxy, visitors are told apart by the last `X-Forwarded-For` address, which Caddy adds on its own; other proxies must add it too. Mount SSH known-hosts information when using Git SSH credentials; libgit2 verifies certificates and host keys.
 
 ### Versions and releases
 
@@ -16,6 +16,17 @@ The management console defaults to port 3001, published only to loopback by the 
 | `edge` | The newest change on `main`, not released yet |
 
 The console footer and `GET /api/v1/health` show the running version. To upgrade, back up the database, then run `docker compose pull && docker compose up -d`.
+
+**If you used AppRun before 0.1.0**, its data volume was named `ployer-data` and is now `apprun-data`. Without a copy, AppRun starts empty. `./local-run.sh` copies it for you. Otherwise, run this once with the new Compose file, replacing `apprun` at the start of both volume names if `docker volume ls` shows another project name:
+
+```sh
+docker compose stop
+docker compose create --force-recreate
+docker run --rm -v apprun_ployer-data:/from:ro -v apprun_apprun-data:/to alpine cp -a /from/. /to/
+docker compose up -d
+```
+
+Check that your services are there before you delete the old volume.
 
 To release a version:
 

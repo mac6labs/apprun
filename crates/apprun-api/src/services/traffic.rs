@@ -113,7 +113,7 @@ async fn prune(db: &SqlitePool) -> anyhow::Result<()> {
         (3600, days("APPRUN_TRAFFIC_HOUR_DAYS", 365)),
     ] {
         for table in ["http_traffic", "http_latency_histogram"] {
-            sqlx::query(&format!("DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} WHERE resolution=? AND bucket<? LIMIT 10000)")).bind(resolution).bind(now-retention).execute(db).await?;
+            sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} WHERE resolution=? AND bucket<? LIMIT 10000)"))).bind(resolution).bind(now-retention).execute(db).await?;
         }
     }
     Ok(())

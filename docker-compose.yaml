@@ -8,7 +8,7 @@ services:
       # For a proxy on another host, listen on an address it can reach.
       - "${APPRUN_INGRESS_LISTEN:-127.0.0.1:3080}:3080"
     volumes:
-      - ployer-data:/data
+      - apprun-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
       APPRUN_JWT_SECRET: "${APPRUN_JWT_SECRET:-${PLOYER_JWT_SECRET:-}}"
@@ -30,7 +30,7 @@ services:
     networks:
       - apprun
 volumes:
-  ployer-data:
+  apprun-data:
 networks:
   apprun:
     name: apprun

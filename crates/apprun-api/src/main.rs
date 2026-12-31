@@ -6,6 +6,7 @@ mod services;
 mod websocket;
 
 use anyhow::Result;
+use std::net::SocketAddr;
 use axum::{http::header, middleware as axum_middleware, routing::get, Extension, Router};
 use clap::{Parser, Subcommand};
 use apprun_core::config::AppConfig;
@@ -199,8 +200,8 @@ async fn start_server(config: AppConfig) -> Result<()> {
     let addr = format!("{}:{}", config.server.host, config.server.port);
     let cors = build_cors(&config.server.allowed_origins);
 
-    // Rate limiter: 300 req/min globally
-    let rate_limiter = middleware::rate_limit::new_rate_limiter(300);
+    // For each visitor. The console alone makes a few hundred while a deploy runs.
+    let rate_limiter = middleware::rate_limit::VisitorLimiter::per_minute(1200);
 
     // Build shared state
     let state = app_state::AppState::new(pool.clone(), docker, caddy, config);
@@ -265,7 +266,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
 
     // Graceful shutdown on SIGTERM or Ctrl-C
     tokio::select! {
-        result = async { axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await } => result?,
+        result = async { axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).with_graceful_shutdown(shutdown_signal()).await } => result?,
         _ = state.restart_requested.notified() => {
             info!("Restarting to apply database import");
         }

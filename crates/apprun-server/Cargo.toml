@@ -6,7 +6,6 @@ license.workspace = true
 
 [dependencies]
 apprun-core = { workspace = true }
-russh = { workspace = true }
 tokio = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }

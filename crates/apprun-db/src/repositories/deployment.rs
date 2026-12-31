@@ -91,7 +91,7 @@ impl DeploymentRepository {
 
     /// Find deployment by ID
     pub async fn find_by_id(&self, id: &str) -> Result<Option<Deployment>> {
-        let row = sqlx::query(&format!("SELECT {COLUMNS} FROM deployments WHERE id = ?"))
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {COLUMNS} FROM deployments WHERE id = ?")))
             .bind(id)
             .fetch_optional(&self.pool)
             .await?;
@@ -100,9 +100,9 @@ impl DeploymentRepository {
 
     /// List all deployments (optionally filtered by application)
     pub async fn list(&self, application_id: Option<&str>) -> Result<Vec<Deployment>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {COLUMNS} FROM deployments WHERE (?1 IS NULL OR application_id = ?1) ORDER BY started_at DESC"
-        ))
+        )))
         .bind(application_id)
         .fetch_all(&self.pool)
         .await?;
@@ -172,9 +172,9 @@ impl DeploymentRepository {
 
     /// Get the latest successful deployment for an application
     pub async fn get_latest_running(&self, application_id: &str) -> Result<Option<Deployment>> {
-        let row = sqlx::query(&format!(
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {COLUMNS} FROM deployments WHERE application_id = ? AND status = 'running' ORDER BY started_at DESC LIMIT 1"
-        ))
+        )))
         .bind(application_id)
         .fetch_optional(&self.pool)
         .await?;

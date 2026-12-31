@@ -37,13 +37,11 @@ impl GitService {
     /// Returns (public_key_openssh, private_key_pem)
     pub fn generate_deploy_key() -> Result<(String, String)> {
         use rsa::pkcs8::{EncodePrivateKey, LineEnding};
-        use rsa::RsaPrivateKey;
+        use rsa::PrivateKey;
         use rsa::traits::PublicKeyParts;
-        use rand::rngs::OsRng;
 
         // Generate 4096-bit RSA key
-        let mut rng = OsRng;
-        let private_key = RsaPrivateKey::new(&mut rng, 4096)
+        let private_key = PrivateKey::new(&mut rand::rng(), 4096)
             .map_err(|e| anyhow!("Failed to generate private key: {}", e))?;
 
         // Encode private key as PEM (PKCS#8 format for git2)
@@ -53,8 +51,9 @@ impl GitService {
 
         // Convert public key to OpenSSH format manually
         // OpenSSH format: "ssh-rsa " + base64(length+type+length+e+length+n)
-        let mut e_bytes = private_key.e().to_bytes_be();
-        let mut n_bytes = private_key.n().to_bytes_be();
+        let shortest = |bytes: Box<[u8]>| -> Vec<u8> { bytes.iter().copied().skip_while(|b| *b == 0).collect() };
+        let mut e_bytes = shortest(private_key.e().to_be_bytes());
+        let mut n_bytes = shortest(private_key.n().to_be_bytes());
 
         // SSH wire format: if MSB is set, prepend 0x00 to indicate positive number
         if e_bytes.first().is_some_and(|&b| b & 0x80 != 0) {
@@ -206,5 +205,14 @@ impl GitService {
         repo.checkout_head(Some(git2::build::CheckoutBuilder::default().force()))?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn can_clone_over_https_and_ssh() {
+        let version = git2::Version::get();
+        assert!(version.https() && version.ssh());
     }
 }

@@ -50,7 +50,7 @@ impl AppState {
             backups: Default::default(),
             managed_proxy: Default::default(),
             caddy_daddy: Default::default(),
-            login_limiter: crate::middleware::rate_limit::new_rate_limiter(5),
+            login_limiter: crate::middleware::rate_limit::VisitorLimiter::per_minute(5),
             docker: docker.map(Arc::new),
             caddy,
             config,
