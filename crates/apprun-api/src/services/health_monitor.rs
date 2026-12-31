@@ -6,14 +6,14 @@ use std::time::Duration;
 use tokio::sync::broadcast;
 use tracing::{info, warn};
 
-pub fn spawn_health_monitor(db: SqlitePool, ws_broadcast: broadcast::Sender<WsEvent>, secret:[u8;32]) {
+pub fn spawn_health_monitor(db: SqlitePool, ws_broadcast: broadcast::Sender<WsEvent>, secret:[u8;32], remote: bool) {
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_secs(30));
 
         loop {
             interval.tick().await;
 
-            if let Err(e) = check_servers(&db, &ws_broadcast, &secret).await {
+            if let Err(e) = check_servers(&db, &ws_broadcast, &secret, remote).await {
                 warn!("Health check error: {}", e);
             }
         }
@@ -22,11 +22,11 @@ pub fn spawn_health_monitor(db: SqlitePool, ws_broadcast: broadcast::Sender<WsEv
     info!("Health monitor started (30s interval)");
 }
 
-async fn check_servers(db: &SqlitePool, ws_broadcast: &broadcast::Sender<WsEvent>, secret:&[u8;32]) -> anyhow::Result<()> {
+async fn check_servers(db: &SqlitePool, ws_broadcast: &broadcast::Sender<WsEvent>, secret:&[u8;32], remote: bool) -> anyhow::Result<()> {
     let repo = ServerRepository::new(db.clone());
     let servers = repo.list().await?;
 
-    for server in servers {
+    for server in servers.into_iter().filter(|s| s.is_local || remote) {
         let old_status = server.status.clone();
 
         let new_status = if server.is_local {

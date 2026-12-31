@@ -15,6 +15,14 @@ pub fn schedule(expression: &str, zone: &str) -> Result<(cron::Schedule, chrono_
         zone.parse().map_err(|_| anyhow!("Invalid time zone"))?,
     ))
 }
+
+/// When a schedule fires next after `now`, as a Unix time.
+pub fn next_run(expression: &str, zone: &str, now: DateTime<Utc>) -> Option<i64> {
+    let (schedule, zone) = schedule(expression, zone).ok()?;
+    let next = schedule.after(&now.with_timezone(&zone)).next()?;
+    Some(next.timestamp())
+}
+
 #[derive(Clone, serde::Serialize, sqlx::FromRow)]
 pub struct Execution {
     pub id: String,
@@ -257,6 +265,16 @@ pub fn spawn_scheduler(state: SharedState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_run_uses_the_time_zone() {
+        let now = DateTime::parse_from_rfc3339("2026-07-01T05:59:30Z").unwrap().with_timezone(&Utc);
+        let at = |text: &str| Some(DateTime::parse_from_rfc3339(text).unwrap().timestamp());
+        assert_eq!(next_run("*/15 * * * *", "UTC", now), at("2026-07-01T06:00:00Z"));
+        assert_eq!(next_run("0 2 * * *", "America/New_York", now), at("2026-07-01T06:00:00Z"));
+        assert_eq!(next_run("0 2 * * *", "UTC", now), at("2026-07-02T02:00:00Z"));
+        assert_eq!(next_run("nonsense", "UTC", now), None);
+    }
 
     #[tokio::test]
     async fn retries_failures_up_to_the_limit() {

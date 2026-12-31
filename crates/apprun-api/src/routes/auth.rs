@@ -200,7 +200,11 @@ pub async fn authorize(state: &SharedState, token: &str) -> Result<String, Error
 }
 async fn me(State(state): State<SharedState>, headers: HeaderMap) -> Result<Json<Value>, Error> {
     authorize(&state, session_token(&headers).ok_or_else(denied)?).await?;
-    Ok(Json(json!({"user": {"name": "Administrator"}})))
+    Ok(Json(json!({
+        "user": {"name": "Administrator"},
+        "version": env!("CARGO_PKG_VERSION"),
+        "remote_servers": state.config.server.remote_servers,
+    })))
 }
 async fn logout(State(state): State<SharedState>, headers: HeaderMap) -> Result<HeaderMap, Error> {
     if let Some(token) = session_token(&headers) {

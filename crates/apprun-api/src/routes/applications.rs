@@ -169,6 +169,13 @@ async fn create_application(
     if uses_gateway && (req.process_kind.as_deref() == Some("worker") || req.build_strategy.as_str() == "docker_compose") {
         return Err((StatusCode::BAD_REQUEST, "Only HTTP processes have domains and published ports".into()));
     }
+    if !state.config.server.remote_servers {
+        let remote: Option<bool> = sqlx::query_scalar("SELECT is_local=0 FROM servers WHERE id=?")
+            .bind(&req.server_id).fetch_optional(&state.db).await.map_err(super::processes::internal)?;
+        if remote == Some(true) {
+            return Err((StatusCode::BAD_REQUEST, "Services can only run on this server".into()));
+        }
+    }
     let repo = ApplicationRepository::new(state.db.clone());
 
     // Create application

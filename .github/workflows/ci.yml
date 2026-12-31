@@ -1,16 +1,16 @@
 name: CI
 
+# Pushes to main and version tags run these checks through release.yml, which
+# publishes only when they pass.
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
   pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:

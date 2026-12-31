@@ -265,6 +265,7 @@ dependencies = [
  "anyhow",
  "apprun-core",
  "russh",
+ "rustix",
  "serde",
  "sysinfo",
  "tokio",

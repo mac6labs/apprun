@@ -129,6 +129,7 @@ impl DeploymentService {
 
         let docker_for_cleanup = docker.clone();
         let cleanup_tag = image_tag.clone();
+        let built = source.image.is_none();
         tokio::spawn(async move {
             // Run separately, so a crash is reported instead of leaving the deploy open.
             let result = tokio::spawn(Self::execute_deployment(
@@ -146,6 +147,10 @@ impl DeploymentService {
             ))
             .await
             .unwrap_or_else(|_| Err(anyhow!("AppRun hit an internal error during this deploy. See its server log.")));
+            if built {
+                let docker = docker_for_cleanup.clone();
+                tokio::spawn(async move { docker.trim_build_cache().await });
+            }
             if let Err(e) = result {
                 error!("Deployment failed: {}", e);
                 let repo = DeploymentRepository::new(db.clone());
@@ -158,6 +163,8 @@ impl DeploymentService {
                 record_failure(&repo, &deployment_id, &e).await;
                 let _ = repo.update_status(&deployment_id, DeploymentStatus::Failed).await;
                 let _ = tokio::fs::remove_dir_all(format!("/tmp/apprun-builds/{deployment_id}")).await;
+                // A failed release can't be used again. Docker keeps an image a container still uses.
+                let _ = docker_for_cleanup.inner().remove_image(&cleanup_tag, None, None).await;
                 let active = repo.get_latest_running(&application.id).await.ok().flatten().is_some();
                 let _ = ApplicationRepository::new(db).update_status(&application.id, if active { AppStatus::Running } else { AppStatus::Failed }).await;
                 let _ = ws_broadcast.send(WsEvent::DeploymentStatus {

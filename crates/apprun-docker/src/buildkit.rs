@@ -118,6 +118,39 @@ struct Shared {
     secrets: HashMap<String, String>,
 }
 
+async fn read_json(sender: &mut Sender, method: Method, path: &str) -> Result<serde_json::Value> {
+    let request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header(header::HOST, "docker")
+        .body(Full::new(Bytes::new()))?;
+    let response = sender.send_request(request).await?;
+    let status = response.status();
+    let body = response.into_body().collect().await?.to_bytes();
+    if !status.is_success() {
+        bail!("Docker answered {status}: {}", String::from_utf8_lossy(&body).trim());
+    }
+    Ok(serde_json::from_slice(&body)?)
+}
+
+/// The request that shrinks the build cache to `keep` bytes, least recently
+/// used first. Docker renamed the limit in API 1.48.
+fn prune_path(api: &str, keep: u64) -> String {
+    let version: Vec<u32> = api.split('.').filter_map(|part| part.parse().ok()).collect();
+    let limit = if version >= vec![1, 48] { "max-used-space" } else { "keep-storage" };
+    format!("/v{api}/build/prune?all=true&{limit}={keep}")
+}
+
+/// Shrinks Docker's build cache to `keep` bytes and returns the bytes freed.
+/// Docker skips anything a running build uses.
+pub(crate) async fn prune_cache(socket: &str, keep: u64) -> Result<u64> {
+    let mut sender = connect(socket).await?;
+    let version = read_json(&mut sender, Method::GET, "/version").await?;
+    let api = version["ApiVersion"].as_str().context("Docker didn't report its API version")?;
+    let result = read_json(&mut connect(socket).await?, Method::POST, &prune_path(api, keep)).await?;
+    Ok(result["SpaceReclaimed"].as_u64().unwrap_or(0))
+}
+
 /// Runs the build, sending progress lines to `lines`. Stops the build when the
 /// receiver is dropped.
 pub(crate) async fn run(build: Build<'_>, lines: &mpsc::Sender<String>) -> Result<()> {
@@ -404,6 +437,13 @@ mod tests {
     }
     fn log(vertex: &str, message: &str) -> proto::Log {
         proto::Log { vertex: vertex.into(), message: message.into() }
+    }
+
+    #[test]
+    fn cache_limit_uses_the_name_docker_knows() {
+        assert_eq!(prune_path("1.43", 5), "/v1.43/build/prune?all=true&keep-storage=5");
+        assert_eq!(prune_path("1.48", 5), "/v1.48/build/prune?all=true&max-used-space=5");
+        assert_eq!(prune_path("1.100", 5), "/v1.100/build/prune?all=true&max-used-space=5");
     }
 
     #[test]

@@ -9,7 +9,7 @@ AppRun is a lightweight, self-hosted application runtime built with Rust, Axum, 
 - Run continuous, scheduled and on-demand workers, with retries.
 - Run a release command, such as a database migration, before each release goes live.
 - Back up the AppRun database to S3-compatible storage on a schedule.
-- Manage reusable credentials, servers, domains and deployment webhooks.
+- Manage reusable credentials, domains and deployment webhooks.
 - View gateway traffic, worker activity and deployment logs in the console with light and dark themes.
 
 ## Quick start
@@ -22,7 +22,7 @@ From this repository on a Docker host with the Compose plugin:
 
 The script preserves any existing `.env`, generates a persistent secret for a fresh local instance, and builds and starts the AppRun container. Browse to `http://localhost:3001` and sign in with `APPRUN_ADMIN_PASSWORD` in `.env`. The launcher generates it if missing. The management port is bound to loopback by default. For remote access, use an SSH tunnel or a TLS reverse proxy and set `APPRUN_PUBLIC_URL` accordingly.
 
-For deployment using the image published by GitHub Actions, configure `APPRUN_ADMIN_PASSWORD` and a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mac6labs/apprun:latest` by default. `APPRUN_IMAGE` can select another tag.
+For deployment using the image published by GitHub Actions, configure `APPRUN_ADMIN_PASSWORD` and a persistent `APPRUN_JWT_SECRET` in `.env` and run `docker compose pull && docker compose up -d`. Compose uses `ghcr.io/mac6labs/apprun:latest`, the newest release. Set `APPRUN_IMAGE` to stay on one version, such as `ghcr.io/mac6labs/apprun:0.1.0`. See [versions](DOCUMENTATION.md#versions-and-releases).
 
 ## Standalone binary
 
@@ -55,4 +55,4 @@ When upgrading, use the existing database and its original secret. Environment v
 
 ## License
 
-MIT.
+MIT, see [LICENSE](LICENSE). AppRun is based on [Ployer](https://github.com/nusendra/ployer) by Nusendra Hanggarawan.

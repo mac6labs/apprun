@@ -32,6 +32,9 @@ pub struct ServerConfig {
     /// Comma-separated list of allowed CORS origins, e.g. "http://localhost:5173,https://app.example.com"
     /// Use "*" to allow all origins (default, suitable for development).
     pub allowed_origins: String,
+    /// Shows servers other than this one. Off, because services can't run on them yet.
+    #[serde(default)]
+    pub remote_servers: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,6 +113,7 @@ impl Default for AppConfig {
                 base_domain: "localhost".to_string(),
                 public_url: "http://localhost:3001".to_string(),
                 allowed_origins: "*".to_string(),
+                remote_servers: false,
             },
             database: DatabaseConfig {
                 url: "sqlite://ployer.db?mode=rwc".to_string(),
@@ -151,6 +155,7 @@ impl AppConfig {
         if let Ok(v) = env("BASE_DOMAIN")     { cfg.server.base_domain = v; }
         if let Ok(v) = env("PUBLIC_URL")      { cfg.server.public_url = v; }
         if let Ok(v) = env("ALLOWED_ORIGINS") { cfg.server.allowed_origins = v; }
+        if let Ok(v) = env("REMOTE_SERVERS")  { cfg.server.remote_servers = matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"); }
         if let Ok(v) = env("DATABASE_URL")    { cfg.database.url = v; }
         if let Ok(v) = env("JWT_SECRET")      { cfg.auth.jwt_secret = v; }
         if let Ok(v) = env("TOKEN_EXPIRY_HOURS") { if let Ok(h) = v.parse() { cfg.auth.token_expiry_hours = h; } }

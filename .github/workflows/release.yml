@@ -1,17 +1,82 @@
 name: Release
 
+# Push to main: image tagged `edge`, for trying unreleased changes.
+# Tag vX.Y.Z:   images tagged X.Y.Z, X.Y and `latest`, plus a GitHub release
+#               with binaries. Pre-releases such as v1.0.0-rc.1 don't move `latest`.
+# Nothing is published unless the lints and tests pass.
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A newer push to main replaces an older build. Releases always finish.
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
-  build-binary:
-    name: Build Binary (${{ matrix.target }})
+  version:
+    name: Version matches the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in Cargo.toml"
+            exit 1
+          fi
+
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Docker image
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: metadata
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=edge,branch=main
+            type=sha,format=long,enable=${{ github.ref_type == 'branch' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          allow: network.host
+
+  binary:
+    name: Binary (${{ matrix.target }})
+    if: github.ref_type == 'tag'
+    needs: [version, checks]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -44,29 +109,17 @@ jobs:
       - name: Build binary
         env:
           SQLX_OFFLINE: true
-        run: |
-          cargo build --release --target ${{ matrix.target }} --package apprun-api
+        run: cargo build --release --locked --target ${{ matrix.target }} --package apprun-api
 
       - name: Package release
         run: |
-          TAG=${GITHUB_REF_NAME}
-          DIST="apprun-${TAG}-${{ matrix.asset_name }}"
-          mkdir -p "$DIST"
-
-          # Copy binary
-          cp target/${{ matrix.target }}/release/apprun "$DIST/apprun"
-
-          # Copy config example
+          DIST="apprun-${GITHUB_REF_NAME}-${{ matrix.asset_name }}"
           mkdir -p "$DIST/config"
+          cp target/${{ matrix.target }}/release/apprun LICENSE README.md "$DIST/"
           cp config/default.toml "$DIST/config/default.toml"
-
-          # Copy migrations
           cp -r migrations "$DIST/migrations"
-
-          # Create archive
           tar -czf "${DIST}.tar.gz" "$DIST"
-
-          # Also produce a plain binary for the install script
+          # A plain binary too, for install scripts.
           cp target/${{ matrix.target }}/release/apprun ${{ matrix.asset_name }}
 
       - name: Upload to GitHub Release
@@ -76,3 +129,4 @@ jobs:
             apprun-*.tar.gz
             ${{ matrix.asset_name }}
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

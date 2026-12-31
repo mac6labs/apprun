@@ -62,3 +62,13 @@ fn container_config_fields_are_set() {
     assert_eq!(config.cpu_limit, Some(2.0));
     assert_eq!(config.memory_limit, Some(256));
 }
+
+#[test]
+fn build_cache_limit_reads_gigabytes() {
+    assert_eq!(build_cache_limit(None), Some(10_000_000_000));
+    assert_eq!(build_cache_limit(Some("")), Some(10_000_000_000));
+    assert_eq!(build_cache_limit(Some("2.5")), Some(2_500_000_000));
+    assert_eq!(build_cache_limit(Some("0")), None);
+    assert_eq!(build_cache_limit(Some("lots")), Some(10_000_000_000));
+    assert_eq!(build_cache_limit(Some("-1")), Some(10_000_000_000));
+}

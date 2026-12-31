@@ -19,11 +19,13 @@ Everything planned so far is done. How it works is in [DOCUMENTATION.md](DOCUMEN
 - [x] **caddy.daddy `skipDns`**: regular checks no longer query Route53. This needs the matching change in the caddy.daddy repo. Older versions still work, but keep querying it.
 - [x] **`managed_caddy` sync and status**: changes are sent within seconds and checked every 60. Settings and Routes show the state.
 - [x] **Dockerfile or image only**: Compose is hidden for new services, `nixpacks` is removed, and [starter Dockerfiles](docs/dockerfiles.md) are in the docs.
+- [x] **Disk use**: the build cache is trimmed after each build, and images of failed deploys are deleted.
+- [x] **Versioned releases**: version tags publish images and binaries, only when the checks pass.
 
 ## Ideas, not planned yet
 
 - [ ] **Apply `.dockerignore`**: builds send every file in the repository.
-- [ ] **Deploy to remote servers**: they can be added and monitored, but releases only run on the local Docker engine.
+- [ ] **Deploy to remote servers**: they can be added and monitored, but releases only run on the local Docker engine. The Servers page is hidden until this works. `APPRUN_REMOTE_SERVERS=true` shows it.
 
 ## Not planned
 

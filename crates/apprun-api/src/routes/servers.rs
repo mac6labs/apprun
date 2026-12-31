@@ -33,8 +33,11 @@ async fn list_servers(
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
 
     let repo = ServerRepository::new(state.db.clone());
-    let servers = repo.list().await
+    let mut servers = repo.list().await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    if !state.config.server.remote_servers {
+        servers.retain(|server| server.is_local);
+    }
 
     Ok(Json(ListServersResponse { servers }))
 }
@@ -67,6 +70,10 @@ async fn create_server(
 ) -> Result<(StatusCode, Json<ServerResponse>), (StatusCode, String)> {
     // Validate auth
     extract_user_id(&headers, &state.config.auth.jwt_secret)?;
+
+    if !state.config.server.remote_servers {
+        return Err((StatusCode::FORBIDDEN, "Remote servers are turned off. Set APPRUN_REMOTE_SERVERS=true to try them.".to_string()));
+    }
 
     // Validate input
     if req.name.trim().is_empty() || req.host.trim().is_empty() {
@@ -194,8 +201,14 @@ async fn get_server_resources(
         return Err((StatusCode::NOT_IMPLEMENTED, "Resource stats only available for local servers".to_string()));
     }
 
-    let mut manager = ServerManager::new();
-    let stats = manager.local_stats();
+    // The database's disk is the one AppRun can fill up.
+    let directory = apprun_db::backup::database_path(&state.config.database.url)
+        .ok()
+        .and_then(|path| path.parent().map(|p| p.to_path_buf()))
+        .unwrap_or_else(|| "/".into());
+    let stats = tokio::task::spawn_blocking(move || ServerManager::local_stats(&directory))
+        .await
+        .map_err(super::processes::internal)?;
 
     Ok(Json(ServerResourcesResponse { stats }))
 }

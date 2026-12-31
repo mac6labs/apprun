@@ -1690,6 +1690,288 @@
         font-size: 13px;
         font-weight: 600;
       }
+      /* Dashboard */
+      .dash {
+        gap: 26px;
+      }
+      .dash-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px 32px;
+      }
+      .dash-head > div:first-child {
+        flex: 1 1 320px;
+        min-width: 0;
+      }
+      .dash-head h1 {
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      .dash-head p {
+        margin-top: 5px;
+      }
+      .dash-alerts {
+        display: grid;
+        border-radius: var(--radius);
+        background: color-mix(in srgb, var(--danger) 13%, var(--surface));
+      }
+      .dash-alert {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 28px;
+        padding: 16px 20px;
+      }
+      .dash-alert + .dash-alert {
+        border-top: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+      }
+      .dash-alert > div:first-child {
+        flex: 1 1 340px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .dash-alert h2 {
+        color: var(--danger);
+        font-size: 16px;
+      }
+      .dash-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(290px, 340px);
+        gap: 22px;
+      }
+      .dash-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 16px 20px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .dash-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        min-height: 44px;
+      }
+      .dash h2 {
+        font-size: 18px;
+      }
+      .dash .dash-alert h2 {
+        font-size: 16px;
+      }
+      .dash-card .pill-group button[aria-pressed="true"] {
+        background: var(--muted-border);
+        border-color: transparent;
+      }
+      .dash-figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 42px;
+        margin-top: 8px;
+      }
+      .dash-figures strong {
+        display: block;
+        font-size: clamp(27px, 3vw, 36px);
+        font-weight: 740;
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+      }
+      .dash-chart {
+        position: relative;
+        display: flex;
+        flex: 1 0 180px;
+        align-items: stretch;
+        height: 180px;
+        margin-top: 34px;
+        border-bottom: 1px solid var(--muted);
+      }
+      .dash-bar {
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        min-width: 0;
+        padding-inline: clamp(1px, 0.25vw, 3px);
+      }
+      .dash-bar > span {
+        flex: 1;
+        border-radius: 4px 4px 0 0;
+        background: color-mix(in srgb, var(--primary) 82%, var(--link));
+      }
+      .dash-bar.current > span {
+        background: var(--text);
+      }
+      .dash-bar:hover > span {
+        background: var(--link);
+      }
+      .dash-readout {
+        position: absolute;
+        top: -28px;
+        left: 0;
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dash-ticks {
+        position: relative;
+        height: 25px;
+        padding-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .dash-ticks span {
+        position: absolute;
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      .dash-empty {
+        display: grid;
+        flex: 1 0 200px;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+      }
+      .dash-server {
+        gap: 18px;
+      }
+      .dash-line {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 12px;
+      }
+      .dash-line > :first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .dash-meter,
+      .dash-share {
+        overflow: hidden;
+        border-radius: 4px;
+        background: var(--muted-border);
+      }
+      .dash-meter {
+        height: 8px;
+        margin-top: 7px;
+      }
+      .dash-meter > span,
+      .dash-share > span {
+        display: block;
+        height: 100%;
+        background: color-mix(in srgb, var(--primary) 82%, var(--link));
+      }
+      .dash-meter.full > span {
+        background: var(--danger);
+      }
+      .dash-checks {
+        display: grid;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 16px;
+        border-top: 1px solid var(--muted-border);
+      }
+      .dash,
+      .dash .service-table {
+        font-variant-numeric: tabular-nums;
+      }
+      .dash .service-table.compact table {
+        min-width: 960px;
+      }
+      .dash .service-table :is(th, td):nth-child(n + 5) {
+        text-align: right;
+      }
+      .dash .service-table td {
+        white-space: nowrap;
+      }
+      .dash-requests {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .dash-requests > span:first-child {
+        min-width: 46px;
+      }
+      .dash-share {
+        flex: 1;
+        min-width: 50px;
+        height: 6px;
+      }
+      .dash-bottom {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .dash-list {
+        margin: 0;
+        padding: 2px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        list-style: none;
+      }
+      .dash-list li {
+        display: flex;
+        gap: 12px;
+        padding: 13px 0;
+      }
+      .dash-list li + li {
+        border-top: 1px solid var(--muted-border);
+      }
+      .dash-list li > .health {
+        align-self: flex-start;
+        height: 22px;
+      }
+      .dash-list li > div {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .dash-list .dash-title {
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--text);
+        font-weight: 650;
+        text-align: left;
+        white-space: normal;
+      }
+      .dash-list .app-link {
+        color: var(--text);
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .dash .service-table td .muted {
+        font-size: 13px;
+      }
+      .dash-list .app-link:hover,
+      .dash-list .dash-title:hover {
+        text-decoration: underline;
+      }
+      .dash-list .health.inline {
+        height: auto;
+      }
+      @media (max-width: 1100px) {
+        .dash-bottom {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .dash-bottom > :first-child {
+          grid-column: 1 / -1;
+        }
+      }
+      @media (max-width: 860px) {
+        .dash-top,
+        .dash-bottom {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
       .page-columns {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1697,26 +1979,6 @@
       }
       .page-columns .service-table.compact table {
         min-width: 420px;
-      }
-      .system-status {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 24px;
-      }
-      .system-status > strong {
-        font-size: 16px;
-      }
-      .system-checks {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 22px;
-      }
-      .system-check {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
       }
       .metric-strip {
         display: flex;
@@ -1734,13 +1996,6 @@
         gap: 2px;
         padding: 14px 16px;
         background: var(--surface);
-      }
-      /* Six tiles that don't fit one row become two rows of three. */
-      @media (min-width: 600px) and (max-width: 1100px) {
-        .metric-cell:first-child:nth-last-child(6),
-        .metric-cell:first-child:nth-last-child(6) ~ .metric-cell {
-          flex-basis: 30%;
-        }
       }
       .metric-cell > .muted {
         font-size: 13px;
@@ -2751,7 +3006,7 @@
           href="https://github.com/mac6labs/apprun"
           target="_blank"
           rel="noopener noreferrer"
-          >AppRun</a
+          >AppRun <span id="app-version"></span></a
         >
         <span>with <span class="heart" aria-label="love">♥</span></span>
         <a
@@ -2774,6 +3029,7 @@
         page = "Dashboard",
         apps = [],
         servers = [],
+        remoteServers = false,
         processData = new Map(),
         inventoryMetrics = null,
         inventoryMinutes = 15,
@@ -3476,7 +3732,11 @@
       }
       async function load() {
         try {
-          await api("/auth/me");
+          const me = await api("/auth/me");
+          remoteServers = me.remote_servers;
+          $("nav").querySelector('[data-page="Servers"]').hidden =
+            !remoteServers;
+          $("app-version").textContent = me.version;
           $("login").hidden = true;
           $("workspace").hidden = false;
           connect();
@@ -3594,7 +3854,10 @@
           lastRoute = location.hash;
         }
         const destination =
-          pages.find((p) => p.toLowerCase() === parts[0]) || "Dashboard";
+          pages.find(
+            (p) =>
+              p.toLowerCase() === parts[0] && (p !== "Servers" || remoteServers),
+          ) || "Dashboard";
         if (destination !== "Services" || !parts[1])
           await navigate(destination, false);
         else {
@@ -3680,184 +3943,921 @@
           )
           .join(", ");
       }
-      async function dashboard() {
-        const request = ++detailRequest;
-        const [health, activity] = await Promise.all([
-          api("/health").catch(() => null),
-          analytics(usageQuery(null)).catch(() => null),
-          loadInventory(),
-        ]);
-        if (page !== "Dashboard" || request !== detailRequest) return;
-        const entriesOf = (a) => processData.get(a.id) || [];
-        const troubled = apps
-          .map((a) => [a, serviceState(a, entriesOf(a))])
-          .filter(([, state]) => healthTone(state) === "bad");
-        const offline = servers.filter((s) => s.status !== "online");
-        const checks = Object.entries(health?.services || {});
-        const failing = checks.filter(([, ok]) => !ok);
-        const problems = troubled.length + offline.length + failing.length;
-        const known = checks.length > 0;
-        const { desired, healthy } = replicaCounts([
-          ...processData.values(),
-        ].flat());
-        const appCount = apps.filter((a) => serviceType(a) === "app").length;
+      const dashboardRanges = [
+        [60, "1 hour", "hour before"],
+        [1440, "24 hours", "day before"],
+        [10080, "7 days", "week before"],
+      ];
+      let dashboardMinutes = 1440,
+        dashboardGithub = null;
 
-        const summary = add(
-          el("section", "", "system-status"),
-          el(
-            "strong",
-            problems
-              ? plural(problems, "thing") +
-                  (problems === 1 ? " needs" : " need") +
-                  " attention"
-              : known
-                ? "Everything is running"
-                : "System status is unavailable",
-          ),
-          add(
-            el("div", "", "system-checks"),
-            ...checks.map(([name, ok]) =>
+      // The bars of a period, as start times. Bars follow the clock and the
+      // calendar here, and the last one is still filling up.
+      function dashboardBars(minutes, now = new Date()) {
+        const at = new Date(now);
+        at.setSeconds(0, 0);
+        const starts = [];
+        if (minutes === 60) {
+          at.setMinutes(Math.floor(at.getMinutes() / 5) * 5);
+          for (let i = 11; i >= 0; i--) starts.push(at.getTime() - i * 300000);
+        } else if (minutes === 1440) {
+          at.setMinutes(0);
+          for (let i = 23; i >= 0; i--) starts.push(at.getTime() - i * 3600000);
+        } else {
+          at.setHours(0);
+          at.setMinutes(0);
+          for (let i = 6; i >= 0; i--)
+            starts.push(
+              new Date(
+                at.getFullYear(),
+                at.getMonth(),
+                at.getDate() - i,
+              ).getTime(),
+            );
+        }
+        return starts.map((t) => Math.floor(t / 1000));
+      }
+      // Traffic for a period, and for the same stretch of time before it.
+      async function dashboardTraffic(minutes) {
+        const starts = dashboardBars(minutes);
+        const now = Math.floor(Date.now() / 1000);
+        const read = (from, to) =>
+          api("/reports/http?" + new URLSearchParams({ from, to }));
+        const shift = minutes * 60;
+        const [current, before] = await Promise.all([
+          read(starts[0], now),
+          read(starts[0] - shift, now - shift).catch(() => null),
+        ]);
+        return { minutes, starts, now, current, before };
+      }
+      function trafficChange({ minutes, current, before }) {
+        const now = current.total.requests,
+          then = before?.total.requests;
+        // Without traffic from the start of the earlier period there is nothing
+        // fair to compare with, such as on a new server.
+        if (
+          !then ||
+          before.trend[0].bucket - before.from > minutes * 6
+        )
+          return "";
+        const name = dashboardRanges.find(([m]) => m === minutes)[2];
+        const change = Math.round(((now - then) * 100) / then);
+        if (!change) return ", about the same as the " + name;
+        if (change > 999) return `, up from ${number(then)} the ${name}`;
+        return `, ${number(Math.abs(change))}% ${change > 0 ? "more" : "less"} than the ${name}`;
+      }
+      function trafficBars({ minutes, starts, now, current }) {
+        const totals = starts.map(() => 0);
+        for (const point of current.trend) {
+          const index = starts.findLastIndex((start) => start <= point.bucket);
+          if (index >= 0) totals[index] += point.requests;
+        }
+        const peak = Math.max(1, ...totals);
+        const clock = (t) =>
+          new Date(t * 1000).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        const day = (t, weekday = "short") =>
+          new Date(t * 1000).toLocaleDateString([], { weekday });
+        const last = starts.length - 1;
+        const name = (i) =>
+          minutes === 10080
+            ? i === last
+              ? "Today so far"
+              : day(starts[i], "long")
+            : `${clock(starts[i])} to ${i === last ? "now" : clock(starts[i + 1])}`;
+        const summary = `Busiest: ${name(totals.indexOf(peak))}, ${plural(peak, "request")}`;
+        const readout = el("div", summary, "dash-readout");
+        readout.setAttribute("aria-hidden", "true");
+        const chart = el("div", "", "dash-chart");
+        chart.setAttribute("role", "img");
+        chart.setAttribute(
+          "aria-label",
+          "Requests over time. " +
+            totals.map((n, i) => `${name(i)}: ${number(n)}`).join("; "),
+        );
+        chart.append(readout);
+        totals.forEach((total, i) => {
+          const fill = el("span");
+          fill.style.height = (total * 100) / peak + "%";
+          if (total) fill.style.minHeight = "2px";
+          const bar = add(
+            el("div", "", "dash-bar" + (i === last ? " current" : "")),
+            fill,
+          );
+          bar.onpointerenter = () =>
+            (readout.textContent = `${name(i)}: ${plural(total, "request")}`);
+          chart.append(bar);
+        });
+        chart.onpointerleave = () => (readout.textContent = summary);
+        const ticks = el("div", "", "dash-ticks");
+        ticks.setAttribute("aria-hidden", "true");
+        const every = { 60: 3, 1440: 6, 10080: 1 }[minutes];
+        starts.forEach((start, i) => {
+          if ((last - i) % every) return;
+          const tick = el(
+            "span",
+            i === last
+              ? minutes === 10080
+                ? "Today"
+                : "Now"
+              : minutes === 10080
+                ? day(start)
+                : clock(start),
+          );
+          tick.style.left = ((i + 0.5) * 100) / starts.length + "%";
+          ticks.append(tick);
+        });
+        return [chart, ticks];
+      }
+      function trafficCard(first) {
+        const card = el("section", "", "dash-card");
+        const body = el("div");
+        body.style.display = "contents";
+        let wanted = dashboardMinutes;
+        const draw = (traffic) => {
+          if (!traffic)
+            return body.replaceChildren(
               add(
-                el("span", "", "system-check"),
-                el("span", name[0].toUpperCase() + name.slice(1)),
-                healthLabel(ok ? "healthy" : "unhealthy"),
+                el("div", "", "dash-empty"),
+                el("strong", "Traffic data is unavailable"),
+              ),
+            );
+          const total = traffic.current.total;
+          const figure = (value, text) =>
+            add(el("div"), el("strong", value), el("span", text, "muted"));
+          body.replaceChildren(
+            add(
+              el("div", "", "dash-figures"),
+              figure(
+                number(total.requests),
+                (total.requests === 1 ? "request" : "requests") +
+                  trafficChange(traffic),
+              ),
+              figure(
+                percent(errorRate(total)),
+                `errors, ${number(total.errors)} in total`,
+              ),
+              figure(
+                total.requests ? number(averageLatency(total)) + " ms" : "—",
+                "average response",
               ),
             ),
-            add(
-              el("span", "", "system-check"),
-              el("span", servers.length === 1 ? "Server" : "Servers"),
-              healthLabel(offline.length ? "offline" : "online"),
-            ),
-          ),
-        );
-        const traffic = activity?.http.total;
-        const usage = activity?.resources.total;
-        const metrics = metricTiles([
-          [
-            "Services",
-            number(apps.length),
-            plural(appCount, "app") +
-              ", " +
-              plural(apps.length - appCount, "worker"),
-          ],
-          ["Running", `${healthy} of ${desired}`, "Always-on replicas"],
-          ["Requests", number(traffic?.requests), "Last 24 hours"],
-          [
-            "Errors",
-            traffic ? percent(errorRate(traffic)) : "—",
-            "4xx and 5xx responses",
-          ],
-          ["CPU", percent(usage?.current_cpu), "100% is one core"],
-          ["Memory", memory(usage?.current_memory), "In use now"],
-        ]);
-        const attention = [
-          ...troubled.map(([a, state]) =>
-            tr([
-              appLink(a.id, a.name),
-              serviceProblem(a, entriesOf(a)),
-              healthLabel(state),
-            ]),
-          ),
-          ...failing.map(([name]) =>
-            tr([
-              el("strong", name[0].toUpperCase() + name.slice(1)),
-              "AppRun can't reach it",
-              healthLabel("unhealthy"),
-            ]),
-          ),
-          ...offline.map((s) =>
-            tr([
-              pageLinkTo("Servers", s.name),
-              "Server is not responding",
-              healthLabel(s.status),
-            ]),
-          ),
-        ];
-        const busiest = apps
-          .map((a) => ({
-            a,
-            traffic: activity?.http.applications.find(
-              (t) => t.application_id === a.id,
-            ),
-            usage: activity?.resources.applications.find(
-              (r) => r.application_id === a.id,
-            ),
-          }))
-          .filter((row) => row.traffic || row.usage)
-          .sort(
-            (x, y) =>
-              (y.traffic?.requests || 0) - (x.traffic?.requests || 0) ||
-              (y.usage?.current_memory || 0) - (x.usage?.current_memory || 0),
-          )
-          .slice(0, 5);
-        const names = new Map(apps.map((a) => [a.id, a.name]));
-        content.replaceChildren(
-          pageShell(
-            "Dashboard",
-            [
-              iconButton("refresh", "Refresh dashboard", dashboard),
-              newServiceMenu(),
-            ],
-            summary,
-            metrics,
-            ...(attention.length
-              ? [
-                  pageSection(
-                    "Needs attention",
-                    null,
-                    dataTable(["Name", "Problem", "Health"], attention),
-                  ),
-                ]
-              : []),
-            ...(apps.length
-              ? [
-                  pageSection(
-                    "Recent deployments",
-                    pageLink("Deployments", "All deployments"),
-                    deploymentTable(inventoryDeployments.slice(0, 5), {
-                      names,
-                    }),
-                  ),
-                  add(
-                    el("div", "", "page-columns"),
-                    pageSection(
-                      "Requests, last 24 hours",
-                      button("View reports", () => openReports(), "small"),
-                      activity
-                        ? trafficChart(activity.http)
-                        : el("p", "Traffic data is unavailable.", "muted"),
-                    ),
-                    pageSection(
-                      "Busiest services",
-                      null,
-                      dataTable(
-                        ["Service", "Requests", "CPU", "Memory"],
-                        busiest.map((row) =>
-                          tr([
-                            appLink(row.a.id, row.a.name),
-                            number(row.traffic?.requests ?? 0),
-                            percent(row.usage?.current_cpu),
-                            memory(row.usage?.current_memory),
-                          ]),
-                        ),
-                        "No activity yet",
-                        "Traffic and usage appear here after a deploy.",
-                      ),
-                    ),
-                  ),
-                ]
+            ...(total.requests
+              ? trafficBars(traffic)
               : [
                   add(
-                    el("div", "", "service-empty"),
-                    el("strong", "No services yet"),
+                    el("div", "", "dash-empty"),
+                    el("strong", "No requests in this period"),
                     el(
                       "p",
-                      "Use New service to deploy an app or a worker.",
+                      "Requests to your apps' domains are counted here.",
                       "muted",
                     ),
                   ),
                 ]),
+          );
+        };
+        draw(first);
+        return add(
+          card,
+          add(
+            el("div", "", "dash-card-head"),
+            el("h2", "Traffic"),
+            pillGroup(
+              "Traffic period",
+              dashboardRanges.map(([minutes, label]) => [minutes, label]),
+              dashboardMinutes,
+              async (minutes) => {
+                wanted = dashboardMinutes = minutes;
+                const traffic = await dashboardTraffic(minutes).catch(
+                  () => null,
+                );
+                if (wanted === minutes) draw(traffic);
+              },
+            ),
           ),
+          body,
+        );
+      }
+      function serverCard(server, stats, health, address) {
+        const size = (used, total) =>
+          total >= 1024
+            ? `${number(used / 1024, total < 102400 ? 1 : 0)} of ${number(total / 1024)} GB`
+            : `${number(used)} of ${number(total)} MB`;
+        const meter = (name, text, share) => {
+          const track = el(
+            "div",
+            "",
+            "dash-meter" + (share >= 90 ? " full" : ""),
+          );
+          track.setAttribute("role", "meter");
+          track.setAttribute("aria-label", name);
+          track.setAttribute("aria-valuemin", "0");
+          track.setAttribute("aria-valuemax", "100");
+          track.setAttribute("aria-valuenow", String(Math.round(share)));
+          track.setAttribute("aria-valuetext", text);
+          const fill = el("span");
+          fill.style.width = Math.min(100, share) + "%";
+          return add(
+            el("div"),
+            add(el("div", "", "dash-line"), el("strong", name), el("span", text)),
+            add(track, fill),
+          );
+        };
+        const line = (name, value) =>
+          add(
+            el("div", "", "dash-line"),
+            el("span", name),
+            value instanceof Node ? value : el("span", value),
+          );
+        const check = (name, good, bad) =>
+          line(
+            name,
+            health
+              ? toneLabel(
+                  health.services[name.toLowerCase()] ? "good" : "bad",
+                  health.services[name.toLowerCase()] ? good : bad,
+                )
+              : "Unknown",
+          );
+        return add(
+          el("section", "", "dash-card dash-server"),
+          add(
+            el("div", "", "dash-card-head"),
+            servers.length > 1
+              ? add(el("h2"), pageLinkTo("Servers", server?.name || "Server"))
+              : el("h2", "Server"),
+            healthLabel(server?.status || "unknown"),
+          ),
+          ...(stats
+            ? [
+                meter(
+                  "CPU",
+                  `${number(stats.cpu_usage)}% of ${plural(stats.cpu_count, "core")}`,
+                  stats.cpu_usage,
+                ),
+                meter(
+                  "Memory",
+                  size(stats.used_memory_mb, stats.total_memory_mb),
+                  (stats.used_memory_mb * 100) / stats.total_memory_mb,
+                ),
+                stats.total_disk_mb
+                  ? meter(
+                      "Disk",
+                      size(stats.used_disk_mb, stats.total_disk_mb),
+                      (stats.used_disk_mb * 100) / stats.total_disk_mb,
+                    )
+                  : line("Disk", "Unknown"),
+              ]
+            : [el("p", "CPU, memory and disk are unavailable.", "muted")]),
+          add(
+            el("div", "", "dash-checks"),
+            check("Docker", "Connected", "Not reachable"),
+            check("Database", "Healthy", "Not responding"),
+            line("Public IP", address || "Not set"),
+          ),
+        );
+      }
+      function toneLabel(tone, text) {
+        return add(
+          el("span", "", "health inline " + tone),
+          el("span", "", "health-dot"),
+          document.createTextNode(text),
+        );
+      }
+      function dashboardItem(tone, title, right, sub) {
+        const dot = add(
+          el("span", "", "health " + tone),
+          el("span", "", "health-dot"),
+        );
+        dot.setAttribute("aria-hidden", "true");
+        return add(
+          el("li"),
+          dot,
+          add(
+            el("div"),
+            add(
+              el("div", "", "dash-line"),
+              title instanceof Node ? title : el("strong", title),
+              right instanceof Node ? right : el("span", right),
+            ),
+            ...(sub ? [el("div", sub, "cell-sub")] : []),
+          ),
+        );
+      }
+      function dashboardList(items, empty) {
+        return items.length
+          ? add(el("ul", "", "dash-list"), ...items)
+          : add(el("div", "", "service-empty"), el("p", empty, "muted"));
+      }
+      // "in 4 min", "at 02:00", "tomorrow at 02:00": when something comes next.
+      function comingTime(seconds) {
+        const at = new Date(seconds * 1000);
+        const minutes = Math.round((at - Date.now()) / 60000);
+        if (minutes < 1) return "now";
+        if (minutes < 60) return `in ${minutes} min`;
+        const time = at.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const today = new Date();
+        const tomorrow = new Date(
+          today.getFullYear(),
+          today.getMonth(),
+          today.getDate() + 1,
+        );
+        if (at.toDateString() === today.toDateString()) return "at " + time;
+        if (at.toDateString() === tomorrow.toDateString())
+          return "tomorrow at " + time;
+        return (
+          at.toLocaleDateString([], { month: "short", day: "numeric" }) +
+          " at " +
+          time
+        );
+      }
+      function jobTiming(job) {
+        if (!job.enabled) return "stopped";
+        if (!job.deployed) return "not deployed";
+        if (job.mode === "on_demand") return "on demand";
+        return job.next_at ? "next " + comingTime(job.next_at) : "scheduled";
+      }
+      function jobItem(job) {
+        const active = ["queued", "running", "cancelling"].includes(job.status);
+        const failed = ["failed", "timed_out"].includes(job.status);
+        const retries = (job.attempt || 1) - 1;
+        const ended = job.finished_at
+          ? relativeTime(job.finished_at * 1000)
+          : "";
+        const parts = !job.status
+          ? ["Hasn't run yet"]
+          : active
+            ? [job.status === "queued" ? "Waiting to start" : "Running now"]
+            : [
+                job.status === "success"
+                  ? "Last run took " +
+                    workerRuntime(
+                      Math.max(0, job.finished_at - job.started_at),
+                    )
+                  : "Last run " +
+                    (job.status === "timed_out"
+                      ? "ran out of time"
+                      : job.status.replaceAll("_", " ")),
+                ended,
+              ];
+        if (job.status && retries) parts.push("after " + (retries === 1 ? "1 retry" : retries + " retries"));
+        if (job.retry_at) parts.push("retrying " + comingTime(job.retry_at));
+        return dashboardItem(
+          active ? "warn" : failed ? "bad" : job.status === "success" ? "good" : "quiet",
+          appLink(
+            job.application_id,
+            job.name === job.application
+              ? job.name
+              : `${job.application} / ${job.name}`,
+            "Processes",
+            job.process_id,
+          ),
+          jobTiming(job),
+          parts.filter(Boolean).join(", "),
+        );
+      }
+      function deploymentItem(d, names) {
+        const pending = pendingDeployments.includes(d.status);
+        const took = deploymentTook(d);
+        const result = {
+          running: took === "—" ? "Live" : "Live after " + took,
+          rolled_back: "Replaced",
+          rolledback: "Replaced",
+        }[d.status];
+        const text = result || d.status.replaceAll("_", " ");
+        const title = button(releaseTitle(d), () => openDeployLog(d), "dash-title");
+        title.title = "View the deploy log";
+        const author = d.commit_login || d.commit_author;
+        return dashboardItem(
+          d.status === "running"
+            ? "good"
+            : d.status === "failed"
+              ? "bad"
+              : pending
+                ? "warn"
+                : "quiet",
+          title,
+          el("span", text[0].toUpperCase() + text.slice(1)),
+          [
+            names.get(d.application_id) || "Deleted service",
+            author,
+            d.trigger === "push"
+              ? "pushed to " + (d.branch || "the branch")
+              : d.trigger === "rollback"
+                ? "rolled back"
+                : "started by hand",
+            relativeTime(d.started_at),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        );
+      }
+      function connectionItems(github, proxy, managed, backups) {
+        const missing = (name) =>
+          dashboardItem("quiet", name, "unavailable", "Couldn't read its status");
+        const items = [];
+        if (!github) items.push(missing("GitHub"));
+        else if (!github.connected)
+          items.push(
+            dashboardItem(
+              github.error ? "bad" : "quiet",
+              "GitHub",
+              "not connected",
+              github.error || "Connect it to pick repositories from a list",
+            ),
+          );
+        else {
+          const automatic = apps.filter((a) => a.auto_deploy).length;
+          items.push(
+            dashboardItem(
+              github.error ? "bad" : "good",
+              "GitHub",
+              github.error ? "has a problem" : github.owner || "connected",
+              github.error ||
+                (automatic
+                  ? `${plural(automatic, "service")} ${automatic === 1 ? "deploys" : "deploy"} on every push`
+                  : "No service deploys on push yet"),
+            ),
+          );
+        }
+        const synced = (sync) =>
+          sync?.error ||
+          (sync?.succeeded_at
+            ? "Checked " + relativeTime(sync.succeeded_at * 1000)
+            : "Not checked yet");
+        if (managed?.active)
+          items.push(
+            dashboardItem(
+              managed.last_sync?.error ? "bad" : "good",
+              "Caddy",
+              managed.last_sync?.error ? "has a problem" : "managed by AppRun",
+              synced(managed.last_sync),
+            ),
+          );
+        else if (!proxy) items.push(missing("caddy.daddy"));
+        else if (!proxy.connected)
+          items.push(
+            dashboardItem(
+              "quiet",
+              "caddy.daddy",
+              "not connected",
+              "Connect it to add your domains to the proxy",
+            ),
+          );
+        else {
+          const good = proxy.routes.filter(
+            (r) => r.status === "connected",
+          ).length;
+          const bad =
+            proxy.last_sync.error || good < proxy.routes.length;
+          items.push(
+            dashboardItem(
+              bad ? "bad" : "good",
+              "caddy.daddy",
+              proxy.routes.length
+                ? `${good} of ${plural(proxy.routes.length, "domain")}`
+                : "no domains yet",
+              synced(proxy.last_sync),
+            ),
+          );
+        }
+        if (!backups) items.push(missing("Backups"));
+        else if (!backups.storage)
+          items.push(
+            dashboardItem(
+              backups.error ? "bad" : "quiet",
+              "Backups",
+              backups.error ? "has a problem" : "off",
+              backups.error || "Save the database to S3 on a schedule",
+            ),
+          );
+        else {
+          const run = backups.runs[0];
+          const failed = run?.status === "failed";
+          items.push(
+            dashboardItem(
+              failed ? "bad" : run ? "good" : "quiet",
+              "Backups",
+              run ? relativeTime(run.started_at * 1000) : "none yet",
+              (failed
+                ? run.message || "The last backup failed"
+                : run?.size
+                  ? fileSize(run.size) + " saved to " + backups.storage.bucket
+                  : "Saved to " + backups.storage.bucket) +
+                (backups.next_at
+                  ? ". Next one " + comingTime(backups.next_at)
+                  : ""),
+            ),
+          );
+        }
+        return items;
+      }
+      // Problems worth acting on, most serious first: { short, title, text, actions }.
+      function dashboardProblems(health, stats, latest) {
+        const problems = [];
+        for (const [name, ok] of Object.entries(health?.services || {}))
+          if (!ok) {
+            const label = name[0].toUpperCase() + name.slice(1);
+            problems.push({
+              kind: "system",
+              short: `AppRun can't reach ${label}.`,
+              title: `AppRun can't reach ${label}`,
+              text:
+                name === "docker"
+                  ? "Services can't be deployed or checked until Docker answers again."
+                  : "The console may show old information until it answers again.",
+              actions: [],
+            });
+          }
+        for (const s of servers.filter((s) => s.status !== "online"))
+          problems.push({
+            kind: "system",
+            short: `${s.name} is not responding.`,
+            title: `${s.name} is not responding`,
+            text: "AppRun can't connect to this server.",
+            actions: [button("Open servers", () => navigate("Servers"))],
+          });
+        const disk = stats?.total_disk_mb
+          ? Math.round((stats.used_disk_mb * 100) / stats.total_disk_mb)
+          : 0;
+        if (disk >= 90)
+          problems.push({
+            kind: "system",
+            short: "The disk is almost full.",
+            title: `The disk is ${disk}% full`,
+            text: "Builds and the database stop working when it runs out of space.",
+            actions: [],
+          });
+        for (const a of apps) {
+          const entries = processData.get(a.id) || [];
+          const d = latest.get(a.id);
+          const troubled = healthTone(serviceState(a, entries)) === "bad";
+          const failed = a.status !== "stopped" && d?.status === "failed";
+          if (!troubled && !failed) continue;
+          const live = entries.some((e) => e.process.active_release_id);
+          const reason = (d?.failure || "").trim().replace(/([^.!?])$/, "$1.");
+          problems.push({
+            kind: troubled ? "service" : "deploy",
+            short: `${a.name} needs attention.`,
+            title: failed
+              ? `${a.name} didn't deploy`
+              : replicaCounts(entries).healthy
+                ? `${a.name} is not fully running`
+                : `${a.name} is down`,
+            text: failed
+              ? [
+                  reason || "The log shows what went wrong.",
+                  !live || /release was kept|still running/.test(reason)
+                    ? ""
+                    : troubled
+                      ? serviceProblem(a, entries) + "."
+                      : "The previous version is still running.",
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              : serviceProblem(a, entries) + ".",
+            actions: failed
+              ? [
+                  button("View log", () => openDeployLog(d), "primary"),
+                  button("Deploy again", async () => {
+                    await api(`/applications/${a.id}/deploy`, "POST", {});
+                    notify("Deployment queued");
+                    await dashboard();
+                  }),
+                ]
+              : [button("View logs", () => openApp(a.id, "Logs"), "primary")],
+          });
+        }
+        const order = ["system", "service", "deploy"];
+        return problems.sort(
+          (x, y) => order.indexOf(x.kind) - order.indexOf(y.kind),
+        );
+      }
+      function dashboardHeadline(health, problems) {
+        const of = (kind) => problems.filter((p) => p.kind === kind);
+        const system = of("system"),
+          service = of("service"),
+          deploy = of("deploy");
+        if (system.length) return system[0].short;
+        if (service.length)
+          return service.length === 1
+            ? service[0].short
+            : `${service.length} services need attention.`;
+        if (!health) return "System status is unavailable.";
+        if (!apps.length) return "Ready for your first service.";
+        const running = apps.some((a) =>
+          ["running", "building"].includes(a.status),
+        );
+        return (
+          (running ? "Everything is up." : "Nothing is running.") +
+          (deploy.length
+            ? deploy.length === 1
+              ? " One deploy failed."
+              : ` ${deploy.length} deploys failed.`
+            : "")
+        );
+      }
+      function dashboardServices(day, jobs, latest) {
+        const traffic = (a) =>
+          day?.current.applications.find((t) => t.application_id === a.id);
+        const usage = (a) =>
+          inventoryMetrics?.resources.applications.find(
+            (r) => r.application_id === a.id,
+          );
+        const busiest = Math.max(
+          1,
+          ...apps.map((a) => traffic(a)?.requests || 0),
+        );
+        const shown = [...apps]
+          .map((a) => [a, serviceState(a, processData.get(a.id) || [])])
+          .sort(
+            ([x, xs], [y, ys]) =>
+              (healthTone(ys) === "bad") - (healthTone(xs) === "bad") ||
+              (traffic(y)?.requests || 0) - (traffic(x)?.requests || 0) ||
+              x.name.localeCompare(y.name),
+          )
+          .slice(0, 8);
+        const rows = shown.map(([a, state]) => {
+          const entries = processData.get(a.id) || [];
+          const kind = appKind(a, entries);
+          const workers = entries.some((e) => e.process.kind === "worker");
+          const domains = inventoryRoutes.filter(
+            (r) => r.application_id === a.id,
+          );
+          const only = entries.length === 1 ? entries[0].process : null;
+          const { desired, healthy } = replicaCounts(entries);
+          const t = traffic(a);
+          const web = entries.some((e) => e.process.kind === "http");
+          const next = jobs
+            .filter((j) => j.application_id === a.id && j.next_at)
+            .sort((x, y) => x.next_at - y.next_at)[0];
+          const d = latest.get(a.id);
+          const share = el("span", "", "dash-share");
+          share.setAttribute("aria-hidden", "true");
+          const fill = el("span");
+          fill.style.width = ((t?.requests || 0) * 100) / busiest + "%";
+          share.append(fill);
+          const deployed = el(
+            "span",
+            !d
+              ? "Never"
+              : pendingDeployments.includes(d.status)
+                ? "Now"
+                : (d.status === "failed" ? "Failed, " : "") +
+                  relativeTime(d.started_at),
+          );
+          if (d?.status === "failed") deployed.style.color = "var(--danger)";
+          return tr([
+            stacked(
+              appLink(a.id, a.name),
+              [
+                kind === "App" && workers ? "App and worker" : kind,
+                domains[0]?.domain ||
+                  (only?.kind === "worker"
+                    ? runsText(only)[0].toUpperCase() + runsText(only).slice(1)
+                    : web
+                      ? "no domain"
+                      : ""),
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            ),
+            healthLabel(state),
+            desired && entries.some((e) => e.process.active_release_id)
+              ? `${healthy} of ${desired}`
+              : next
+                ? "Next " + comingTime(next.next_at)
+                : "—",
+            web
+              ? day
+                ? add(
+                    el("div", "", "dash-requests"),
+                    el("span", number(t?.requests || 0)),
+                    share,
+                  )
+                : "—"
+              : el("span", "No web traffic", "muted"),
+            web && day ? number(t?.errors || 0) : "—",
+            percent(usage(a)?.current_cpu),
+            memory(usage(a)?.current_memory),
+            deployed,
+          ]);
+        });
+        const view = dataTable(
+          [
+            "Service",
+            "Status",
+            "Running",
+            "Requests, 24 h",
+            "Errors",
+            "CPU",
+            "Memory",
+            "Last deploy",
+          ],
+          rows,
+          "No services yet",
+          "Use New service to deploy an app or a worker.",
+        );
+        const heads = view.querySelectorAll("th");
+        if (heads.length) {
+          heads[4].title = "4xx and 5xx responses in 24 hours";
+          heads[5].title = "100% is one core";
+        }
+        return view;
+      }
+      async function dashboard({ background = false } = {}) {
+        const request = ++detailRequest;
+        const minutes = dashboardMinutes;
+        const quiet = (promise) => promise.catch(() => null);
+        const inventory = loadInventory();
+        const dayTraffic = quiet(dashboardTraffic(1440));
+        const [health, period, day, settings, jobList, proxy, managed, backups, stats] =
+          await Promise.all([
+            quiet(api("/health")),
+            minutes === 1440 ? dayTraffic : quiet(dashboardTraffic(minutes)),
+            dayTraffic,
+            quiet(api("/settings")),
+            quiet(api("/jobs")),
+            quiet(api("/proxy/caddy-daddy")),
+            quiet(api("/proxy/managed-caddy")),
+            quiet(api("/backups")),
+            quiet(
+              inventory.then(() => {
+                const local = servers.find((s) => s.is_local);
+                return local
+                  ? api(`/servers/${local.id}/resources`).then((r) => r.stats)
+                  : null;
+              }),
+            ),
+            inventory,
+          ]);
+        if (page !== "Dashboard" || request !== detailRequest) return;
+        // The person started something while this was loading: leave it alone.
+        if (background && dashboardBusy()) return;
+        // Asking GitHub is slower and limited, so only a real visit does it.
+        if (!background || !dashboardGithub) dashboardGithub = quiet(githubStatus());
+        const jobs = jobList?.jobs || [];
+        const latest = new Map();
+        for (const d of inventoryDeployments) {
+          const seen = latest.get(d.application_id);
+          if (!seen || new Date(d.started_at) > new Date(seen.started_at))
+            latest.set(d.application_id, d);
+        }
+        const names = new Map(apps.map((a) => [a.id, a.name]));
+        const problems = dashboardProblems(health, stats, latest);
+        const appCount = apps.filter((a) => serviceType(a) === "app").length;
+        const updated = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const connections = el("ul", "", "dash-list");
+        const drawConnections = (github) =>
+          connections.replaceChildren(
+            ...connectionItems(github, proxy, managed, backups),
+          );
+        dashboardGithub.then(drawConnections);
+
+        content.replaceChildren(
+          add(
+            el("div", "", "services-page dash"),
+            add(
+              el("div", "", "dash-head"),
+              add(
+                el("div"),
+                el("h1", dashboardHeadline(health, problems)),
+                el(
+                  "p",
+                  `${plural(appCount, "app")}, ${plural(apps.length - appCount, "worker")} and ${plural(inventoryRoutes.length, "domain")}${servers.length > 1 ? ` on ${servers.length} servers` : ""}. Updated at ${updated}.`,
+                  "muted",
+                ),
+              ),
+              add(
+                el("div", "", "services-tools"),
+                iconButton("refresh", "Refresh dashboard", () => dashboard()),
+                newServiceMenu(),
+              ),
+            ),
+            ...(problems.length
+              ? [
+                  add(
+                    dashboardAlerts(),
+                    ...problems
+                      .slice(0, 4)
+                      .map((p) =>
+                        add(
+                          el("div", "", "dash-alert"),
+                          add(el("div"), el("h2", p.title), el("p", p.text)),
+                          ...(p.actions.length ? [row(...p.actions)] : []),
+                        ),
+                      ),
+                    ...(problems.length > 4
+                      ? [
+                          add(
+                            el("div", "", "dash-alert"),
+                            pageLink(
+                              "Services",
+                              `${problems.length - 4} more in Services`,
+                            ),
+                          ),
+                        ]
+                      : []),
+                  ),
+                ]
+              : []),
+            add(
+              el("div", "", "dash-top"),
+              trafficCard(period),
+              serverCard(
+                servers.find((s) => s.is_local),
+                stats,
+                health,
+                settings?.server_ip,
+              ),
+            ),
+            pageSection(
+              "Services",
+              apps.length
+                ? pageLink(
+                    "Services",
+                    apps.length > 8
+                      ? `All ${apps.length} services`
+                      : "All services",
+                  )
+                : null,
+              dashboardServices(day, jobs, latest),
+            ),
+            add(
+              el("div", "", "dash-bottom"),
+              pageSection(
+                "Recent deployments",
+                pageLink("Deployments", "All deployments"),
+                dashboardList(
+                  inventoryDeployments
+                    .slice(0, 5)
+                    .map((d) => deploymentItem(d, names)),
+                  "Nothing has been deployed yet.",
+                ),
+              ),
+              pageSection(
+                "Jobs",
+                null,
+                dashboardList(
+                  [...jobs]
+                    .sort(
+                      (x, y) => (x.next_at || Infinity) - (y.next_at || Infinity) || 0,
+                    )
+                    .slice(0, 5)
+                    .map(jobItem),
+                  jobList
+                    ? "Workers that run on a schedule or on demand appear here."
+                    : "Jobs are unavailable.",
+                ),
+              ),
+              pageSection(
+                "Connections",
+                pageLink("Settings"),
+                connections,
+              ),
+            ),
+          ),
+        );
+        keepDashboardFresh();
+      }
+      function dashboardAlerts() {
+        const box = el("section", "", "dash-alerts");
+        box.setAttribute("aria-label", "Needs attention");
+        return box;
+      }
+      // Redrawing would close a menu, drop the open log or move the focus.
+      function dashboardBusy() {
+        return Boolean(
+          $("log-box") ||
+            document.querySelector("dialog[open], .action-menu[open]") ||
+            content.contains(document.activeElement) ||
+            content.querySelector(".dash-chart:hover") ||
+            !getSelection().isCollapsed,
+        );
+      }
+      let dashboardTimer = null;
+      function keepDashboardFresh() {
+        clearTimeout(dashboardTimer);
+        const busy = inventoryDeployments.some((d) =>
+          pendingDeployments.includes(d.status),
+        );
+        dashboardTimer = setTimeout(
+          async () => {
+            if (page !== "Dashboard" || $("workspace").hidden) return;
+            if (!document.hidden && !dashboardBusy())
+              await dashboard({ background: true }).catch(() => {});
+            if (page === "Dashboard") keepDashboardFresh();
+          },
+          busy ? 5000 : 30000,
         );
       }
       async function loadInventory() {
@@ -5659,7 +6659,7 @@
               credential_id:
                 (v.source !== "compose" || !!v.git_url) &&
                 (!!a.id || choices.length > 0),
-              server_id: !!a.id || servers.length > 1,
+              server_id: servers.length > 1,
               build_context: v.source === "git",
               dockerfile_path: v.source === "git",
               compose_path: v.source === "compose" && !!v.git_url,

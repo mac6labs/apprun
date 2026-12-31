@@ -2,9 +2,34 @@
 
 ## Install and configure
 
-Run `./local-run.sh` to build and start a local image from a checkout. For a published-image deployment, create `.env` with a persistent secret and run `docker compose pull && docker compose up -d`. The Compose file uses `ghcr.io/mac6labs/apprun:latest`, published on pushes to `main`; `APPRUN_IMAGE` selects a different tag. The image is built from the Rust workspace and contains the embedded management HTML. AppRun needs Docker API access and a persistent database directory.
+Run `./local-run.sh` to build and start a local image from a checkout. For a published-image deployment, create `.env` with a persistent secret and run `docker compose pull && docker compose up -d`. The Compose file uses `ghcr.io/mac6labs/apprun:latest`, the newest release; `APPRUN_IMAGE` selects a different [version](#versions-and-releases). The image is built from the Rust workspace and contains the embedded management HTML. AppRun needs Docker API access and a persistent database directory.
 
 The management console defaults to port 3001, published only to loopback by the supplied Compose file. Configure `APPRUN_PUBLIC_URL=https://your-management-host` when using TLS so the session cookie is marked Secure. Serve the management interface over a private network or authenticated TLS. Mount SSH known-hosts information when using Git SSH credentials; libgit2 verifies certificates and host keys.
+
+### Versions and releases
+
+| Image tag | What it is |
+|---|---|
+| `latest` | The newest release |
+| `0.1.0` | That exact release |
+| `0.1` | The newest `0.1` release |
+| `edge` | The newest change on `main`, not released yet |
+
+The console footer and `GET /api/v1/health` show the running version. To upgrade, back up the database, then run `docker compose pull && docker compose up -d`.
+
+To release a version:
+
+1. Set `version` under `[workspace.package]` in `Cargo.toml`, and run `cargo check` to update `Cargo.lock`.
+2. Commit and push to `main`.
+3. Tag that commit with the same version, such as `git tag v0.2.0`, and push the tag.
+
+GitHub Actions then runs the checks, publishes the image and creates a GitHub release with Linux binaries. It stops if the tag and `Cargo.toml` don't match. A tag such as `v0.2.0-rc.1` is a pre-release and doesn't become `latest`.
+
+### Disk use
+
+- **Build cache**: trimmed after each build to `APPRUN_BUILD_CACHE_MAX_GB`. Docker shares this cache with anything else built on the host.
+- **Images**: each service keeps its current image and up to five earlier ones. The image of a failed deploy is deleted.
+- **Logs and reports**: kept for a limited time, set with the variables below.
 
 ### Environment variables
 
@@ -25,6 +50,8 @@ The management console defaults to port 3001, published only to loopback by the 
 | `APPRUN_INGRESS_LISTEN` | Compose only: `127.0.0.1:3080`, the host address and port published for `APPRUN_INGRESS_PORT` |
 | `APPRUN_PORT_RANGE_START`, `APPRUN_PORT_RANGE_END` | 20000–29999 (automatic allocation) |
 | `APPRUN_APP_NETWORK` | `apprun` |
+| `APPRUN_BUILD_CACHE_MAX_GB` | `10`. After each build, Docker's build cache is trimmed to this size, oldest first. `0` never trims it |
+| `APPRUN_REMOTE_SERVERS` | `false`. `true` shows the Servers page, where you can add and monitor other servers. Services still run only on this one |
 | `APPRUN_ROUTE_TOKEN` | Optional scoped route-discovery secret |
 | `APPRUN_CADDY_URL` | Private Caddy admin endpoint, `http://localhost:2019` |
 | `APPRUN_CADDY_SERVER` | Existing Caddy server name, `srv0` |

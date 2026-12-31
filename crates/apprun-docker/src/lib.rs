@@ -34,10 +34,28 @@ const DEFAULT_LOG_MAX_FILE: &str = "3";
 /// maintenance operations to Ployer-managed containers only.
 const MANAGED_CONTAINER_PREFIX: &str = "ployer-";
 
+const DEFAULT_BUILD_CACHE_GB: f64 = 10.0;
+
+/// Reads `APPRUN_BUILD_CACHE_MAX_GB`. 0 turns trimming off.
+fn build_cache_limit(value: Option<&str>) -> Option<u64> {
+    let value = value.map(str::trim).filter(|v| !v.is_empty());
+    let gigabytes = match value.map(str::parse::<f64>) {
+        None => DEFAULT_BUILD_CACHE_GB,
+        Some(Ok(number)) if number.is_finite() && number >= 0.0 => number,
+        Some(_) => {
+            warn!("APPRUN_BUILD_CACHE_MAX_GB must be a number; using {DEFAULT_BUILD_CACHE_GB}");
+            DEFAULT_BUILD_CACHE_GB
+        }
+    };
+    (gigabytes > 0.0).then_some((gigabytes * 1e9) as u64)
+}
+
 pub struct DockerClient {
     client: Docker,
     /// Path of the Docker socket, for builds, which need their own connections.
     socket: String,
+    /// Bytes of build cache to keep. `None` leaves the cache alone.
+    build_cache_limit: Option<u64>,
     runtime_logs: runtime_logs::RuntimeLogSettings,
 }
 
@@ -111,7 +129,7 @@ impl DockerClient {
     pub fn new(socket_path: &str) -> Result<Self> {
         let client = Docker::connect_with_socket(socket_path, 120, bollard::API_DEFAULT_VERSION)?;
         info!("Docker client connected via {}", socket_path);
-        Ok(Self { client, socket: socket_path.trim_start_matches("unix://").to_owned(), runtime_logs: runtime_logs::RuntimeLogSettings::from_env() })
+        Ok(Self { client, socket: socket_path.trim_start_matches("unix://").to_owned(), build_cache_limit: build_cache_limit(std::env::var("APPRUN_BUILD_CACHE_MAX_GB").ok().as_deref()), runtime_logs: runtime_logs::RuntimeLogSettings::from_env() })
     }
 
     pub fn inner(&self) -> &Docker {
@@ -154,6 +172,18 @@ impl DockerClient {
             }
         });
         Ok(rx)
+    }
+
+    /// Shrinks Docker's build cache to the configured limit. Docker's own
+    /// limit can be a large part of the disk, so builds could fill a small server. Call
+    /// it after a build. The cache is shared by everything built on this host.
+    pub async fn trim_build_cache(&self) {
+        let Some(limit) = self.build_cache_limit else { return };
+        match buildkit::prune_cache(&self.socket, limit).await {
+            Ok(0) => {}
+            Ok(freed) => info!("Build cache trimmed, {} MB freed", freed / 1_000_000),
+            Err(e) => warn!("Build cache couldn't be trimmed: {e:#}"),
+        }
     }
 
     /// Remove dangling images (untagged `<none>:<none>` layers left behind when

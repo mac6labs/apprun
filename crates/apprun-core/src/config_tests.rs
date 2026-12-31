@@ -6,6 +6,7 @@ fn default_config_has_expected_values() {
     assert_eq!(cfg.server.host, "0.0.0.0");
     assert_eq!(cfg.server.port, 3001);
     assert_eq!(cfg.server.base_domain, "localhost");
+    assert!(!cfg.server.remote_servers);
     assert_eq!(cfg.auth.jwt_secret, "change-me-in-production");
     assert_eq!(cfg.auth.token_expiry_hours, 24);
     assert_eq!(cfg.docker.socket_path, "/var/run/docker.sock");
