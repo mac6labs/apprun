@@ -88,4 +88,5 @@ apprun-templates = { path = "crates/apprun-templates" }
 
 [profile.release]
 strip = true
-lto = "thin"
+# Optimizing across all libraries nearly doubles build time for no real gain.
+lto = "off"

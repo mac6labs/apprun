@@ -1,7 +1,7 @@
-FROM rust:1.99.1-alpine AS chef
+# Rust with cargo-chef already installed.
+FROM lukemathwalker/cargo-chef:0.1.78-rust-1.99.1-alpine@sha256:000cac9096459ebc31e55e1a99bed090b1ce3511f006b4b101fd2d4f4bcb4d1e AS chef
 
 RUN apk add --no-cache sqlite-dev pkgconfig openssl-dev musl-dev
-RUN --network=host cargo install cargo-chef --version 0.1.79 --locked
 
 ENV RUSTFLAGS="-C target-feature=-crt-static"
 WORKDIR /app
