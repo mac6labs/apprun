@@ -1,7 +1,6 @@
 use crate::{
     app_state::SharedState,
     auth::password::{hash_password, verify_password},
-    middleware::rate_limit,
 };
 use apprun_db::repositories::UserRepository;
 use axum::{
@@ -109,8 +108,7 @@ async fn login(
     headers: HeaderMap,
     Json(req): Json<Password>,
 ) -> Result<(HeaderMap, Json<Value>), Error> {
-    let visitor = rate_limit::visitor(peer.map(|p| p.0 .0), &headers);
-    if !state.login_limiter.allow(visitor) {
+    if !state.login_limiter.allow(peer.map(|p| p.0 .0), &headers) {
         return Err((
             StatusCode::TOO_MANY_REQUESTS,
             "Too many attempts. Try again in a minute".into(),

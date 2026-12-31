@@ -10219,7 +10219,7 @@
           el(
             "p",
             h.coverage +
-              (h.dropped ? " · Dropped samples: " + number(h.dropped) : ""),
+              (h.unlisted ? " · Too many to list one by one: " + number(h.unlisted) : ""),
             "muted",
           ),
         ];

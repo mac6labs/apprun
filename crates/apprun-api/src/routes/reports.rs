@@ -109,7 +109,7 @@ async fn http(
         }
     }
     Ok(Json(
-        json!({"total":total,"p95_ms":p95,"series":series,"trend":trend,"sites":sites,"applications":applications,"from":from,"to":to,"resolution":resolution,"dropped":state.gateway.traffic.dropped.load(std::sync::atomic::Ordering::Relaxed),"coverage":"Local gateway requests, response-header latency"}),
+        json!({"total":total,"p95_ms":p95,"series":series,"trend":trend,"sites":sites,"applications":applications,"from":from,"to":to,"resolution":resolution,"unlisted":state.gateway.traffic.unlisted.load(std::sync::atomic::Ordering::Relaxed),"coverage":"Local gateway requests, response-header latency"}),
     ))
 }
 #[derive(Serialize, sqlx::FromRow)]

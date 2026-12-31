@@ -1,9 +1,11 @@
+use super::route_table::{Route, Routes, Target};
+use crate::middleware::client_ip::TrustedProxies;
 use anyhow::{anyhow, Result};
 use apprun_core::config::GatewayConfig;
 use axum::{
     body::Body,
-    extract::{Request, State},
-    http::{header, HeaderMap, StatusCode},
+    extract::{ConnectInfo, Request, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     Router,
 };
@@ -14,10 +16,8 @@ use hyper_util::{
 use sqlx::SqlitePool;
 use std::{
     collections::HashMap,
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        Arc,
-    },
+    net::SocketAddr,
+    sync::Arc,
     time::Duration,
 };
 use tokio::{net::TcpListener, sync::Mutex, task::JoinHandle};
@@ -27,25 +27,33 @@ pub struct Gateway {
     db: SqlitePool,
     pub config: GatewayConfig,
     pub traffic: super::traffic::Traffic,
+    pub routes: Routes,
     management_port: u16,
+    trusted_proxies: TrustedProxies,
     pub operations: Arc<Mutex<()>>,
     listeners: Arc<Mutex<HashMap<String, JoinHandle<()>>>>,
     client: Client<HttpConnector, Body>,
 }
 impl Gateway {
-    pub fn new(db: SqlitePool, config: GatewayConfig, management_port: u16) -> Self {
+    pub fn new(db: SqlitePool, config: GatewayConfig, management_port: u16, trusted_proxies: TrustedProxies) -> Self {
         let traffic = super::traffic::Traffic::new(db.clone());
+        let routes = Routes::new(db.clone());
+        let mut connector = HttpConnector::new();
+        connector.set_nodelay(true);
         Self {
             db,
             config,
             traffic,
+            routes,
             management_port,
+            trusted_proxies,
             operations: Arc::new(Mutex::new(())),
             listeners: Arc::new(Mutex::new(HashMap::new())),
-            client: Client::builder(TokioExecutor::new()).build_http(),
+            client: Client::builder(TokioExecutor::new()).build(connector),
         }
     }
     pub async fn restore(&self) -> Result<()> {
+        self.routes.watch().await?;
         let reservations: Vec<(String, i64)> =
             sqlx::query_as("SELECT process_id, port FROM port_reservations")
                 .fetch_all(&self.db)
@@ -93,11 +101,10 @@ impl Gateway {
             let state = Arc::new(ListenerState {
                 gateway: self.clone(),
                 process: process_id.into(),
-                next: AtomicUsize::new(0),
             });
             let task = tokio::spawn(async move {
                 if let Err(e) =
-                    axum::serve(listener, Router::new().fallback(proxy).with_state(state)).await
+                    axum::serve(listener, Router::new().fallback(proxy).with_state(state).into_make_service_with_connect_info::<SocketAddr>()).tcp_nodelay(true).await
                 {
                     tracing::error!("Gateway listener failed: {}", e);
                 }
@@ -137,23 +144,15 @@ impl Gateway {
                 return;
             }
         };
-        let state = Arc::new(Ingress {
-            gateway: self.clone(),
-            targets: Default::default(),
-        });
+        let state = self.clone();
         tokio::spawn(async move {
             if let Err(e) =
-                axum::serve(listener, Router::new().fallback(ingress).with_state(state)).await
+                axum::serve(listener, Router::new().fallback(ingress).with_state(state).into_make_service_with_connect_info::<SocketAddr>()).tcp_nodelay(true).await
             {
                 tracing::error!("Shared app port failed: {}", e);
             }
         });
     }
-}
-struct Ingress {
-    gateway: Gateway,
-    /// Keeps each app's round-robin position between requests.
-    targets: std::sync::Mutex<HashMap<String, Arc<ListenerState>>>,
 }
 fn request_host(req: &Request) -> String {
     req.headers()
@@ -166,39 +165,22 @@ fn request_host(req: &Request) -> String {
         .trim_end_matches('.')
         .to_lowercase()
 }
-async fn ingress(State(state): State<Arc<Ingress>>, req: Request) -> Response {
-    let host = request_host(&req);
-    // An exact domain wins, then the most specific wildcard.
-    let process: Option<String> = match sqlx::query_scalar("SELECT p.id FROM domains d JOIN processes p ON p.id=COALESCE(d.process_id,d.application_id) WHERE p.kind='http' AND (d.domain=?1 OR (d.wildcard=1 AND substr(?1,-length(d.domain)-1)='.'||d.domain)) ORDER BY d.domain=?1 DESC,length(d.domain) DESC LIMIT 1")
-        .bind(&host).fetch_optional(&state.gateway.db).await {
-        Ok(v) => v,
-        Err(e) => {
-            tracing::error!("Ingress lookup: {}", e);
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
-        }
-    };
-    let Some(process) = process else {
-        return (StatusCode::NOT_FOUND, "No app uses this domain").into_response();
-    };
-    let target = state
-        .targets
-        .lock()
-        .unwrap()
-        .entry(process.clone())
-        .or_insert_with(|| {
-            Arc::new(ListenerState {
-                gateway: state.gateway.clone(),
-                process,
-                next: AtomicUsize::new(0),
-            })
-        })
-        .clone();
-    proxy(State(target), req).await
+async fn ingress(State(gateway): State<Gateway>, req: Request) -> Response {
+    match gateway.routes.for_host(&request_host(&req)) {
+        Some(route) => serve(&gateway, route, req).await,
+        None => (StatusCode::NOT_FOUND, "No app uses this domain").into_response(),
+    }
 }
 struct ListenerState {
     gateway: Gateway,
     process: String,
-    next: AtomicUsize,
+}
+/// A process's own port.
+async fn proxy(State(state): State<Arc<ListenerState>>, req: Request) -> Response {
+    match state.gateway.routes.for_process(&state.process, &request_host(&req)) {
+        Some(route) => serve(&state.gateway, route, req).await,
+        None => (StatusCode::SERVICE_UNAVAILABLE, "No healthy replicas").into_response(),
+    }
 }
 fn strip_headers(headers: &mut HeaderMap, upgrade: bool) {
     let fields: Vec<String> = headers
@@ -234,17 +216,15 @@ pub fn check_answer(process: &str) -> String {
     hex::encode(&Sha256::digest(format!("apprun-check:{process}"))[..16])
 }
 
-async fn proxy(State(state): State<Arc<ListenerState>>, req: Request) -> Response {
+async fn serve(gateway: &Gateway, route: Route, req: Request) -> Response {
     if req.uri().path() == CHECK_PATH {
-        return check_answer(&state.process).into_response();
+        return check_answer(&route.site.process).into_response();
     }
     let start = std::time::Instant::now();
-    let host = request_host(&req);
     let method = req.method().to_string();
-    let response = forward(&state, req).await;
-    state.gateway.traffic.record(super::traffic::Sample {
-        process: state.process.clone(),
-        host,
+    let response = forward(gateway, &route.target, req).await;
+    gateway.traffic.record(super::traffic::Sample {
+        site: route.site,
         method,
         status: response.status().as_u16(),
         duration_ms: start.elapsed().as_millis() as i64,
@@ -252,12 +232,10 @@ async fn proxy(State(state): State<Arc<ListenerState>>, req: Request) -> Respons
     });
     response
 }
-async fn forward(state: &ListenerState, mut req: Request) -> Response {
-    let addresses:Vec<String>=match sqlx::query_scalar("SELECT r.address FROM replicas r JOIN processes p ON p.id=r.process_id WHERE p.id=? AND p.enabled=1 AND r.release_id=p.active_release_id AND r.status='healthy' AND r.address IS NOT NULL ORDER BY r.id").bind(&state.process).fetch_all(&state.gateway.db).await { Ok(v)=>v,Err(e)=>{tracing::error!("Gateway lookup: {}",e);return StatusCode::SERVICE_UNAVAILABLE.into_response();} };
-    if addresses.is_empty() {
+async fn forward(gateway: &Gateway, target: &Target, mut req: Request) -> Response {
+    let Some(address) = target.address() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "No healthy replicas").into_response();
-    }
-    let address = &addresses[state.next.fetch_add(1, Ordering::Relaxed) % addresses.len()];
+    };
     let path = req
         .uri()
         .path_and_query()
@@ -278,13 +256,18 @@ async fn forward(state: &ListenerState, mut req: Request) -> Response {
     if let Some(host) = host {
         req.headers_mut().insert("x-forwarded-host", host);
     }
-    // Forwarded metadata supplied by the caller is untrusted at this hop.
-    req.headers_mut().remove("x-forwarded-for");
+    // Only the address worked out here is passed on, never what a visitor claims.
+    let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|info| info.0);
+    let client = gateway.trusted_proxies.client(peer, req.headers()).to_string();
+    if let Ok(client) = HeaderValue::from_str(&client) {
+        req.headers_mut().insert("x-forwarded-for", client.clone());
+        req.headers_mut().insert("x-real-ip", client);
+    }
     req.headers_mut().remove("forwarded");
     *req.uri_mut() = uri;
     let mut res = match tokio::time::timeout(
         Duration::from_secs(60),
-        state.gateway.client.request(req),
+        gateway.client.request(req),
     )
     .await
     {
@@ -306,4 +289,68 @@ async fn forward(state: &ListenerState, mut req: Request) -> Response {
     let upgraded = res.status() == StatusCode::SWITCHING_PROTOCOLS;
     strip_headers(res.headers_mut(), upgraded);
     res.map(Body::new)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Runs the shared port in front of an app that repeats the headers it got.
+    async fn sent_to_app(trusted: &str, headers: &[(&str, &str)]) -> HashMap<String, String> {
+        let app = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = app.local_addr().unwrap().to_string();
+        let echo = |headers: HeaderMap| async move {
+            axum::Json(headers.iter().map(|(k, v)| (k.to_string(), v.to_str().unwrap().to_string())).collect::<HashMap<_, _>>())
+        };
+        tokio::spawn(async move { axum::serve(app, Router::new().fallback(echo)).await });
+
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        for sql in [
+            "CREATE TABLE applications(id TEXT, server_id TEXT)",
+            "INSERT INTO applications VALUES('app', 's')",
+            "CREATE TABLE domains(domain TEXT, wildcard INTEGER, process_id TEXT, application_id TEXT)",
+            "CREATE TABLE processes(id TEXT, application_id TEXT, kind TEXT, enabled INTEGER, active_release_id TEXT)",
+            "CREATE TABLE replicas(id TEXT, process_id TEXT, release_id TEXT, status TEXT, address TEXT)",
+            "INSERT INTO domains VALUES('app.example.com', 0, 'web', 'app')",
+            "INSERT INTO processes VALUES('web', 'app', 'http', 1, 'r1')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        sqlx::query("INSERT INTO replicas VALUES('one', 'web', 'r1', 'healthy', ?)").bind(address).execute(&db).await.unwrap();
+
+        let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+        let config = GatewayConfig { ingress_port: port, ..Default::default() };
+        let gateway = Gateway::new(db, config, 3001, TrustedProxies::parse(trusted).unwrap());
+        gateway.routes.refresh().await.unwrap();
+        gateway.listen_ingress().await;
+        let mut request = reqwest::Client::builder().no_proxy().build().unwrap()
+            .get(format!("http://127.0.0.1:{port}/")).header("host", "app.example.com");
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let response = request.send().await.unwrap();
+        assert_eq!(response.status(), 200);
+        response.json().await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn apps_get_the_visitors_address() {
+        let got = sent_to_app("", &[
+            ("x-forwarded-for", "9.9.9.9, 203.0.113.9"),
+            ("x-real-ip", "9.9.9.9"),
+            ("forwarded", "for=9.9.9.9"),
+            ("x-forwarded-proto", "https"),
+        ]).await;
+        assert_eq!(got["x-forwarded-for"], "203.0.113.9");
+        assert_eq!(got["x-real-ip"], "203.0.113.9");
+        assert_eq!(got["x-forwarded-proto"], "https");
+        assert_eq!(got["x-forwarded-host"], "app.example.com");
+        assert!(!got.contains_key("forwarded"));
+
+        let got = sent_to_app("192.0.2.0/24", &[("x-forwarded-for", "203.0.113.9, 192.0.2.4")]).await;
+        assert_eq!(got["x-forwarded-for"], "203.0.113.9");
+
+        let got = sent_to_app("", &[]).await;
+        assert_eq!(got["x-forwarded-for"], "127.0.0.1");
+    }
 }

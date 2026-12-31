@@ -145,6 +145,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
     }
     if !matches!(config.gateway.proxy_mode.as_str(),"external"|"none"|"managed_caddy") || config.gateway.range_start>config.gateway.range_end || config.gateway.range_start==0 {anyhow::bail!("Invalid gateway configuration");}
     if config.gateway.ingress_port != 0 && (config.gateway.ingress_port == config.server.port || (config.gateway.range_start..=config.gateway.range_end).contains(&config.gateway.ingress_port)) {anyhow::bail!("APPRUN_INGRESS_PORT must differ from the console port and stay outside the gateway port range");}
+    let trusted_proxies = middleware::client_ip::TrustedProxies::parse(&config.gateway.trusted_proxies).map_err(|e| anyhow::anyhow!("APPRUN_TRUSTED_PROXIES: {e}"))?;
     let administrator_password = std::env::var("APPRUN_ADMIN_PASSWORD").map_err(|_| anyhow::anyhow!("Set APPRUN_ADMIN_PASSWORD in the environment"))?;
     middleware::validation::password(&administrator_password).map_err(|(_,message)| anyhow::anyhow!("APPRUN_ADMIN_PASSWORD: {message}"))?;
     let restored = apprun_db::backup::apply_pending(&config.database.url).await?;
@@ -201,10 +202,10 @@ async fn start_server(config: AppConfig) -> Result<()> {
     let cors = build_cors(&config.server.allowed_origins);
 
     // For each visitor. The console alone makes a few hundred while a deploy runs.
-    let rate_limiter = middleware::rate_limit::VisitorLimiter::per_minute(1200);
+    let rate_limiter = middleware::rate_limit::VisitorLimiter::per_minute(1200, trusted_proxies.clone());
 
     // Build shared state
-    let state = app_state::AppState::new(pool.clone(), docker, caddy, config);
+    let state = app_state::AppState::new(pool.clone(), docker, caddy, config, trusted_proxies);
 
     sqlx::query("UPDATE replicas SET status='starting' WHERE status='healthy'").execute(&state.db).await?;
     services::deployment::recover(&state).await?;
@@ -272,6 +273,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
         }
     }
 
+    state.gateway.traffic.save().await;
     info!("Server shut down gracefully");
     Ok(())
 }

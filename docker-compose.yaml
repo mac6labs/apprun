@@ -25,6 +25,7 @@ services:
       APPRUN_GATEWAY_BIND: "0.0.0.0"
       APPRUN_GATEWAY_HOST: "apprun"
       APPRUN_INGRESS_PORT: "3080"
+      APPRUN_TRUSTED_PROXIES: "${APPRUN_TRUSTED_PROXIES:-}"
       APPRUN_PUBLIC_URL: "${APPRUN_PUBLIC_URL:-http://localhost:3001}"
       APPRUN_GITHUB_URL: "${APPRUN_GITHUB_URL:-https://github.com}"
     networks:

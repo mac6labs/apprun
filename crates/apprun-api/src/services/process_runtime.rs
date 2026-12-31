@@ -358,7 +358,9 @@ async fn spawn(
     }
     result
 }
-async fn remove(db: &SqlitePool, docker: &DockerClient, r: &Replica) -> Result<()> {
+/// Stops a replica once no new request can reach it.
+async fn remove(gateway: &Gateway, db: &SqlitePool, docker: &DockerClient, r: &Replica) -> Result<()> {
+    gateway.routes.refresh().await?;
     let grace: Option<i64> =
         sqlx::query_scalar("SELECT stop_grace_seconds FROM processes WHERE id=?")
             .bind(&r.process_id)
@@ -398,7 +400,8 @@ pub(crate) async fn offboard_replicas(state: &SharedState, process: &Process) ->
         .map(|replica| {
             let db = state.db.clone();
             let docker = docker.clone();
-            async move { remove(&db, &docker, &replica).await }
+            let gateway = state.gateway.clone();
+            async move { remove(&gateway, &db, &docker, &replica).await }
         })
         .buffer_unordered(4)
         .collect::<Vec<_>>()
@@ -434,9 +437,9 @@ pub(crate) async fn offboard_replicas(state: &SharedState, process: &Process) ->
     }
     Ok(())
 }
-async fn cleanup(db: &SqlitePool, docker: &DockerClient, replicas: &[Replica]) {
+async fn cleanup(gateway: &Gateway, db: &SqlitePool, docker: &DockerClient, replicas: &[Replica]) {
     for r in replicas {
-        if let Err(e) = remove(db, docker, r).await {
+        if let Err(e) = remove(gateway, db, docker, r).await {
             tracing::warn!("Replica cleanup: {}", e);
         }
     }
@@ -488,12 +491,17 @@ pub async fn rollout(
         Ok(())
     }.await;
     if let Err(e) = result {
-        cleanup(db, docker, &created).await;
+        cleanup(gateway, db, docker, &created).await;
         return Err(e);
+    }
+    // New requests go to the new release from here on. If this fails, the
+    // watcher tries again, and nothing old is stopped before it has worked.
+    if let Err(e) = gateway.routes.refresh().await {
+        tracing::warn!("Routes could not be read after a deploy: {}", e);
     }
     if !old.is_empty() {
         tokio::time::sleep(Duration::from_secs(10)).await;
-        cleanup(db, docker, &old).await;
+        cleanup(gateway, db, docker, &old).await;
     }
     // Retain the current image and five previous releases. Remove only this application's
     // versioned tags, never run a global Docker prune.
@@ -517,7 +525,7 @@ async fn reconcile_process(state: &SharedState, p: &Process) -> Result<()> {
     let release = match &p.active_release_id {
         Some(v) => v,
         None => {
-            cleanup(&state.db, docker, &replicas).await;
+            cleanup(&state.gateway, &state.db, docker, &replicas).await;
             return Ok(());
         }
     };
@@ -529,7 +537,7 @@ async fn reconcile_process(state: &SharedState, p: &Process) -> Result<()> {
     let mut active = Vec::new();
     for r in replicas.drain(..) {
         if r.release_id != *release || desired == 0 {
-            cleanup(&state.db, docker, &[r]).await;
+            cleanup(&state.gateway, &state.db, docker, &[r]).await;
             continue;
         }
         match docker.inspect_container(&r.container_id).await {
@@ -608,8 +616,9 @@ async fn reconcile_process(state: &SharedState, p: &Process) -> Result<()> {
                 .bind(&r.id)
                 .execute(&state.db)
                 .await?;
+            state.gateway.routes.refresh().await?;
             tokio::time::sleep(Duration::from_secs(5)).await;
-            remove(&state.db, docker, &r).await?;
+            remove(&state.gateway, &state.db, docker, &r).await?;
         }
     }
     if p.kind == "http" && desired > 0 {

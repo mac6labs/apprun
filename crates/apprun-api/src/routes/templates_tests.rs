@@ -270,6 +270,7 @@ impl TestEnv {
             None,
             CaddyClient::new("http://127.0.0.1:1", "/dev/null"),
             config.clone(),
+            Default::default(),
         );
 
         Self {

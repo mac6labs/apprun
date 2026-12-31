@@ -34,6 +34,7 @@ impl AppState {
         docker: Option<DockerClient>,
         caddy: CaddyClient,
         config: AppConfig,
+        trusted_proxies: crate::middleware::client_ip::TrustedProxies,
     ) -> SharedState {
         let (ws_broadcast, _) = broadcast::channel(256);
         let templates = Arc::new(Registry::new(RegistryConfig {
@@ -41,7 +42,7 @@ impl AppState {
             cache_dir: PathBuf::from(&config.templates.cache_dir),
             cache_ttl: Duration::from_secs(config.templates.index_ttl_seconds),
         }));
-        let gateway = crate::services::gateway::Gateway::new(db.clone(), config.gateway.clone(), config.server.port);
+        let gateway = crate::services::gateway::Gateway::new(db.clone(), config.gateway.clone(), config.server.port, trusted_proxies.clone());
         Arc::new(Self {
             gateway,
             db,
@@ -50,7 +51,7 @@ impl AppState {
             backups: Default::default(),
             managed_proxy: Default::default(),
             caddy_daddy: Default::default(),
-            login_limiter: crate::middleware::rate_limit::VisitorLimiter::per_minute(5),
+            login_limiter: crate::middleware::rate_limit::VisitorLimiter::per_minute(5, trusted_proxies),
             docker: docker.map(Arc::new),
             caddy,
             config,

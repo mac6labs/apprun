@@ -59,6 +59,7 @@ GitHub Actions then runs the checks, publishes the image and creates a GitHub re
 | `APPRUN_GATEWAY_HOST` | `localhost` standalone; Compose sets `apprun` |
 | `APPRUN_INGRESS_PORT` | `3080`; one HTTP port for every app, chosen by domain name. `0` turns it off |
 | `APPRUN_INGRESS_LISTEN` | Compose only: `127.0.0.1:3080`, the host address and port published for `APPRUN_INGRESS_PORT` |
+| `APPRUN_TRUSTED_PROXIES` | Empty. Public IP addresses or ranges of your reverse proxies, separated by commas, such as `203.0.113.10, 198.51.100.0/24`. See [Visitor IP addresses](#visitor-ip-addresses) |
 | `APPRUN_PORT_RANGE_START`, `APPRUN_PORT_RANGE_END` | 20000–29999 (automatic allocation) |
 | `APPRUN_APP_NETWORK` | `apprun` |
 | `APPRUN_BUILD_CACHE_MAX_GB` | `10`. After each build, Docker's build cache is trimmed to this size, oldest first. `0` never trims it |
@@ -212,6 +213,15 @@ Domain changes are sent within a few seconds. caddy.daddy is also checked every 
 | Changed by hand | Someone changed where the host forwards, or turned it off, in caddy.daddy. AppRun leaves it alone |
 | Not added | caddy.daddy refused the domain. The reason is shown |
 
+#### Visitor IP addresses
+
+Apps get each visitor's IP address in the `X-Forwarded-For` and `X-Real-IP` headers. AppRun works it out and replaces whatever the visitor sent, so it can't be faked.
+
+- **The proxy reaches AppRun from a private address** (same machine, Docker, private network or VPN): nothing to set up.
+- **The proxy reaches AppRun from a public address:** add that address to `APPRUN_TRUSTED_PROXIES` in `.env`, then run `docker compose up -d`. Until then, apps see the proxy's address instead of the visitor's.
+
+The proxy must add the visitor to `X-Forwarded-For`, which Caddy does on its own. With a CDN in front of Caddy, set Caddy's `trusted_proxies` to the CDN's ranges too, and list them in `APPRUN_TRUSTED_PROXIES`.
+
 #### DNS records in Route53
 
 If Route53 is set up in caddy.daddy, turn on **Manage DNS records in Route53** in the connection. caddy.daddy then creates a record for each domain it serves for AppRun. It is off by default.
@@ -236,7 +246,9 @@ Scheduled and on-demand workers can retry after a failure or timeout. Set **Retr
 
 ## Reports
 
-HTTP requests passing through the gateway are sampled once, including unavailable/error responses. Recent access logs omit query strings, request bodies, client IPs and headers. Domains are attributed only when matching an app's registered domain. The persisted per-minute/hour counters report request volume, error rate and response-header latency. P95 is an estimate from merged histogram bins. Long response streaming duration and external-proxy cache hits are outside the observed latency/traffic coverage. The bounded ingestion buffer preserves request handling and reports dropped samples since the last process start. Recent buffered samples may be lost on abrupt termination.
+Requests never wait for the database. Domains and healthy replicas are kept in memory, and read again within a quarter of a second of any change, always before a container is stopped.
+
+Every HTTP request passing through the gateway is counted, including unavailable/error responses. Totals are added up in memory and saved every 2 seconds and on shutdown, so a crash loses at most the last 2 seconds. Under heavy traffic, up to 2,000 requests per save are also listed one by one in the access log; the rest are only counted. Recent access logs omit query strings, request bodies, client IPs and headers. Domains are attributed only when matching an app's registered domain. The persisted per-minute/hour counters report request volume, error rate and response-header latency. P95 is an estimate from merged histogram bins. Long response streaming duration and external-proxy cache hits are outside the observed latency/traffic coverage. The bounded ingestion buffer preserves request handling and reports dropped samples since the last process start. Recent buffered samples may be lost on abrupt termination.
 
 Worker reports use durable execution results and replica runtime intervals. Scheduled/on-demand durations measure execution time; continuous runtime sums replica running intervals. The initial retention policy keeps execution records for 30 days and uses the configurable HTTP retention variables above.
 
