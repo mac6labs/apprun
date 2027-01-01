@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up AppRun</title>
+    <link rel="icon" href="/favicon.svg" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("apprun-theme") === "dark" ? "dark" : "light";
+      } catch {}
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f3eb;
+        --surface: #fffdf6;
+        --code: #f0ede2;
+        --text: #26231b;
+        --muted: #665f4e;
+        --border: #d9d3c2;
+        --primary: #f5c542;
+        --error: #a63535;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #1c1b18;
+        --surface: #292721;
+        --code: #211f1a;
+        --text: #f5f3eb;
+        --muted: #bdb6a5;
+        --border: #49453c;
+        --error: #f09a8c;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        padding: 8vh 16px 40px;
+      }
+      main {
+        width: min(560px, 100%);
+        margin: auto;
+        padding: 24px;
+        display: grid;
+        gap: 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .brand img {
+        width: 28px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 14px;
+      }
+      p,
+      li span {
+        color: var(--muted);
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      li {
+        padding-left: 12px;
+        border-left: 3px solid var(--error);
+      }
+      li strong {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: inherit;
+      }
+      section {
+        display: grid;
+        gap: 8px;
+      }
+      code,
+      pre {
+        font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      pre {
+        padding: 12px;
+        background: var(--code);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        user-select: all;
+      }
+      button {
+        justify-self: start;
+        font: inherit;
+        font-weight: 600;
+        padding: 7px 16px;
+        color: #26231b;
+        background: var(--primary);
+        border: 0;
+        border-radius: 20px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><img src="/favicon.svg" alt="" /> cloud.apprun</div>
+      <div>
+        <h1>AppRun needs a few settings</h1>
+        <p>It can't start until these are right.</p>
+      </div>
+      <ul id="problems"></ul>
+      <section id="lines-step">
+        <h2>1. Add to your <code>.env</code> file</h2>
+        <p id="lines-help"></p>
+        <pre id="lines"></pre>
+        <button id="copy" type="button">Copy</button>
+      </section>
+      <section id="edit-step">
+        <h2>1. Correct the values in your <code>.env</code> file</h2>
+      </section>
+      <section>
+        <h2>2. Restart AppRun</h2>
+        <pre>docker compose up -d</pre>
+        <p id="waiting" role="status">This page continues on its own once AppRun is ready.</p>
+        <p><a href="/docs#environment-variables" target="_blank">See all settings</a></p>
+      </section>
+    </main>
+    <script>
+      const problems = /*PROBLEMS*/[];
+      const $ = (id) => document.getElementById(id);
+      for (const p of problems) {
+        const item = document.createElement("li");
+        const name = document.createElement("strong");
+        const text = document.createElement("span");
+        name.textContent = p.name;
+        text.textContent = p.message;
+        item.append(name, text);
+        $("problems").append(item);
+      }
+      // Made here in the browser and never sent anywhere.
+      const random = (bytes) =>
+        [...crypto.getRandomValues(new Uint8Array(bytes))]
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      const has = (name) => problems.some((p) => p.name === name);
+      const lines = [];
+      if (has("APPRUN_JWT_SECRET")) lines.push("APPRUN_JWT_SECRET=" + random(32));
+      if (has("APPRUN_ADMIN_PASSWORD")) lines.push("APPRUN_ADMIN_PASSWORD=" + random(10));
+      $("lines").textContent = lines.join("\n");
+      $("lines-step").hidden = !lines.length;
+      $("edit-step").hidden = lines.length > 0;
+      $("lines-help").textContent =
+        "Replace any lines with the same names. These values were just made up for you." +
+        (has("APPRUN_ADMIN_PASSWORD") ? " Use your own password if you prefer, 8 to 128 characters." : "") +
+        (has("APPRUN_JWT_SECRET") ? " If you've used AppRun before, use your earlier secret instead, or saved variables can't be read." : "") +
+        (problems.length > lines.length ? " Then correct the other settings listed above." : "");
+      $("copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(lines.join("\n") + "\n");
+          $("copy").textContent = "Copied";
+        } catch {
+          getSelection().selectAllChildren($("lines"));
+          $("copy").textContent = "Selected, now press copy";
+        }
+      };
+      setInterval(async () => {
+        try {
+          const res = await fetch("/api/v1/health", { cache: "no-store" });
+          if (res.ok) location.replace("/");
+          else {
+            // Restarted, but something else is wrong now.
+            const now = (await res.json()).problems;
+            if (now && JSON.stringify(now) !== JSON.stringify(problems)) location.reload();
+          }
+        } catch {
+          $("waiting").textContent = "AppRun is restarting…";
+        }
+      }, 3000);
+    </script>
+  </body>
+</html>

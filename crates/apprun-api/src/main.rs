@@ -139,15 +139,26 @@ fn build_cors(allowed_origins: &str) -> CorsLayer {
         .allow_credentials(true)
 }
 
-async fn start_server(config: AppConfig) -> Result<()> {
-    if config.auth.jwt_secret == "change-me-in-production" || config.auth.jwt_secret.trim().is_empty() {
-        anyhow::bail!("Set APPRUN_JWT_SECRET to a persistent random secret (or the existing legacy encryption secret)");
+/// Explains what to fix instead of stopping, when the reason would only be
+/// found in the container's logs.
+async fn serve_problems(config: &AppConfig, problems: &[services::setup::Problem]) -> Result<()> {
+    for problem in problems {
+        tracing::error!("{}: {}", problem.name, problem.message);
     }
-    if !matches!(config.gateway.proxy_mode.as_str(),"external"|"none"|"managed_caddy") || config.gateway.range_start>config.gateway.range_end || config.gateway.range_start==0 {anyhow::bail!("Invalid gateway configuration");}
-    if config.gateway.ingress_port != 0 && (config.gateway.ingress_port == config.server.port || (config.gateway.range_start..=config.gateway.range_end).contains(&config.gateway.ingress_port)) {anyhow::bail!("APPRUN_INGRESS_PORT must differ from the console port and stay outside the gateway port range");}
-    let trusted_proxies = middleware::client_ip::TrustedProxies::parse(&config.gateway.trusted_proxies).map_err(|e| anyhow::anyhow!("APPRUN_TRUSTED_PROXIES: {e}"))?;
-    let administrator_password = std::env::var("APPRUN_ADMIN_PASSWORD").map_err(|_| anyhow::anyhow!("Set APPRUN_ADMIN_PASSWORD in the environment"))?;
-    middleware::validation::password(&administrator_password).map_err(|(_,message)| anyhow::anyhow!("APPRUN_ADMIN_PASSWORD: {message}"))?;
+    let listener = tokio::net::TcpListener::bind((config.server.host.as_str(), config.server.port)).await?;
+    tracing::error!("AppRun can't start until this is fixed. Open the console on port {} for help.", config.server.port);
+    axum::serve(listener, services::setup::problem_site(problems)).with_graceful_shutdown(shutdown_signal()).await?;
+    Ok(())
+}
+
+async fn start_server(config: AppConfig) -> Result<()> {
+    let administrator_password = std::env::var("APPRUN_ADMIN_PASSWORD").ok();
+    let problems = services::setup::environment_problems(&config, administrator_password.as_deref());
+    if !problems.is_empty() {
+        return serve_problems(&config, &problems).await;
+    }
+    let administrator_password = administrator_password.unwrap_or_default();
+    let trusted_proxies = middleware::client_ip::TrustedProxies::parse(&config.gateway.trusted_proxies)?;
     let restored = apprun_db::backup::apply_pending(&config.database.url).await?;
     // Database
     let pool = apprun_db::create_pool(&config.database.url).await?;
@@ -207,6 +218,8 @@ async fn start_server(config: AppConfig) -> Result<()> {
     // Build shared state
     let state = app_state::AppState::new(pool.clone(), docker, caddy, config, trusted_proxies);
 
+    services::setup::load(&state).await?;
+
     sqlx::query("UPDATE replicas SET status='starting' WHERE status='healthy'").execute(&state.db).await?;
     services::deployment::recover(&state).await?;
     state.gateway.restore().await?;
@@ -231,6 +244,7 @@ async fn start_server(config: AppConfig) -> Result<()> {
 
     let app = Router::new()
         .nest("/api/v1", routes::api_router())
+        .merge(routes::docs::router())
         .route(
             "/favicon.svg",
             get(|| async {

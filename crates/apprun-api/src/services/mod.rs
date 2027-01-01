@@ -12,6 +12,7 @@ pub mod process_runtime;
 pub mod workers;
 
 pub mod route_table;
+pub mod setup;
 pub mod traffic;
 pub mod resource_metrics;
 

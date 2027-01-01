@@ -206,6 +206,7 @@ async fn me(State(state): State<SharedState>, headers: HeaderMap) -> Result<Json
     Ok(Json(json!({
         "user": {"name": "Administrator"},
         "version": env!("CARGO_PKG_VERSION"),
+        "setup_complete": state.setup.ready(),
         "remote_servers": state.config.server.remote_servers,
     })))
 }

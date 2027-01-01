@@ -22,9 +22,10 @@ target/
 # Docs / misc
 README.md
 PROGRESS.md
-DOCUMENTATION.md
 HANDOFF.md
-docs/
+# These two are shown in the console.
+docs/*
+!docs/dockerfiles.md
 
 # CI
 .github/

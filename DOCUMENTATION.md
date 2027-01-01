@@ -1,10 +1,19 @@
-# AppRun operations
+# AppRun documentation
 
 ## Install and configure
 
 Run `./local-run.sh` to build and start a local image from a checkout. For a published-image deployment, create `.env` with a persistent secret and run `docker compose pull && docker compose up -d`. The Compose file uses `ghcr.io/mac6labs/apprun:latest`, the newest release; `APPRUN_IMAGE` selects a different [version](#versions-and-releases). The image is built from the Rust workspace and contains the embedded management HTML. AppRun needs Docker API access and a persistent database directory.
 
 The management console defaults to port 3001, published only to loopback by the supplied Compose file. Configure `APPRUN_PUBLIC_URL=https://your-management-host` when using TLS so the session cookie is marked Secure. Serve the management interface over a private network or authenticated TLS. Each visitor gets 5 sign-in attempts a minute. Behind a proxy, visitors are told apart by the last `X-Forwarded-For` address, which Caddy adds on its own; other proxies must add it too. Mount SSH known-hosts information when using Git SSH credentials; libgit2 verifies certificates and host keys.
+
+### First-time setup
+
+AppRun checks its critical settings before you can use it:
+
+1. **Before it starts.** If a required variable is missing or any setting below is invalid, the console shows only a page that says what to change in `.env`. Nothing else runs, and `GET /api/v1/health` answers 503.
+2. **After you first sign in.** A checklist covers the secret key, Docker, the console's address, and how visitors reach your apps. Until it's finished, the console and its API stay closed. Apps that are already running keep serving visitors, and push deploys still work.
+
+Setup is asked once, also when you upgrade from a version without it. If `APPRUN_JWT_SECRET` later changes, the console closes again until you put the earlier value back, or confirm that it's lost and enter your saved variables and credentials again.
 
 ### Versions and releases
 

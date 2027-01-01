@@ -14,10 +14,12 @@ pub mod servers;
 pub mod containers;
 pub mod applications;
 pub mod deployments;
+pub mod docs;
 pub mod domains;
 pub mod webhooks;
 pub mod monitoring;
 pub mod settings;
+pub mod setup;
 pub mod templates;
 pub mod terminal;
 
@@ -40,6 +42,7 @@ pub fn api_router() -> Router<SharedState> {
         .merge(runtime_logs::router())
         .merge(gateway::router())
         .merge(caddy_daddy::router())
+        .merge(setup::router())
         .merge(credentials::router())
         .merge(github::router())
         .merge(backups::router())

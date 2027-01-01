@@ -394,10 +394,15 @@
         background: var(--nav-border);
         margin: 0 5px;
       }
-      #workspace > header .header-tools button.icon {
+      #workspace > header .header-tools .icon {
         color: var(--nav-muted);
       }
-      #workspace > header .header-tools button.icon:hover {
+      #docs-link {
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+      }
+      #workspace > header .header-tools .icon:hover {
         color: var(--primary);
         background: var(--nav-hover);
       }
@@ -1069,6 +1074,95 @@
         flex-direction: column;
         gap: 16px;
         box-shadow: 0 20px 45px var(--shadow);
+      }
+      #setup {
+        margin: 7vh auto 40px;
+        width: min(560px, calc(100% - 32px));
+        padding: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 20px 45px var(--shadow);
+      }
+      #setup[hidden] {
+        display: none;
+      }
+      #setup .brand {
+        font-size: 18px;
+      }
+      #setup-body {
+        display: grid;
+        gap: 18px;
+        margin-top: 18px;
+      }
+      #setup-body h1 {
+        font-size: 20px;
+      }
+      .setup-list {
+        display: grid;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .setup-item {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 2px 10px;
+        padding: 12px 14px;
+      }
+      .setup-list > * + * {
+        border-top: 1px solid var(--muted-border);
+      }
+      .setup-item > .mark {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--surface);
+        background: var(--error);
+      }
+      .setup-item.ok > .mark {
+        background: var(--green);
+      }
+      .setup-item.todo > .mark {
+        color: var(--accent-text);
+        background: var(--primary);
+      }
+      .setup-item > :not(.mark) {
+        grid-column: 2;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .setup-item > strong {
+        grid-row: 1;
+      }
+      .setup-item > button {
+        justify-self: start;
+        margin-top: 6px;
+      }
+      .setup-choice {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 0 10px;
+        padding: 8px 0;
+        cursor: pointer;
+      }
+      .setup-choice input {
+        width: 16px;
+        height: 16px;
+        min-height: 0;
+        margin: 2px 0 0;
+        padding: 0;
+        accent-color: var(--primary);
+      }
+      .setup-choice > :not(input) {
+        grid-column: 2;
+      }
+      .setup-choice button {
+        justify-self: start;
+        margin-top: 6px;
       }
       #login .brand {
         font-size: 18px;
@@ -2961,6 +3055,18 @@
         ><button class="primary wide">Continue</button>
       </form>
     </section>
+    <section id="setup" class="panel" hidden>
+      <div class="row between login-brand">
+        <div class="brand"><img src="/favicon.svg" alt="" /> cloud.apprun</div>
+        <button
+          type="button"
+          class="theme-toggle icon"
+          data-theme-toggle
+          aria-label="Switch theme"
+        ></button>
+      </div>
+      <div id="setup-body"></div>
+    </section>
     <div id="workspace" hidden>
       <header>
         <a class="brand" href="#/dashboard" aria-label="cloud.apprun home"
@@ -2978,6 +3084,14 @@
           <button data-page="Settings" data-icon="settings">Settings</button>
         </nav>
         <div class="header-tools">
+          <a
+            id="docs-link"
+            class="icon"
+            href="/docs"
+            target="_blank"
+            aria-label="Documentation"
+            title="Documentation"
+          ></a>
           <button
             type="button"
             class="theme-toggle icon"
@@ -3047,6 +3161,7 @@
         detailRequest = 0,
         noticeTimer;
       const icons = {
+        book: "M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2z M12 6v14",
         check: "M5 12l4 4L19 6",
         refresh: "M20 7v5h-5 M20 12a8 8 0 1 0-2 5.4",
         clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
@@ -3112,6 +3227,7 @@
       }
       for (const b of document.querySelectorAll("#nav button[data-icon]"))
         b.prepend(icon(b.dataset.icon));
+      $("docs-link").append(icon("book", 16));
       $("logout").append(icon("logout", 16));
       function applyTheme(theme, persist = true) {
         document.documentElement.dataset.theme = theme;
@@ -3730,9 +3846,156 @@
         select.onchange = () => pick(select.value);
         return select;
       }
+      function setupHelp() {
+        const a = el("a", "Read the setup guide");
+        a.href = "/docs#first-time-setup";
+        a.target = "_blank";
+        return a;
+      }
+      function setupItem(state, title, ...body) {
+        return add(
+          el("div", "", "setup-item " + state),
+          el("span", state === "ok" ? "✓" : "!", "mark"),
+          el("strong", title),
+          ...body,
+        );
+      }
+      // Shown after signing in until nothing critical is missing.
+      async function showSetup(picked) {
+        const s = await api("/setup");
+        if (s.complete) return load();
+        $("login").hidden = $("workspace").hidden = true;
+        $("setup").hidden = false;
+        const fixed = s.proxy === "managed_caddy";
+        let choice = picked || s.proxy || (s.caddy_daddy ? "caddy_daddy" : "");
+        const checksOk = s.checks.every((c) => c.ok);
+        const proxyOk = () =>
+          fixed || (choice === "caddy_daddy" ? s.caddy_daddy : !!choice);
+        const connectProxy = async () =>
+          caddyDaddyModal(
+            await api("/proxy/caddy-daddy"),
+            s.server_ip,
+            () => showSetup("caddy_daddy"),
+          );
+
+        const items = s.checks.map((c) => {
+          const item = setupItem(
+            c.ok ? "ok" : "bad",
+            c.title,
+            el("div", c.detail, "muted"),
+          );
+          if (c.id === "key" && s.key_changed)
+            item.append(
+              button(
+                "I no longer have it",
+                async () => {
+                  const sure = await confirmAction(
+                    "Continue without the earlier key?",
+                    "Saved variables and credentials stay unreadable, and you'll have to enter them again. Running apps keep running until they next restart or deploy.",
+                    "Use the new key",
+                  );
+                  if (!sure) return;
+                  await api("/setup/accept-key", "POST");
+                  await showSetup(choice);
+                },
+                "small",
+              ),
+            );
+          return item;
+        });
+        const proxy = el("div");
+        const start = button(
+          "Start using AppRun",
+          async () => {
+            try {
+              await api("/setup", "POST", { proxy: choice });
+            } catch (e) {
+              await showSetup(choice);
+              throw e;
+            }
+            $("setup").hidden = true;
+            await load();
+          },
+          "primary",
+        );
+        const draw = () => {
+          const ok = proxyOk();
+          const title = "How visitors reach your apps";
+          if (fixed) {
+            proxy.replaceChildren(
+              setupItem("ok", title, el("div", "AppRun manages its own Caddy server.", "muted")),
+            );
+          } else {
+            const list = el("div");
+            list.setAttribute("role", "radiogroup");
+            list.setAttribute("aria-label", title);
+            for (const [value, name, hint] of [
+              [
+                "caddy_daddy",
+                "caddy.daddy",
+                s.caddy_daddy
+                  ? "Connected. Domains and HTTPS are set up for you."
+                  : "Recommended. Sets up domains and HTTPS for you.",
+              ],
+              [
+                "other",
+                "Another reverse proxy",
+                `Forward your apps' domains to port ${s.ingress_port} on this server, keeping the domain name.`,
+              ],
+              ["later", "Not yet", "Apps run, but visitors can't reach them by domain."],
+            ]) {
+              const row = add(
+                el("label", "", "setup-choice"),
+                el("input"),
+                el("span", name),
+                el("small", hint, "field-hint"),
+              );
+              const input = row.querySelector("input");
+              input.type = "radio";
+              input.name = "setup-proxy";
+              input.checked = choice === value;
+              input.onchange = () => {
+                choice = value;
+                draw();
+                proxy.querySelector("input:checked").focus();
+              };
+              if (value === "caddy_daddy" && choice === value && !s.caddy_daddy)
+                row.append(button("Connect caddy.daddy", connectProxy, "small"));
+              list.append(row);
+            }
+            proxy.replaceChildren(setupItem(ok ? "ok" : "todo", title, list));
+          }
+          start.disabled = !checksOk || !ok;
+        };
+        draw();
+        $("setup-body").replaceChildren(
+          add(
+            el("div"),
+            el("h1", s.key_changed ? "AppRun needs your attention" : "Set up AppRun"),
+            el("p", "Everything here must be ticked before you can continue.", "muted"),
+          ),
+          add(el("div", "", "setup-list"), ...items, proxy),
+          row(
+            start,
+            button("Check again", () => showSetup(choice)),
+            button("Sign out", async () => {
+              await api("/auth/logout", "POST");
+              await load();
+            }),
+          ),
+          el(
+            "p",
+            "Afterwards, in Settings, you can connect GitHub and turn on backups to S3.",
+            "muted",
+          ),
+          setupHelp(),
+        );
+      }
       async function load() {
+        $("setup").hidden = true;
         try {
           const me = await api("/auth/me");
+          if (!me.setup_complete) return await showSetup();
           remoteServers = me.remote_servers;
           $("nav").querySelector('[data-page="Servers"]').hidden =
             !remoteServers;
@@ -9581,7 +9844,7 @@
             ? relativeTime(last.succeeded_at * 1000)
             : "Starting";
       }
-      function caddyDaddyModal(proxy, serverIp) {
+      function caddyDaddyModal(proxy, serverIp, done = settings) {
         const detected = serverIp ? serverIp + ":" + proxy.ingress_port : "";
         const url = field("url", "caddy.daddy address", proxy.url || "");
         const key = field("key", "API key", "", "password");
@@ -9646,7 +9909,7 @@
               ...v,
               dns: input(dns).checked,
             });
-            await settings();
+            await done();
             notify("Connected. Your domains are being added.");
           },
           proxy.connected ? "Test and save" : "Test and connect",

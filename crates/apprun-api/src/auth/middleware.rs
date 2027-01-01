@@ -46,6 +46,13 @@ pub async fn auth_middleware(
     let token = crate::routes::auth::session_token(req.headers())
         .ok_or((StatusCode::UNAUTHORIZED, "Authentication required".into()))?;
     let id = crate::routes::auth::authorize(&state, token).await?;
+    // Setup needs its own checks, signing out, and connecting a proxy.
+    if !state.setup.ready()
+        && !path.starts_with("/api/v1/auth/")
+        && !matches!(path.as_str(), "/api/v1/setup" | "/api/v1/setup/accept-key" | "/api/v1/proxy/caddy-daddy")
+    {
+        return Err((StatusCode::CONFLICT, "Finish setting up AppRun first".into()));
+    }
     let session = AuthenticatedSession(token.to_owned());
     req.extensions_mut().insert(session);
     // Existing route handlers use JWT claims internally. Only the validated session

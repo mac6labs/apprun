@@ -33,6 +33,8 @@ COPY migrations/ ./migrations/
 
 COPY .sqlx/ ./.sqlx/
 COPY frontend/ ./frontend/
+COPY DOCUMENTATION.md ./
+COPY docs/ ./docs/
 
 RUN --network=host SQLX_OFFLINE=true cargo build --release --locked --bin apprun
 

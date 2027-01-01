@@ -12,7 +12,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
       APPRUN_JWT_SECRET: "${APPRUN_JWT_SECRET:-${PLOYER_JWT_SECRET:-}}"
-      APPRUN_ADMIN_PASSWORD: "${APPRUN_ADMIN_PASSWORD:?Set APPRUN_ADMIN_PASSWORD in .env}"
+      APPRUN_ADMIN_PASSWORD: "${APPRUN_ADMIN_PASSWORD:-}"
       APPRUN_ROUTE_TOKEN: "${APPRUN_ROUTE_TOKEN:-}"
       APPRUN_PROXY_MODE: "${APPRUN_PROXY_MODE:-external}"
       APPRUN_CADDY_URL: "${APPRUN_CADDY_URL:-http://localhost:2019}"
